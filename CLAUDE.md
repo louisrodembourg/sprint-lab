@@ -59,6 +59,7 @@ uv run pre-commit run --all-files
 - [0002](docs/adr/0002-2d-sagittal-analysis.md) 2D sagittal analysis from one fixed side-view camera; no monocular 3D in MVP.
 - [0003](docs/adr/0003-app-stack.md) FastAPI + React (Vite, TypeScript) from the start; Python core decoupled from UI.
 - [0004](docs/adr/0004-storage-and-tooling.md) Parquet/JSON/SQLite storage; uv; versioned benchmark files; Apache-2.0.
+- [0005](docs/adr/0005-trajectory-cleaning.md) Swap fix with margin, Hampel spikes, PCHIP gaps, zero-lag Butterworth, cut-off by residual autocorrelation (Challis 1999) — Winter residual analysis rejected on a synthetic benchmark.
 
 ## Capture constraints (user's setup)
 Phone HD, **60 fps max** (16.7 ms/frame → contact times ±1 frame, confidence "medium"), single fixed tripod,

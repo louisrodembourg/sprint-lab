@@ -138,5 +138,64 @@ def annotate_export(
     console.print(f"[green]saved[/] {path} (images in {out / 'images'})")
 
 
+@app.command()
+def clean(
+    video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    cutoff: Annotated[
+        float | None, typer.Option(help="Low-pass cut-off in Hz (default: auto)")
+    ] = None,
+) -> None:
+    """Fix left/right swaps, remove spikes, fill short gaps and low-pass filter the keypoints."""
+    import numpy as np
+
+    from sprintlab.geometry.orientation import camera_side, front_leg, running_direction
+    from sprintlab.io.keypoints import PoseSequence
+    from sprintlab.signal.clean import clean_pose
+
+    raw = PoseSequence.from_parquet(_keypoints_path(video))
+    cleaned, report = clean_pose(raw, cutoff=cutoff)
+
+    # Orientation is informative but optional: an occluded far-side ankle in the blocks or a
+    # stationary athlete must not prevent saving the cleaned keypoints.
+    warnings: list[str] = []
+    direction: int | None = None
+    lead: str | None = None
+    try:
+        direction = running_direction(cleaned)
+    except ValueError as exc:
+        warnings.append(f"running direction undetermined: {exc}")
+    detected = np.flatnonzero(cleaned.detected)
+    if direction is not None and detected.size:
+        first = detected[cleaned.t[detected] <= cleaned.t[detected[0]] + 0.5]
+        try:
+            lead = str(front_leg(cleaned, first, direction))
+        except ValueError as exc:
+            warnings.append(f"front leg undetermined: {exc}")
+    side = str(camera_side(direction)) if direction is not None else None
+    cleaned.meta.update({"direction": direction, "camera_side": side, "front_leg": lead})
+    path = cleaned.to_parquet(DERIVED / f"{video.stem}.clean.parquet")
+
+    unknown = "[yellow]unknown[/]"
+    direction_text = {1: "image right", -1: "image left"}.get(direction or 0, unknown)
+    table = Table("item", "value")
+    rows = [
+        ("running direction", direction_text),
+        ("side facing camera", side or unknown),
+        ("front leg (first 0.5 s)", lead or unknown),
+        ("left/right swaps fixed", ", ".join(f"{k} {v}" for k, v in report.side_swaps.items())),
+        ("low-confidence points removed", str(report.low_conf_points)),
+        ("spikes removed", str(report.spike_points)),
+        ("points gap-filled", str(report.filled_points)),
+        ("points in runs too short to filter", str(report.short_run_points)),
+        ("cut-off", f"{report.cutoff_hz} Hz ({'auto' if report.cutoff_automatic else 'manual'})"),
+    ]
+    for item, value in rows:
+        table.add_row(item, value)
+    console.print(table)
+    for warning in warnings:
+        console.print(f"[yellow]warning[/]: {warning}")
+    console.print(f"[green]saved[/] {path}")
+
+
 if __name__ == "__main__":
     app()

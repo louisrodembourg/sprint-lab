@@ -17,8 +17,9 @@ Each phase ends with a `phase-review` (what works, measured limits, next step) a
 - [ ] Ingestion + clip metadata schema (athlete profile done; clip metadata with calibration in PR 3)
 - [x] Pose: RTMPose Halpe26 adapter (rtmlib, ONNX CPU; CoreML rejected), athlete tracking, Parquet keypoints, overlay render
 - [x] CVAT pre-annotation export + annotation guide
-- [ ] Signal: gap filling, Butterworth (residual analysis), One-Euro baseline
-- [ ] Calibration cascade (cones / track marks / anthropometry) with confidence
+- [x] Signal: swap fix, spike rejection, PCHIP gap filling, Butterworth with automatic cut-off (Challis; Winter rejected, ADR 0005), One-Euro baseline
+- [x] Orientation: running direction (feet), camera side, front leg, sagittal frame (`sprintlab clean`)
+- [ ] Calibration cascade (cones / track marks / anthropometry) with confidence — PR 3b, needs a real session video
 - [ ] Events: set, first movement, block exit, touchdown / toe-off (sub-frame), optional audio start
 - [ ] Metrics for set position, block exit, steps 1–4; 2D CoM (de Leva 1996)
 - [ ] Literature norms (`norms/*.yaml`) with verified citations

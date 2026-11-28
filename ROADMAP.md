@@ -13,7 +13,7 @@ Each phase ends with a `phase-review` (what works, measured limits, next step) a
 - [x] commit-msg guard rejecting AI attribution lines
 
 ## Phase 1 — MVP pipeline, end to end (CLI) ⏳ next (plan to validate)
-- [ ] Capture guide (`docs/capture-protocol.md`) and video quality checker
+- [x] Capture guide (`docs/capture-protocol.md`, FR + EN) and video quality checker (`sprintlab qc`)
 - [ ] Ingestion + clip metadata schema
 - [ ] Pose: RTMPose Halpe26 adapter (rtmlib, ONNX/CoreML), common keypoint format
 - [ ] Signal: gap filling, Butterworth (residual analysis), One-Euro baseline

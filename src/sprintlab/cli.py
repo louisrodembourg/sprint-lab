@@ -115,11 +115,14 @@ def render(
     out: Annotated[Path | None, typer.Option(help="Output video")] = None,
 ) -> None:
     """Draw the skeleton on the video (for visual checks)."""
+    from sprintlab.events.model import StartEvents
     from sprintlab.io.keypoints import PoseSequence
     from sprintlab.render import render_overlay
 
     poses = PoseSequence.from_parquet(keypoints or _keypoints_path(video))
-    path = render_overlay(video, poses, out or DERIVED / f"{video.stem}.overlay.mp4")
+    events_file = DERIVED / f"{video.stem}.events.json"
+    events = StartEvents.load(events_file) if events_file.exists() else None
+    path = render_overlay(video, poses, out or DERIVED / f"{video.stem}.overlay.mp4", events)
     console.print(f"[green]saved[/] {path}")
 
 
@@ -195,6 +198,78 @@ def clean(
     for warning in warnings:
         console.print(f"[yellow]warning[/]: {warning}")
     console.print(f"[green]saved[/] {path}")
+
+
+@app.command()
+def events(
+    video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+) -> None:
+    """Detect set position, first movement, block exit and the first 4 ground contacts."""
+    from sprintlab.events.audio import detect_start_signal
+    from sprintlab.events.detect import detect_start
+    from sprintlab.io.keypoints import PoseSequence
+    from sprintlab.signal.clean import clean_pose
+
+    raw = PoseSequence.from_parquet(_keypoints_path(video))
+    filtered, _ = clean_pose(raw, cutoff=15.0)  # light: contacts need derivatives, not smoothing
+    unfiltered, _ = clean_pose(raw, lowpass=False)  # onsets: filtering makes them appear early
+    try:
+        result = detect_start(filtered, unfiltered=unfiltered, video=video.name)
+    except ValueError as exc:  # EventDetectionError and orientation failures
+        console.print(f"[bold red]inconclusive[/]: {exc}")
+        raise typer.Exit(code=EXIT_UNREADABLE) from exc
+
+    first = result.get("first_movement")
+    if first is not None and video.stat().st_size > 0:
+        from sprintlab.events.model import Event
+
+        try:
+            signal_t, warning = detect_start_signal(video, first.t)
+        except VideoReadError as exc:
+            signal_t, warning = None, f"audio unreadable: {exc}"
+        if warning:
+            result.warnings.append(warning)
+        if signal_t is not None:
+            frame = int(raw.frame[int(abs(raw.t - signal_t).argmin())])
+            clap = Event(
+                name="start_signal", t=round(signal_t, 5), frame=frame, uncertainty_s=0.003
+            )
+            result.events = sorted([*result.events, clap], key=lambda e: e.t)
+    path = result.save(DERIVED / f"{video.stem}.events.json")
+
+    table = Table("event", "t (s)", "frame", "± ms", "side", "step")
+    for e in result.events:
+        table.add_row(
+            e.name,
+            f"{e.t:.3f}",
+            str(e.frame),
+            f"{e.uncertainty_s * 1000:.0f}",
+            e.side or "",
+            str(e.step or ""),
+        )
+    console.print(table)
+    for c in result.contacts:
+        console.print(f"step {c.step} ({c.side}): contact {c.contact_time * 1000:.0f} ms")
+    for w in result.warnings:
+        console.print(f"[yellow]warning[/]: {w}")
+    console.print(f"[green]saved[/] {path}")
+
+
+@app.command("bench-events")
+def bench_events(
+    trials: Annotated[int, typer.Option(help="Synthetic starts to simulate")] = 20,
+    fps: Annotated[float, typer.Option(help="Simulated frame rate")] = 60.0,
+    out: Annotated[Path, typer.Option(help="Result JSON")] = Path(
+        "docs/benchmarks/results/events-synthetic.json"
+    ),
+) -> None:
+    """Benchmark event detection on synthetic starts with known event times."""
+    from sprintlab.events import benchmark
+
+    results = benchmark.run(n_trials=trials, fps=fps)
+    benchmark.save(results, out, fps=fps, n_trials=trials)
+    console.print(benchmark.to_markdown(results, fps))
+    console.print(f"[green]saved[/] {out}")
 
 
 if __name__ == "__main__":

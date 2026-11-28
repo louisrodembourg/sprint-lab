@@ -25,7 +25,7 @@ def write_video(
     width: int = 320,
     height: int = 180,
     frame: np.ndarray | None = None,
-    audio: bool = False,
+    audio: bool | np.ndarray = False,
     start_s: float = 0.0,
     rotation_deg: int = 0,
 ) -> Path:
@@ -33,7 +33,8 @@ def write_video(
 
     ``len(intervals_s) + 1`` frames are written. ``frame`` (H x W x 3, uint8) is the image content;
     by default a sharp checkerboard. ``start_s`` offsets the first PTS; ``rotation_deg`` writes a
-    display-matrix rotation (counter-clockwise), as phones do for portrait videos.
+    display-matrix rotation (counter-clockwise), as phones do for portrait videos. ``audio`` is
+    ``True`` (silence) or mono float samples at 48 kHz aligned on the first video frame.
     """
     img = checkerboard(height, width, cell=8) if frame is None else frame
     ticks = [round(start_s / TIME_BASE)]
@@ -46,7 +47,8 @@ def write_video(
         stream.codec_context.time_base = TIME_BASE  # keep sub-1/60 s timestamps exact
         if rotation_deg:
             stream.set_display_rotation(rotation_deg)
-        astream = container.add_stream("aac", rate=48000) if audio else None
+        has_audio = isinstance(audio, np.ndarray) or bool(audio)
+        astream = container.add_stream("aac", rate=48000) if has_audio else None
         for pts in ticks:
             vf = av.VideoFrame.from_ndarray(img, format="rgb24")
             vf.pts, vf.time_base = pts, TIME_BASE
@@ -56,11 +58,22 @@ def write_video(
             container.mux(packet)
         if astream is not None:
             duration = float((ticks[-1] - ticks[0]) * TIME_BASE)
-            samples = np.zeros((1, int(48000 * duration)), dtype=np.float32)
-            af = av.AudioFrame.from_ndarray(samples, format="fltp", layout="mono")
-            af.sample_rate = 48000
-            for packet in astream.encode(af):
-                container.mux(packet)
+            if isinstance(audio, np.ndarray):
+                samples = audio.astype(np.float32)[None, :]
+            else:
+                samples = np.zeros((1, int(48000 * duration)), dtype=np.float32)
+            astream.time_base = Fraction(1, 48000)
+            for start in range(0, samples.shape[1], 1024):  # AAC encodes 1024-sample frames
+                af = av.AudioFrame.from_ndarray(
+                    np.ascontiguousarray(samples[:, start : start + 1024]),
+                    format="fltp",
+                    layout="mono",
+                )
+                af.sample_rate = 48000
+                af.pts = round(start_s * 48000) + start
+                af.time_base = Fraction(1, 48000)
+                for packet in astream.encode(af):
+                    container.mux(packet)
             for packet in astream.encode():
                 container.mux(packet)
     return path

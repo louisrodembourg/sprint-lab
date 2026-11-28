@@ -66,9 +66,16 @@ def choose_cutoff(seq: PoseSequence) -> float | None:
 
 
 def clean_pose(
-    seq: PoseSequence, cutoff: float | None = None, min_conf: float = MIN_CONF
+    seq: PoseSequence,
+    cutoff: float | None = None,
+    min_conf: float = MIN_CONF,
+    lowpass: bool = True,
 ) -> tuple[PoseSequence, CleanReport]:
     """Return a filtered copy of ``seq`` and a report of what was changed.
+
+    ``lowpass=False`` stops after swap fixing, outlier removal and gap filling: zero-lag filtering
+    smears motion onsets symmetrically in time (they appear early), so onset detection uses the
+    unfiltered positions.
 
     Confidence of the output: removed points get 0, gap-filled points inherit the lower confidence
     of the two samples bounding the gap, other points keep the model's confidence.
@@ -109,9 +116,10 @@ def clean_pose(
     cutoff = float(np.clip(cutoff, CUTOFF_BOUNDS[0], ceiling))  # the value actually applied
 
     out = xy.copy()
-    for k in range(xy.shape[1]):
-        for dim in range(2):
-            out[:, k, dim] = lowpass_irregular(fixed.t, xy[:, k, dim], cutoff)
+    if lowpass:
+        for k in range(xy.shape[1]):
+            for dim in range(2):
+                out[:, k, dim] = lowpass_irregular(fixed.t, xy[:, k, dim], cutoff)
     too_short = ~np.isnan(xy[..., 0]) & np.isnan(out[..., 0])
     conf[np.isnan(out[..., 0])] = 0.0
 
@@ -130,6 +138,7 @@ def clean_pose(
             "min_conf": min_conf,
             "spike_threshold_body_heights": SPIKE_THRESHOLD,
             "max_gap_frames": MAX_GAP_FRAMES,
+            "lowpass": lowpass,
             "cutoff_hz": report.cutoff_hz,
             "cutoff_automatic": automatic,
             "cutoff_method": "residual autocorrelation (Challis 1999)",

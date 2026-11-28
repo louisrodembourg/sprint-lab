@@ -9,3 +9,4 @@ Short records of structural choices (context, options, decision, consequences). 
 | [0002](0002-2d-sagittal-analysis.md) | 2D sagittal analysis | Accepted |
 | [0003](0003-app-stack.md) | FastAPI + React | Accepted |
 | [0004](0004-storage-and-tooling.md) | Storage, uv, tracking, licence | Accepted |
+| [0005](0005-trajectory-cleaning.md) | Trajectory cleaning and cut-off selection | Accepted |

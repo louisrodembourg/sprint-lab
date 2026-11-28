@@ -64,3 +64,16 @@ def test_render_and_annotate_export_commands(
     result = runner.invoke(app, ["annotate-export", str(video), "--frames", "3"])
     assert result.exit_code == 0, result.output
     assert len(list((tmp_path / "data/annotations/pre/images").glob("*.jpg"))) == 3
+
+
+def test_clean_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.geometry.test_geometry import running_athlete
+
+    monkeypatch.chdir(tmp_path)
+    video = tmp_path / "start.mp4"
+    video.write_bytes(b"")  # only the keypoints file is read
+    running_athlete(direction=-1).to_parquet(tmp_path / "data/derived/start.keypoints.parquet")
+    result = runner.invoke(app, ["clean", str(video)])
+    assert result.exit_code == 0, result.output
+    assert "image left" in result.output
+    assert (tmp_path / "data/derived/start.clean.parquet").exists()

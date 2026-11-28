@@ -138,5 +138,46 @@ def annotate_export(
     console.print(f"[green]saved[/] {path} (images in {out / 'images'})")
 
 
+@app.command()
+def clean(
+    video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    cutoff: Annotated[
+        float | None, typer.Option(help="Low-pass cut-off in Hz (default: auto)")
+    ] = None,
+) -> None:
+    """Fix left/right swaps, remove spikes, fill short gaps and low-pass filter the keypoints."""
+    import numpy as np
+
+    from sprintlab.geometry.orientation import camera_side, front_leg, running_direction
+    from sprintlab.io.keypoints import PoseSequence
+    from sprintlab.signal.clean import clean_pose
+
+    raw = PoseSequence.from_parquet(_keypoints_path(video))
+    cleaned, report = clean_pose(raw, cutoff=cutoff)
+    direction = running_direction(cleaned)
+    detected = np.flatnonzero(cleaned.detected)
+    first = detected[cleaned.t[detected] <= cleaned.t[detected[0]] + 0.5]
+    lead = front_leg(cleaned, first, direction)
+    cleaned.meta.update(
+        {"direction": direction, "camera_side": str(camera_side(direction)), "front_leg": str(lead)}
+    )
+    path = cleaned.to_parquet(DERIVED / f"{video.stem}.clean.parquet")
+    table = Table("item", "value")
+    rows = [
+        ("running direction", "image right" if direction > 0 else "image left"),
+        ("side facing camera", str(camera_side(direction))),
+        ("front leg (first 0.5 s)", str(lead)),
+        ("left/right swaps fixed", ", ".join(f"{k} {v}" for k, v in report.side_swaps.items())),
+        ("low-confidence points removed", str(report.low_conf_points)),
+        ("spikes removed", str(report.spike_points)),
+        ("points gap-filled", str(report.filled_points)),
+        ("cut-off", f"{report.cutoff_hz} Hz ({'auto' if report.cutoff_automatic else 'manual'})"),
+    ]
+    for item, value in rows:
+        table.add_row(item, value)
+    console.print(table)
+    console.print(f"[green]saved[/] {path}")
+
+
 if __name__ == "__main__":
     app()

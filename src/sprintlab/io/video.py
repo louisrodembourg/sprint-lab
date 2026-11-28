@@ -209,3 +209,42 @@ def iter_bgr_frames(path: Path, every: int = 1) -> Iterator[tuple[int, float, UI
         if index % every == 0:
             bgr = np.asarray(frame.to_ndarray(format="bgr24"), dtype=np.uint8)
             yield index, t, to_upright(bgr, int(frame.rotation))
+
+
+def read_audio(path: Path) -> tuple[FloatArray, FloatArray, int] | None:
+    """Mono audio aligned on the video clock: ``(t, samples, sample_rate)`` or None if no audio.
+
+    ``t`` is relative to the first decoded *video* frame, i.e. the same time base as every
+    keypoint and event, so a clap can be compared directly with the first movement.
+    """
+    with _open_video(path) as (container, _):
+        if not container.streams.audio:
+            return None
+    t0 = None
+    for _, _, vframe in _decoded_frames(path):
+        if vframe.pts is not None and vframe.time_base is not None:
+            t0 = float(vframe.pts * vframe.time_base)
+        break
+    if t0 is None:
+        return None
+    chunks: list[FloatArray] = []
+    starts: list[float] = []
+    rate = 0
+    with av.open(str(path)) as container:
+        stream = container.streams.audio[0]
+        for aframe in container.decode(stream):
+            data = aframe.to_ndarray().astype(np.float64)
+            channels = len(aframe.layout.channels)
+            if aframe.format.is_planar:  # (channels, samples)
+                mono = data.mean(axis=0)
+            else:  # packed: (1, samples * channels), interleaved
+                mono = data.reshape(-1, channels).mean(axis=1)
+            if aframe.pts is None or aframe.time_base is None:
+                continue
+            rate = aframe.sample_rate
+            starts.append(float(aframe.pts * aframe.time_base))
+            chunks.append(mono)
+    if not chunks or rate == 0:
+        return None
+    t = np.concatenate([s + np.arange(c.size) / rate for s, c in zip(starts, chunks, strict=True)])
+    return t - t0, np.concatenate(chunks), rate

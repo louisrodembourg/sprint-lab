@@ -98,3 +98,19 @@ def test_clean_command_survives_missing_ankle(
     assert result.exit_code == 0, result.output
     assert "front leg undetermined" in result.output
     assert (tmp_path / "data/derived/s.clean.parquet").exists()
+
+
+def test_events_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+
+    from sprintlab.events.synthetic import synthetic_start
+
+    monkeypatch.chdir(tmp_path)
+    synthetic_start().to_parquet(tmp_path / "data/derived/start.keypoints.parquet")
+    video = tmp_path / "start.mp4"
+    video.write_bytes(b"")  # empty: keypoints only, audio skipped
+    result = runner.invoke(app, ["events", str(video)])
+    assert result.exit_code == 0, result.output
+    saved = json.loads((tmp_path / "data/derived/start.events.json").read_text())
+    assert len(saved["contacts"]) == 4
+    assert "step 1" in result.output

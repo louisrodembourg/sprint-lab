@@ -12,6 +12,7 @@ import av
 import cv2
 import numpy as np
 
+from sprintlab.events.model import StartEvents
 from sprintlab.io.keypoints import PoseSequence, check_alignment
 from sprintlab.io.video import UInt8Array, iter_bgr_frames
 from sprintlab.pose.skeleton import LINKS, side_of
@@ -48,8 +49,10 @@ def draw_pose(
     return out
 
 
-def render_overlay(video: Path, poses: PoseSequence, out: Path) -> Path:
-    """Write ``out`` (H.264) with the skeleton drawn on every frame of ``video``."""
+def render_overlay(
+    video: Path, poses: PoseSequence, out: Path, events: StartEvents | None = None
+) -> Path:
+    """Write ``out`` (H.264) with the skeleton (and the current phase) on every frame."""
     check_alignment(video, poses)
     by_frame = {int(f): i for i, f in enumerate(poses.frame)}
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -70,6 +73,8 @@ def render_overlay(video: Path, poses: PoseSequence, out: Path) -> Path:
             else:
                 image = image.copy()
             label = f"frame {index}  t={t:.3f}s"  # frame index used by annotations and events
+            if events is not None and (phase := events.phase_at(t)):
+                label += f"  {phase}"
             scale = max(0.4, min(image.shape[:2]) / 720)
             org = (8, int(24 * scale) + 4)
             cv2.putText(

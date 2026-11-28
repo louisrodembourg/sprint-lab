@@ -77,3 +77,24 @@ def test_clean_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert result.exit_code == 0, result.output
     assert "image left" in result.output
     assert (tmp_path / "data/derived/start.clean.parquet").exists()
+
+
+def test_clean_command_survives_missing_ankle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    from sprintlab.pose.skeleton import INDEX
+    from tests.geometry.test_geometry import running_athlete
+
+    monkeypatch.chdir(tmp_path)
+    seq = running_athlete(direction=1)
+    conf = seq.conf.copy()
+    conf[:40, INDEX["left_ankle"]] = 0.05  # far-side ankle occluded in the blocks
+    replace(seq, conf=conf).to_parquet(tmp_path / "data/derived/s.keypoints.parquet")
+    video = tmp_path / "s.mp4"
+    video.write_bytes(b"")
+    result = runner.invoke(app, ["clean", str(video)])
+    assert result.exit_code == 0, result.output
+    assert "front leg undetermined" in result.output
+    assert (tmp_path / "data/derived/s.clean.parquet").exists()

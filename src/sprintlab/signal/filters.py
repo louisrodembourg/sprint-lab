@@ -64,25 +64,36 @@ def fill_gaps(
     return out, filled
 
 
-def reject_spikes(xy: FloatArray, threshold: float, half_window: int = 3) -> BoolArray:
-    """2D Hampel-style outlier test on an (N, 2) trajectory.
+def reject_spikes(
+    t: FloatArray, xy: FloatArray, threshold: float, half_window: int = 4
+) -> BoolArray:
+    """Outlier test on an (N, 2) trajectory against a local linear prediction.
 
-    A sample is a spike if it lies further than ``threshold`` (pixels) from the median of its
-    neighbours within ``half_window`` frames (itself excluded). Catches hallucinated keypoints that
-    jump onto another object for a frame or two and come back; the window (±3) keeps the median
-    robust to 2-frame spikes. Returns the spike mask.
+    Each sample is compared with a straight-line fit (in time) of its valid neighbours within
+    ``half_window`` frames, itself excluded; it is a spike if it lies further than ``threshold``
+    pixels from that prediction. Neighbours that are themselves far from the neighbours' median
+    (other samples of the same spike) are excluded from the fit, so spikes of up to 3 frames are
+    caught without flagging their genuine neighbours. A linear fit (not a median) keeps fast but
+    smooth motion, and the test runs only with at least 2 valid neighbours on *each* side: next to
+    a gap or at the clip edges a one-sided window would extrapolate and flag genuine fast samples.
     """
     n = xy.shape[0]
+    valid = ~np.isnan(xy[:, 0])
     spikes = np.zeros(n, dtype=bool)
-    for i in range(n):
-        if np.isnan(xy[i, 0]):
+    for i in (int(v) for v in np.flatnonzero(valid)):
+        before = [j for j in range(max(0, i - half_window), i) if valid[j]]
+        after = [j for j in range(i + 1, min(n, i + half_window + 1)) if valid[j]]
+        if len(before) < 2 or len(after) < 2:
             continue
-        lo, hi = max(0, i - half_window), min(n, i + half_window + 1)
-        neigh = np.delete(xy[lo:hi], i - lo, axis=0)
-        neigh = neigh[~np.isnan(neigh[:, 0])]
-        if neigh.shape[0] < 2:
+        idx = np.array(before + after)
+        med = np.median(xy[idx], axis=0)
+        span = threshold + float(np.linalg.norm(np.diff(xy[idx][[0, -1]], axis=0))) / 2
+        idx = idx[np.linalg.norm(xy[idx] - med, axis=1) <= span]
+        if (idx < i).sum() < 1 or (idx > i).sum() < 1 or idx.size < 3:
             continue
-        spikes[i] = float(np.linalg.norm(xy[i] - np.median(neigh, axis=0))) > threshold
+        coef = np.polyfit(t[idx], xy[idx], 1)
+        predicted = coef[0] * t[i] + coef[1]
+        spikes[i] = float(np.linalg.norm(xy[i] - predicted)) > threshold
     return spikes
 
 
@@ -93,39 +104,61 @@ def uniform_grid(t: FloatArray) -> tuple[FloatArray, float]:
     return t[0] + dt * np.arange(n), 1.0 / dt
 
 
+def _correction(order: int = 2) -> float:
+    """Winter's cut-off correction for a double-pass Butterworth of ``order`` per pass."""
+    return float((2 ** (1 / 2) - 1) ** (1 / (2 * order)))
+
+
+def max_cutoff(fs: float, order: int = 2) -> float:
+    """Highest cut-off that can actually be applied at sampling rate ``fs`` (Hz)."""
+    return 0.99 * _correction(order) * fs / 2
+
+
 def butter_lowpass(x: FloatArray, fs: float, cutoff: float, order: int = 2) -> FloatArray:
     """Zero-lag Butterworth: ``order`` per pass, applied twice (effective order ``2*order``).
 
     The cut-off is corrected for the double pass (Winter 2009, eq. 3.5) so that the -3 dB point of
     the combined filter is at ``cutoff``. NaN segments are filtered independently; segments too
-    short for the filter's padding are left unfiltered.
+    short for the filter's padding are set to NaN (an unfiltered piece would be noise-dominated,
+    especially once differentiated). ``cutoff`` must not exceed ``max_cutoff(fs)``.
     """
-    correction = (2 ** (1 / 2) - 1) ** (1 / (2 * order))
-    wn = min(cutoff / correction / (fs / 2), 0.99)
+    if cutoff > max_cutoff(fs, order) * (1 + 1e-9):
+        raise ValueError(
+            f"cut-off {cutoff:.2f} Hz exceeds {max_cutoff(fs, order):.2f} Hz at {fs} Hz"
+        )
+    wn = cutoff / _correction(order) / (fs / 2)
     sos = np.asarray(butter(order, wn, output="sos"), dtype=np.float64)
     out = np.full_like(x, np.nan, dtype=np.float64)
     pad = 3 * (2 * sos.shape[0] + 1)  # sosfiltfilt's default padding
     for start, stop in runs(~np.isnan(x)):
         seg = x[start:stop]
-        out[start:stop] = sosfiltfilt(sos, seg) if seg.size > pad else seg
+        if seg.size > pad:
+            out[start:stop] = sosfiltfilt(sos, seg)
     return out
 
 
 def lowpass_irregular(t: FloatArray, x: FloatArray, cutoff: float) -> FloatArray:
-    """Low-pass a signal sampled at irregular times: resample, filter, interpolate back."""
-    valid = ~np.isnan(x)
-    if valid.sum() < 2:
-        return x.astype(np.float64).copy()
-    grid, fs = uniform_grid(t)
-    # Resample only inside valid runs so NaN gaps stay gaps on the grid.
-    on_grid = np.interp(grid, t[valid], x[valid])
-    nearest = np.searchsorted(t, grid).clip(0, len(t) - 1)
-    on_grid[~valid[nearest]] = np.nan
-    filtered = butter_lowpass(on_grid, fs, cutoff)
-    ok = ~np.isnan(filtered)
+    """Low-pass a signal sampled at irregular times, one valid run at a time.
+
+    Each run of valid samples is resampled on its own uniform grid (at the clip's median rate),
+    filtered, and interpolated back onto its own timestamps, so nothing is ever interpolated
+    across a gap. Runs too short to filter become NaN.
+    """
     out = np.full_like(x, np.nan, dtype=np.float64)
-    if ok.sum() >= 2:
-        out[valid] = np.interp(t[valid], grid[ok], filtered[ok])
+    if t.size < 2:
+        return out
+    dt = float(np.median(np.diff(t)))
+    fs = 1.0 / dt
+    for start, stop in runs(~np.isnan(x)):
+        if stop - start < 2:
+            continue
+        tr, xr = t[start:stop], x[start:stop]
+        grid = tr[0] + dt * np.arange(round((tr[-1] - tr[0]) / dt) + 1)
+        grid = grid[grid <= tr[-1] + 1e-9]
+        filtered = butter_lowpass(np.interp(grid, tr, xr), fs, cutoff)
+        if np.isnan(filtered).any():
+            continue  # run too short for the filter
+        out[start:stop] = np.interp(tr, grid, filtered)
     return out
 
 
@@ -143,7 +176,7 @@ def residual_analysis(
     """Winter's residual analysis on a uniformly sampled signal without NaN."""
     if np.isnan(x).any():
         raise ValueError("residual analysis needs a gap-free signal")
-    hi = min(CUTOFF_RANGE[1], 0.45 * fs)
+    hi = min(CUTOFF_RANGE[1], max_cutoff(fs))
     fc = cutoffs if cutoffs is not None else np.linspace(CUTOFF_RANGE[0], hi, 40)
     res = np.array([np.sqrt(np.mean((x - butter_lowpass(x, fs, c)) ** 2)) for c in fc])
     # Linear fit on the upper third of the curve (noise-dominated region), extrapolated to 0 Hz.
@@ -165,7 +198,7 @@ def autocorrelation_cutoff(
     """
     if np.isnan(x).any():
         raise ValueError("cut-off selection needs a gap-free signal")
-    hi = min(CUTOFF_RANGE[1], 0.45 * fs)
+    hi = min(CUTOFF_RANGE[1], max_cutoff(fs))
     fc = cutoffs if cutoffs is not None else np.linspace(CUTOFF_RANGE[0], hi, 60)
 
     def whiteness(c: float) -> float:

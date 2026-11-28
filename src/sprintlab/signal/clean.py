@@ -20,6 +20,7 @@ from sprintlab.signal.filters import (
     autocorrelation_cutoff,
     fill_gaps,
     lowpass_irregular,
+    max_cutoff,
     reject_spikes,
     runs,
     uniform_grid,
@@ -42,6 +43,7 @@ class CleanReport:
     low_conf_points: int
     spike_points: int
     filled_points: int
+    short_run_points: int
     side_swaps: dict[str, int]
 
 
@@ -66,36 +68,52 @@ def choose_cutoff(seq: PoseSequence) -> float | None:
 def clean_pose(
     seq: PoseSequence, cutoff: float | None = None, min_conf: float = MIN_CONF
 ) -> tuple[PoseSequence, CleanReport]:
-    """Return a filtered copy of ``seq`` and a report of what was changed."""
+    """Return a filtered copy of ``seq`` and a report of what was changed.
+
+    Confidence of the output: removed points get 0, gap-filled points inherit the lower confidence
+    of the two samples bounding the gap, other points keep the model's confidence.
+    """
     fixed, swaps = fix_swaps(seq)
     xy = fixed.xy.copy()
-    low = (fixed.conf < min_conf) & ~np.isnan(xy[..., 0])
+    conf = fixed.conf.copy()
+    low = (conf < min_conf) & ~np.isnan(xy[..., 0])
     xy[low] = np.nan
 
-    body_height = float(np.nanmedian(fixed.bbox[:, 3] - fixed.bbox[:, 1]))
+    heights = fixed.bbox[:, 3] - fixed.bbox[:, 1]
+    body_height = float(np.nanmedian(heights)) if (~np.isnan(heights)).any() else float("nan")
     spike_total = 0
-    for k in range(xy.shape[1]):
-        spikes = reject_spikes(xy[:, k], SPIKE_THRESHOLD * body_height)
-        xy[spikes, k] = np.nan
-        spike_total += int(spikes.sum())
+    if np.isfinite(body_height):
+        for k in range(xy.shape[1]):
+            spikes = reject_spikes(fixed.t, xy[:, k], SPIKE_THRESHOLD * body_height)
+            xy[spikes, k] = np.nan
+            spike_total += int(spikes.sum())
 
     filled_total = 0
     for k in range(xy.shape[1]):
+        filled_any = np.zeros(len(fixed), dtype=bool)
         for dim in range(2):
             xy[:, k, dim], filled = fill_gaps(fixed.t, xy[:, k, dim], MAX_GAP_FRAMES)
-            filled_total += int(filled.sum()) if dim == 0 else 0
+            filled_any |= filled
+        for a, b in runs(filled_any):
+            conf[a:b, k] = min(conf[a - 1, k], conf[b, k])
+        filled_total += int(filled_any.sum())
     gap_filled = replace(fixed, xy=xy)
 
+    fs = 1.0 / float(np.median(np.diff(fixed.t))) if len(fixed) > 1 else 60.0
+    ceiling = min(CUTOFF_BOUNDS[1], max_cutoff(fs))
     automatic = cutoff is None
     if cutoff is None:
         estimated = choose_cutoff(gap_filled)
-        cutoff = float(np.clip(estimated, *CUTOFF_BOUNDS)) if estimated else 8.0
+        cutoff = estimated if estimated is not None else 8.0
         automatic = estimated is not None
+    cutoff = float(np.clip(cutoff, CUTOFF_BOUNDS[0], ceiling))  # the value actually applied
 
     out = xy.copy()
     for k in range(xy.shape[1]):
         for dim in range(2):
             out[:, k, dim] = lowpass_irregular(fixed.t, xy[:, k, dim], cutoff)
+    too_short = ~np.isnan(xy[..., 0]) & np.isnan(out[..., 0])
+    conf[np.isnan(out[..., 0])] = 0.0
 
     report = CleanReport(
         cutoff_hz=round(cutoff, 2),
@@ -103,6 +121,7 @@ def clean_pose(
         low_conf_points=int(low.sum()),
         spike_points=spike_total,
         filled_points=filled_total,
+        short_run_points=int(too_short.sum()),
         side_swaps={r.limb: r.swapped_frames for r in swaps},
     )
     meta = {
@@ -115,6 +134,7 @@ def clean_pose(
             "cutoff_automatic": automatic,
             "cutoff_method": "residual autocorrelation (Challis 1999)",
             "filter": "butterworth zero-lag, 4th order effective (Winter 2009)",
+            "filled_conf": "min of the two samples bounding the gap",
         },
     }
-    return replace(fixed, xy=out, meta=meta), report
+    return replace(fixed, xy=out, conf=conf, meta=meta), report

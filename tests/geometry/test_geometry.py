@@ -126,3 +126,26 @@ def test_clean_pose_end_to_end() -> None:
     err_clean = np.nanmean(np.linalg.norm(cleaned.xy[:, ankle] - truth.xy[:, ankle], axis=1))
     assert err_clean < 0.5 * err_raw
     assert cleaned.meta["cleaning"]["cutoff_method"].startswith("residual autocorrelation")
+
+
+def test_missing_frames_do_not_trigger_false_swaps() -> None:
+    # Review finding: prediction ignored skipped frames and flipped correct labels after a gap.
+    truth = running_athlete()
+    seq = replace(truth, xy=truth.xy.copy())
+    seq.xy[40:44, INDEX["left_knee"]] = np.nan  # missing frames for one chain
+    seq.xy[40:44, INDEX["left_ankle"]] = np.nan
+    seq.xy[40:44, INDEX["left_heel"]] = np.nan
+    seq.xy[40:44, INDEX["left_big_toe"]] = np.nan
+    _, reports = fix_swaps(seq)
+    assert {r.limb: r.swapped_frames for r in reports}["leg"] == 0
+
+
+def test_clean_pose_confidences() -> None:
+    truth = running_athlete()
+    seq = replace(truth, conf=truth.conf.copy())
+    k = INDEX["right_knee"]
+    seq.conf[50:53, k] = 0.05  # occluded -> removed then gap-filled
+    seq.conf[49, k], seq.conf[53, k] = 0.6, 0.8
+    cleaned, _ = clean_pose(seq)
+    np.testing.assert_allclose(cleaned.conf[50:53, k], 0.6)  # weakest bound
+    assert (cleaned.conf[np.isnan(cleaned.xy[..., 0])] == 0).all()

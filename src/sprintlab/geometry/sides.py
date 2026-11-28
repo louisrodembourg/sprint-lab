@@ -30,6 +30,8 @@ LIMBS: dict[str, tuple[str, ...]] = {
 }
 #: A swap needs the flipped cost to be below this fraction of the kept cost...
 SWAP_RATIO = 0.5
+#: After this many frames without both chains, the prediction is reset (labels kept).
+MAX_PREDICTION_GAP = 2
 #: ...and an absolute improvement of at least this fraction of body height per decision joint.
 SWAP_MIN_GAIN = 0.1
 #: Joints used to decide swaps (distal joints move the most and are the most swap-prone).
@@ -57,26 +59,30 @@ def _swap_mask(seq: PoseSequence, limb: str) -> npt.NDArray[np.bool_]:
     ri = _chain_indices(seq, "right", joints)
     n = len(seq)
     swap = np.zeros(n, dtype=bool)
-    history: list[tuple[FloatArray, FloatArray]] = []  # aligned (chain A, chain B) of recent frames
+    # aligned (frame, chain A, chain B) of the last frames used
+    history: list[tuple[int, FloatArray, FloatArray]] = []
     heights = seq.bbox[:, 3] - seq.bbox[:, 1]
     for i in range(n):
         a, b = seq.xy[i, li], seq.xy[i, ri]
         if np.isnan(a).all() or np.isnan(b).all():
             continue
+        if history and i - history[-1][0] > MAX_PREDICTION_GAP:
+            history = []  # too long without data: keep the model's labels and restart
         if not history:
-            history.append((a, b))
+            history.append((i, a, b))
             continue
-        pa, pb = history[-1]
-        if len(history) >= 2:  # constant-velocity prediction
-            qa, qb = history[-2]
-            pa, pb = 2 * pa - qa, 2 * pb - qb
+        f1, pa, pb = history[-1]
+        if len(history) >= 2:  # constant-velocity prediction scaled by the elapsed frames
+            f0, qa, qb = history[-2]
+            k = (i - f1) / (f1 - f0)
+            pa, pb = pa + k * (pa - qa), pb + k * (pb - qb)
         keep = np.nansum(np.linalg.norm(a - pa, axis=1)) + np.nansum(np.linalg.norm(b - pb, axis=1))
         flip = np.nansum(np.linalg.norm(b - pa, axis=1)) + np.nansum(np.linalg.norm(a - pb, axis=1))
         min_gain = SWAP_MIN_GAIN * heights[i] * len(joints)
         if flip < SWAP_RATIO * keep and keep - flip > min_gain:
             swap[i] = True
             a, b = b, a
-        history = [*history[-1:], (a, b)]
+        history = [*history[-1:], (i, a, b)]
     # Identity: if most frames were swapped, chain A is really the model's "right" chain.
     detected = ~np.isnan(seq.bbox[:, 0])
     if swap[detected].mean() > 0.5:

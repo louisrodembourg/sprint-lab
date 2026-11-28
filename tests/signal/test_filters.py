@@ -7,6 +7,7 @@ from sprintlab.signal.filters import (
     butter_lowpass,
     fill_gaps,
     lowpass_irregular,
+    max_cutoff,
     reject_spikes,
     residual_analysis,
     runs,
@@ -100,7 +101,10 @@ def test_automatic_cutoff_is_close_to_optimal() -> None:
         assert 4.0 <= fc <= 20.0
         errors_auto.append(rms(butter_lowpass(noisy, fs, fc) - clean))
         errors_oracle.append(
-            min(rms(butter_lowpass(noisy, fs, c) - clean) for c in np.linspace(2, 25, 40))
+            min(
+                rms(butter_lowpass(noisy, fs, c) - clean)
+                for c in np.linspace(2, max_cutoff(fs), 40)
+            )
         )
         errors_raw.append(rms(noisy - clean))
     assert np.mean(errors_auto) < 0.85 * np.mean(errors_raw)
@@ -128,11 +132,37 @@ def test_cutoff_selection_rejects_nan(fn: object) -> None:
 def test_reject_spikes_catches_jumps_not_motion() -> None:
     t = np.arange(60) / 60
     xy = np.stack([300 * t, 50 * np.sin(2 * np.pi * t)], axis=1)  # fast but smooth motion
-    assert not reject_spikes(xy, threshold=20).any()
-    xy[30] += [150, -80]  # hallucinated keypoint for one frame
-    xy[31] += [150, -80]  # ... and the next
-    spikes = reject_spikes(xy, threshold=20)
-    assert set(np.flatnonzero(spikes)) == {30, 31}
+    assert not reject_spikes(t, xy, threshold=20).any()
+    xy[30:33] += [150, -80]  # hallucinated keypoint for three frames
+    spikes = reject_spikes(t, xy, threshold=20)
+    assert set(np.flatnonzero(spikes)) == {30, 31, 32}
+
+
+def test_reject_spikes_spares_fast_samples_next_to_gaps() -> None:
+    # Review finding: a one-sided window next to a gap flagged genuine fast samples.
+    t = np.arange(40) / 60
+    xy = np.stack([600 * t, np.zeros(40)], axis=1)  # 10 px/frame, steady
+    xy[20:24] = np.nan
+    assert not reject_spikes(t, xy, threshold=5).any()
+
+
+def test_lowpass_never_interpolates_across_gaps() -> None:
+    # Review finding: values from across a gap leaked into its edges.
+    t = np.arange(120) / 59.94
+    x = np.concatenate([np.zeros(50), np.full(10, np.nan), np.full(60, 100.0)])
+    out = lowpass_irregular(t, x, 6.0)
+    assert np.isnan(out[50:60]).all()
+    np.testing.assert_allclose(out[:50], 0.0, atol=1e-6)
+    np.testing.assert_allclose(out[60:], 100.0, atol=1e-6)
+
+
+def test_short_runs_are_dropped_and_cutoff_is_capped() -> None:
+    x = np.concatenate([np.ones(5), [np.nan], np.ones(40)])
+    out = butter_lowpass(x, 60.0, 8.0)
+    assert np.isnan(out[:5]).all()  # too short to filter: not passed through raw
+    with pytest.raises(ValueError, match="exceeds"):
+        butter_lowpass(x, 30.0, 15.0)
+    assert max_cutoff(30.0) < 12.0
 
 
 def test_one_euro_smooths_and_restarts_after_gap() -> None:

@@ -2,16 +2,17 @@
 
 Each phase ends with a `phase-review` (what works, measured limits, next step) and a return to plan mode.
 
-## Phase 0 — Tooling & skeleton ✅ in progress
+## Phase 0 — Tooling & skeleton ✅ done (2026-11-28)
 - [x] Claude Code plugins (project scope) and language servers
 - [x] uv project, src layout, ruff / mypy / pytest / coverage
 - [x] pre-commit (large files, video block, ruff, gitleaks)
 - [x] GitHub Actions CI (Python; web job dormant until Phase 2)
 - [x] CLAUDE.md, ROADMAP.md, ADR 0001–0004, Apache-2.0
 - [x] Project skills in `.claude/skills/`
-- [ ] Public GitHub repo + first green CI run
+- [x] Public GitHub repo + first green CI run
+- [x] commit-msg guard rejecting AI attribution lines
 
-## Phase 1 — MVP pipeline, end to end (CLI)
+## Phase 1 — MVP pipeline, end to end (CLI) ⏳ next (plan to validate)
 - [ ] Capture guide (`docs/capture-protocol.md`) and video quality checker
 - [ ] Ingestion + clip metadata schema
 - [ ] Pose: RTMPose Halpe26 adapter (rtmlib, ONNX/CoreML), common keypoint format

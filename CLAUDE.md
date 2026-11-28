@@ -33,7 +33,11 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
 - Keypoints storage: Parquet long format `frame, t, kp, x, y, conf`; clip metadata as pydantic → JSON;
   sessions in SQLite (SQLModel).
 - Benchmarks: versioned JSON + generated Markdown tables in `docs/benchmarks/` (git hash + model versions).
-- Commits: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
+- Commits: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`), squash-merged PRs.
+- **No AI attribution anywhere in git/GitHub** (no `Co-Authored-By`, no "Generated with", no session links) — enforced by
+  the `attribution` setting and the `no-ai-attribution` commit-msg hook; never bypass with `--no-verify`.
+- GitHub Actions: pin exact release tags when the action has no floating major tag (e.g. `astral-sh/setup-uv@v10.4.0`).
+- Merge only after CI is green **and** the user approves.
 
 ## Commands
 ```bash

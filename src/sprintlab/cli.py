@@ -64,5 +64,79 @@ def athlete(
     )
 
 
+DERIVED = Path("data/derived")
+
+
+def _keypoints_path(video: Path) -> Path:
+    return DERIVED / f"{video.stem}.keypoints.parquet"
+
+
+@app.command()
+def pose(
+    video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    size: Annotated[str, typer.Option(help="RTMPose size: m (fast) or x (accurate)")] = "m",
+    out: Annotated[Path | None, typer.Option(help="Output .parquet")] = None,
+) -> None:
+    """Estimate the athlete's 2D keypoints (Halpe26) on every frame."""
+    import time
+
+    from rich.progress import Progress
+
+    from sprintlab.pose.rtmpose import RTMPoseHalpe26
+    from sprintlab.pose.runner import run_pose
+
+    if size not in ("m", "x"):
+        raise typer.BadParameter("size must be m or x")
+    model = RTMPoseHalpe26(size="m" if size == "m" else "x")
+    start = time.perf_counter()
+    with Progress(console=console, transient=True) as bar:
+        task = bar.add_task("pose", total=None)
+        poses = run_pose(video, model, progress=lambda i, n: bar.update(task, completed=i, total=n))
+    elapsed = time.perf_counter() - start
+    path = poses.to_parquet(out or _keypoints_path(video))
+    lower = [
+        poses.keypoint_names.index(k)
+        for k in ("left_knee", "right_knee", "left_ankle", "right_ankle")
+    ]
+    detected = poses.detected
+    mean_conf = float(poses.conf[detected][:, lower].mean()) if detected.any() else 0.0
+    console.print(
+        f"[green]saved[/] {path} · {len(poses)} frames · athlete detected on {detected.mean():.0%}"
+        f" · mean knee/ankle confidence {mean_conf:.2f} · {len(poses) / elapsed:.1f} frames/s"
+    )
+
+
+@app.command()
+def render(
+    video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    keypoints: Annotated[
+        Path | None, typer.Argument(help="Defaults to data/derived/<video>.keypoints.parquet")
+    ] = None,
+    out: Annotated[Path | None, typer.Option(help="Output video")] = None,
+) -> None:
+    """Draw the skeleton on the video (for visual checks)."""
+    from sprintlab.io.keypoints import PoseSequence
+    from sprintlab.render import render_overlay
+
+    poses = PoseSequence.from_parquet(keypoints or _keypoints_path(video))
+    path = render_overlay(video, poses, out or DERIVED / f"{video.stem}.overlay.mp4")
+    console.print(f"[green]saved[/] {path}")
+
+
+@app.command("annotate-export")
+def annotate_export(
+    videos: Annotated[list[Path], typer.Argument(exists=True, dir_okay=False)],
+    out: Annotated[Path, typer.Option(help="Output dataset folder")] = Path("data/annotations/pre"),
+    frames: Annotated[int, typer.Option(help="Frames per video")] = 30,
+) -> None:
+    """Export predicted keypoints of sampled frames as COCO pre-annotations for CVAT."""
+    from sprintlab.annotation.cvat import export_preannotations
+    from sprintlab.io.keypoints import PoseSequence
+
+    clips = [(v, PoseSequence.from_parquet(_keypoints_path(v))) for v in videos]
+    path = export_preannotations(clips, out, frames_per_clip=frames)
+    console.print(f"[green]saved[/] {path} (images in {out / 'images'})")
+
+
 if __name__ == "__main__":
     app()

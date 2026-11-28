@@ -24,3 +24,16 @@ choice is confirmed by `benchmark-pose-model` on our hand-annotated frames (PCK,
 - A common keypoint schema + adapter layer (`sprintlab.pose`) so models are swappable.
 - Model weights are downloaded, cached outside git and verified by hash.
 - Fine-tuning on sprint frames is deferred to Phase 4 if the benchmark shows foot errors are limiting.
+
+## Implementation notes (PR 2, 2026-11-28)
+- **Weights source:** pinned to commit `cd4d709` of the Hugging Face mirror `Tau-J/RTMPose`
+  (rtmlib author, Apache-2.0) with SHA-256 checks; the OpenMMLab server still answers but is not relied on.
+- **Runtime: CPU only.** The onnxruntime CoreML provider was tested on the M3 Pro and rejected: the
+  YOLOX detector fails to load and RTMPose returns keypoints off by up to 583 px versus CPU.
+- **Speed (CPU, RTMPose-m + YOLOX-m, 854×480):** ~4.4 frames/s end to end; the detector dominates
+  (≈ 200 ms vs ≈ 30 ms for pose). Detecting every *n*-th frame is the next optimisation, to be
+  measured in the benchmark.
+- **Athlete selection:** IoU tracks scored by presence × size × motion of *confident* keypoints ×
+  mean confidence, with a penalty for boxes cut by the image border, then stitched across detection
+  gaps. Validated on a CC-BY treadmill clip where a larger static observer is in the foreground.
+- **Known limitation:** left/right leg swaps in side view (visible on overlays); handled in PR 3.

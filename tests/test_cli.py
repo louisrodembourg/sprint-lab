@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from sprintlab.cli import app
@@ -45,3 +46,21 @@ def test_qc_unreadable_video_is_inconclusive(tmp_path: Path) -> None:
         result = runner.invoke(app, ["qc", str(path)])
         assert result.exit_code == 2, result.output
         assert "inconclusive" in result.output
+
+
+def test_render_and_annotate_export_commands(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.fakes import pose_sequence
+
+    monkeypatch.chdir(tmp_path)
+    video = write_video(tmp_path / "clip.mp4", constant(60, 10))
+    pose_sequence(n=10).to_parquet(tmp_path / "data/derived/clip.keypoints.parquet")
+
+    result = runner.invoke(app, ["render", str(video)])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "data/derived/clip.overlay.mp4").exists()
+
+    result = runner.invoke(app, ["annotate-export", str(video), "--frames", "3"])
+    assert result.exit_code == 0, result.output
+    assert len(list((tmp_path / "data/annotations/pre/images").glob("*.jpg"))) == 3

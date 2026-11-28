@@ -33,6 +33,13 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
 - Keypoints storage: Parquet long format `frame, t, kp, x, y, conf`; clip metadata as pydantic → JSON;
   sessions in SQLite (SQLModel).
 - Benchmarks: versioned JSON + generated Markdown tables in `docs/benchmarks/` (git hash + model versions).
+- Derived personal data (keypoints, overlays) defaults to `data/derived/` (gitignored); model weights
+  live in `~/.cache/sprintlab/models` (override with `SPRINTLAB_CACHE`).
+- Frame timing: always decoded-frame PTS via `sprintlab.io.video` (never index / fps); images for pose
+  are rotated upright (`iter_bgr_frames`). Frame index = decoded-frame index, shown on overlays.
+- Tests needing model weights are skipped unless `SPRINTLAB_INTEGRATION=1`; CI uses `tests/fakes.py`.
+- PyAV and OpenCV both bundle libavdevice on macOS (harmless duplicate-class warning): never use
+  OpenCV for video I/O, only for drawing / image ops.
 - Commits: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`), squash-merged PRs.
 - **No AI attribution anywhere in git/GitHub** (no `Co-Authored-By`, no "Generated with", no session links) — enforced by
   the `attribution` setting and the `no-ai-attribution` commit-msg hook; never bypass with `--no-verify`.

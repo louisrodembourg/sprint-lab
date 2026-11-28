@@ -1,0 +1,11 @@
+# Architecture Decision Records
+
+Short records of structural choices (context, options, decision, consequences). Created with the
+`decision-record` skill; numbered sequentially, never deleted — superseded ADRs are marked as such.
+
+| # | Title | Status |
+|---|---|---|
+| [0001](0001-pose-model.md) | Pose estimation model | Accepted (provisional) |
+| [0002](0002-2d-sagittal-analysis.md) | 2D sagittal analysis | Accepted |
+| [0003](0003-app-stack.md) | FastAPI + React | Accepted |
+| [0004](0004-storage-and-tooling.md) | Storage, uv, tracking, licence | Accepted |

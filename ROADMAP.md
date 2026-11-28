@@ -1,0 +1,46 @@
+# Roadmap
+
+Each phase ends with a `phase-review` (what works, measured limits, next step) and a return to plan mode.
+
+## Phase 0 — Tooling & skeleton ✅ in progress
+- [x] Claude Code plugins (project scope) and language servers
+- [x] uv project, src layout, ruff / mypy / pytest / coverage
+- [x] pre-commit (large files, video block, ruff, gitleaks)
+- [x] GitHub Actions CI (Python; web job dormant until Phase 2)
+- [x] CLAUDE.md, ROADMAP.md, ADR 0001–0004, Apache-2.0
+- [x] Project skills in `.claude/skills/`
+- [ ] Public GitHub repo + first green CI run
+
+## Phase 1 — MVP pipeline, end to end (CLI)
+- [ ] Capture guide (`docs/capture-protocol.md`) and video quality checker
+- [ ] Ingestion + clip metadata schema
+- [ ] Pose: RTMPose Halpe26 adapter (rtmlib, ONNX/CoreML), common keypoint format
+- [ ] Signal: gap filling, Butterworth (residual analysis), One-Euro baseline
+- [ ] Calibration cascade (cones / track marks / anthropometry) with confidence
+- [ ] Events: set, first movement, block exit, touchdown / toe-off (sub-frame), optional audio start
+- [ ] Metrics for set position, block exit, steps 1–4; 2D CoM (de Leva 1996)
+- [ ] Literature norms (`norms/*.yaml`) with verified citations
+- [ ] Comparison + advice ranking (`min(|z|,3) × importance × confidence`)
+- [ ] Outputs: JSON, annotated video, static HTML report
+- [ ] Ground truth: ~150 hand-annotated frames + hand-labelled events
+- [ ] Benchmarks: RTMPose-m/-x vs MediaPipe vs YOLO26 (PCK, px error, fps, blur); event timing error (ms)
+
+## Phase 2 — Web app MVP (FastAPI + React)
+- [ ] API: analysis jobs, sessions, files
+- [ ] Video player with skeleton overlay (frame-accurate)
+- [ ] Side-by-side / overlay comparison with an elite clip, synced on events
+- [ ] Phase-normalised angle curves, deviation table, advice cards with confidence
+- [ ] Session history; FR/EN UI
+- [ ] Playwright tests; Dockerfile + docker compose
+
+## Phase 3 — Elite library & progression
+- [ ] TV clip ingestion: camera-motion compensation, usability filtering (posture-only metrics)
+- [ ] Video-based elite profile (median/MAD, ≥ 5 athletes)
+- [ ] Intra-individual variability (3–5 starts/session), MDC-based significance
+- [ ] Progression tracking, best-start comparison, 5/10 m split proxy, PDF report
+
+## Phase 4 — Extensions
+- [ ] Acceleration / max-velocity analysis (second camera position)
+- [ ] Pose fine-tuning on sprint frames (motion-blur augmentation); MLflow if justified
+- [ ] Optional two-camera setup / 3D
+- [ ] Hugging Face Spaces demo (Docker Space, precomputed keypoints, aggregated elite stats)

@@ -1,0 +1,39 @@
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-merge-conflict
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: block-video-files
+        name: block video files (videos never go in git)
+        entry: video files must stay out of the repo (see CLAUDE.md)
+        language: fail
+        files: '(?i)\.(mp4|mov|avi|mkv|webm|m4v)$'
+      - id: no-ai-attribution
+        name: reject AI attribution lines in commit messages
+        entry: python3 -c "import re,sys; t=open(sys.argv[1]).read(); sys.exit(1 if re.search(r'(?i)(co-authored-by:.*(claude|anthropic)|generated with.*claude|noreply@anthropic\\.com)', t) else 0)"
+        language: system
+        stages: [commit-msg]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks

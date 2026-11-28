@@ -1,0 +1,47 @@
+# --- Videos and raw data: NEVER committed (personal + elite reference clips) ---
+data/
+*.mp4
+*.mov
+*.MOV
+*.avi
+*.mkv
+*.webm
+*.m4v
+
+# Model weights (downloaded, pinned by hash in code)
+*.onnx
+*.pt
+*.pth
+models/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node / web
+node_modules/
+web/dist/
+web/coverage/
+playwright-report/
+test-results/
+
+# Local / OS / editors
+.DS_Store
+.env
+.env.*
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# Skill-creator eval workspaces
+*-workspace/

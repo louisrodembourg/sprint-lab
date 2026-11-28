@@ -1,0 +1,55 @@
+# CLAUDE.md — Sprint Lab
+
+Computer-vision tool that analyses sprint starts (set position, block exit, steps 1–4) from a single
+side-view phone video, compares them to an elite target profile (literature norms + elite videos) and
+produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-facing portfolio project.
+
+## Working agreement
+- **Plan mode before every phase.** No code for a new phase until its plan is validated.
+- Questions to the user: batches of ≤ 4, multiple choice with a recommendation.
+- End of every phase: run the `phase-review` skill (what works, measured limits, next step).
+- One feature = one branch = one PR; CI green and review (`/code-review`, pr-review-toolkit) before merge.
+- Verify current library/model versions (PyPI, npm, GitHub releases, context7) before adopting them.
+- Conversation in French; **code, docs, ADRs in English; UI bilingual FR/EN.**
+
+## Hard rules
+- **Videos never enter git** (`data/` is gitignored, pre-commit blocks video extensions). Only extracted
+  keypoints / metrics (`artifacts/`) are versioned.
+- **No metric without a source and a test** → `add-biomech-metric` skill.
+- **No norm value without a verified citation** (paper, table/page, population, n) → `add-literature-norm`.
+  Never invent a number; mark unreliable norms `reliability: low`.
+- Every structural choice gets an ADR → `decision-record` skill.
+- The tool gives indications, not a coach's verdict: every measurement carries a confidence, and
+  low-quality videos get an explicit "inconclusive" result.
+- Public demo shows only the user's own runs and **aggregated** elite statistics, never per-athlete elite
+  trajectories.
+
+## Stack & conventions
+- Python 3.13, uv (`uv sync`, `uv run ...`), src layout: `src/sprintlab/` (core lib, no UI deps).
+- Lint/format: ruff (line length 100). Types: mypy `--strict`. Tests: pytest (+ pytest-cov).
+- Angles in degrees, times in seconds, distances in metres **and** normalised ratios (leg length / height).
+- Image coordinates: pixels, origin top-left, y down; convert to a right-handed sagittal frame
+  (x = running direction, y = up) before computing metrics.
+- Keypoints storage: Parquet long format `frame, t, kp, x, y, conf`; clip metadata as pydantic → JSON;
+  sessions in SQLite (SQLModel).
+- Benchmarks: versioned JSON + generated Markdown tables in `docs/benchmarks/` (git hash + model versions).
+- Commits: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
+
+## Commands
+```bash
+uv sync                      # install
+uv run pytest --cov          # tests + coverage
+uv run ruff check . && uv run ruff format --check . && uv run mypy
+uv run pre-commit run --all-files
+```
+
+## Decisions (ADRs in docs/adr/)
+- [0001](docs/adr/0001-pose-model.md) RTMPose (Halpe26, feet keypoints) via rtmlib; MediaPipe & YOLO26 as benchmark baselines only.
+- [0002](docs/adr/0002-2d-sagittal-analysis.md) 2D sagittal analysis from one fixed side-view camera; no monocular 3D in MVP.
+- [0003](docs/adr/0003-app-stack.md) FastAPI + React (Vite, TypeScript) from the start; Python core decoupled from UI.
+- [0004](docs/adr/0004-storage-and-tooling.md) Parquet/JSON/SQLite storage; uv; versioned benchmark files; Apache-2.0.
+
+## Capture constraints (user's setup)
+Phone HD, **60 fps max** (16.7 ms/frame → contact times ±1 frame, confidence "medium"), single fixed tripod,
+side view, camera side and front leg auto-detected. Calibration cascade: cones at known distances >
+track markings > anthropometric scale. Max-velocity analysis needs a second camera position (Phase 4).

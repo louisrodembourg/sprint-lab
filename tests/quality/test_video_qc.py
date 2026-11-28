@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from sprintlab.quality.video_qc import Status, assess_video, downscale, sharpness
+from sprintlab.quality.video_qc import QCReport, Status, assess_video, downscale, sharpness
 from tests.synthetic_video import checkerboard, constant, write_video
 
 
@@ -59,6 +59,32 @@ def test_short_portrait_dark_blurry_video_is_flagged(tmp_path: Path) -> None:
 
 
 def test_variable_frame_rate_is_warned(tmp_path: Path) -> None:
-    intervals = [1 / 60 if i % 3 else 1 / 40 for i in range(150)]
+    # Irregular intervals (16.7 / 20 ms) below the drop threshold: true variable frame rate.
+    intervals = [1 / 60 if i % 3 else 1 / 50 for i in range(150)]
     report = assess_video(write_video(tmp_path / "vfr.mp4", intervals))
     assert _status(report, "fps_jitter") is Status.WARN
+
+
+def test_single_dropped_frame_keeps_verdict_clean(tmp_path: Path) -> None:
+    intervals = [1 / 60] * 149
+    intervals[70] = 2 / 60
+    report = assess_video(
+        write_video(
+            tmp_path / "drop.mp4",
+            intervals,
+            frame=checkerboard(720, 1280, cell=16, level=200),
+            audio=True,
+        )
+    )
+    assert _status(report, "fps_jitter") is Status.OK
+    assert _status(report, "dropped_frames") is Status.OK
+    assert report.verdict is Status.OK
+
+
+def test_portrait_phone_video_is_warned(tmp_path: Path) -> None:
+    report = assess_video(write_video(tmp_path / "p.mp4", constant(60, 150), rotation_deg=90))
+    assert _status(report, "orientation") is Status.WARN
+
+
+def test_verdict_is_serialised() -> None:
+    assert "verdict" in QCReport.model_computed_fields

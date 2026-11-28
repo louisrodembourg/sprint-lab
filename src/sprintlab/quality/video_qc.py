@@ -11,7 +11,7 @@ from enum import StrEnum
 from pathlib import Path
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 
 from sprintlab.io.video import UInt8Array, VideoProbe, iter_gray_frames, probe_video
 
@@ -56,6 +56,7 @@ class QCReport(BaseModel):
     probe: VideoProbe
     checks: list[Check]
 
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def verdict(self) -> Status:
         return max((c.status for c in self.checks), key=lambda s: s.rank, default=Status.OK)
@@ -113,7 +114,7 @@ def _timing_checks(p: VideoProbe) -> list[Check]:
             " check stabilisation and low light",
         )
     )
-    ratio = p.dropped_frames / max(p.n_frames, 1)
+    ratio = p.dropped_frames / max(p.n_frames + p.dropped_frames, 1)
     checks.append(
         Check(
             name="dropped_frames",
@@ -179,6 +180,15 @@ def _image_checks(path: Path, p: VideoProbe) -> list[Check]:
     for _, _, gray in iter_gray_frames(path, every=every):
         sharp.append(sharpness(gray))
         bright.append(float(gray.mean()))
+    if not sharp:
+        return [
+            Check(
+                name="frames",
+                status=Status.FAIL,
+                value=0,
+                message="no decodable frame: image checks impossible",
+            )
+        ]
     s_med, b_med = float(np.median(sharp)), float(np.median(bright))
     if b_med < BRIGHTNESS_DARK:
         b_status, b_msg = Status.WARN, "underexposed: expect motion blur, film with more light"

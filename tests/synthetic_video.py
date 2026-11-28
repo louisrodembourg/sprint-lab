@@ -26,20 +26,26 @@ def write_video(
     height: int = 180,
     frame: np.ndarray | None = None,
     audio: bool = False,
+    start_s: float = 0.0,
+    rotation_deg: int = 0,
 ) -> Path:
     """Write an H.264 video whose frame k is shown at ``sum(intervals_s[:k])`` seconds.
 
     ``len(intervals_s) + 1`` frames are written. ``frame`` (H x W x 3, uint8) is the image content;
-    by default a sharp checkerboard.
+    by default a sharp checkerboard. ``start_s`` offsets the first PTS; ``rotation_deg`` writes a
+    display-matrix rotation (counter-clockwise), as phones do for portrait videos.
     """
     img = checkerboard(height, width, cell=8) if frame is None else frame
-    ticks = [0]
+    ticks = [round(start_s / TIME_BASE)]
     for dt in intervals_s:
         ticks.append(ticks[-1] + round(dt / TIME_BASE))
     with av.open(str(path), "w") as container:
         stream = container.add_stream("libx264", rate=60)
         stream.width, stream.height, stream.pix_fmt = img.shape[1], img.shape[0], "yuv420p"
         stream.time_base = TIME_BASE
+        stream.codec_context.time_base = TIME_BASE  # keep sub-1/60 s timestamps exact
+        if rotation_deg:
+            stream.set_display_rotation(rotation_deg)
         astream = container.add_stream("aac", rate=48000) if audio else None
         for pts in ticks:
             vf = av.VideoFrame.from_ndarray(img, format="rgb24")
@@ -49,7 +55,7 @@ def write_video(
         for packet in stream.encode():
             container.mux(packet)
         if astream is not None:
-            duration = float(ticks[-1] * TIME_BASE)
+            duration = float((ticks[-1] - ticks[0]) * TIME_BASE)
             samples = np.zeros((1, int(48000 * duration)), dtype=np.float32)
             af = av.AudioFrame.from_ndarray(samples, format="fltp", layout="mono")
             af.sample_rate = 48000

@@ -3,7 +3,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from sprintlab.io.video import iter_gray_frames, probe_video, read_timestamps, timing_stats
+from sprintlab.io.video import (
+    VideoReadError,
+    iter_gray_frames,
+    probe_video,
+    read_timestamps,
+    timing_stats,
+)
 from tests.synthetic_video import constant, write_video
 
 
@@ -49,6 +55,49 @@ def test_timestamps_follow_variable_frame_rate(tmp_path: Path) -> None:
     ts = read_timestamps(path)
     np.testing.assert_allclose(np.diff(ts), intervals, atol=1e-4)
     assert [round(t, 4) for _, t, _ in iter_gray_frames(path)] == [round(t, 4) for t in ts]
+
+
+def test_timing_stats_single_drop_is_not_jitter() -> None:
+    # One missing frame must be reported as a drop, not also as variable frame rate.
+    ts = np.delete(np.arange(150), 75) / 60.0
+    stats = timing_stats(ts)
+    assert stats.dropped_frames == 1
+    assert stats.fps_jitter == pytest.approx(0.0, abs=1e-9)
+
+
+def test_frame_times_are_consistent_and_relative_to_first_frame(tmp_path: Path) -> None:
+    # First PTS is not 0 (as in trimmed clips): both readers must share t0 and frame count.
+    intervals = [1 / 60] * 20 + [1 / 30] + [1 / 60] * 10
+    path = write_video(tmp_path / "offset.mp4", intervals, start_s=1.25)
+    ts = read_timestamps(path)
+    frames = [(i, t) for i, t, _ in iter_gray_frames(path)]
+    assert ts[0] == 0.0
+    assert len(frames) == ts.size == len(intervals) + 1
+    np.testing.assert_allclose([t for _, t in frames], ts, atol=1e-9)
+    assert [i for i, _ in frames] == list(range(ts.size))
+
+
+def test_rotation_metadata_swaps_display_size(tmp_path: Path) -> None:
+    # Phones store portrait videos as landscape pixels + a 90 degree display matrix.
+    path = write_video(tmp_path / "rot.mp4", constant(60, 10), rotation_deg=90)
+    probe = probe_video(path)
+    assert probe.rotation_deg in (90, 270)
+    assert probe.display_size == (180, 320)
+    assert not probe.is_landscape
+
+
+@pytest.mark.parametrize("content", [b"not a video at all", b""])
+def test_unreadable_files_raise_video_read_error(tmp_path: Path, content: bytes) -> None:
+    path = tmp_path / "broken.mp4"
+    path.write_bytes(content)
+    with pytest.raises(VideoReadError):
+        probe_video(path)
+
+
+def test_single_frame_video_raises_video_read_error(tmp_path: Path) -> None:
+    path = write_video(tmp_path / "one.mp4", [])
+    with pytest.raises(VideoReadError, match="two frames"):
+        probe_video(path)
 
 
 def test_iter_gray_frames_subsamples(tmp_path: Path) -> None:

@@ -17,6 +17,18 @@ No force plate: everything comes from 2D keypoints, plus the audio track for the
 | Contacts | foot height only; foot speed only | **toe speed < 1 body height/s on a toe height near a ground line fitted on the clip** (tolerates a tilted camera); sub-frame crossings |
 | Start signal | none | **audio clap onset** (envelope > median + 8 MAD) in the second before the first movement, with a reaction-time plausibility check |
 
+**Hardening after code review** (the first version was only tested on an idealised generator):
+- body motion = mean of *per-keypoint* displacements (a keypoint dropping out no longer shifts it);
+- foot-off on the **toe**, not toe+heel (the heel lifts during the push);
+- stance candidates must start/end at genuine speed crossings, be away from the block position,
+  and lie on a **robust** ground line (iterative outlier removal; horizontal line below 3 points);
+- contacts must alternate sides: a hidden contact stops the numbering with a warning instead of
+  shifting every later step;
+- stature from the segment chain ankle→knee→hip→shoulder→head (Winter proportions) instead of the
+  bounding box, which under-estimated it by ~11 % in the crouched start;
+- uncertainties keyed by frame rate; benchmark and tests run on a **realistic** generator (dropouts,
+  heel lift, raised pedals, posture-dependent box, optional hidden contact).
+
 ## Decision
 As in the "Kept" column. Thresholds are in body heights (scale-free). Each event stores an
 uncertainty = |bias| + sd of the 60 fps synthetic benchmark, at least half a frame.

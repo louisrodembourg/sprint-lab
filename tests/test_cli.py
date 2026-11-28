@@ -114,3 +114,21 @@ def test_events_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     saved = json.loads((tmp_path / "data/derived/start.events.json").read_text())
     assert len(saved["contacts"]) == 4
     assert "step 1" in result.output
+
+
+def test_events_command_is_inconclusive_without_visible_ankle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sprintlab.events.synthetic import synthetic_start
+    from sprintlab.pose.skeleton import INDEX
+
+    monkeypatch.chdir(tmp_path)
+    seq = synthetic_start()
+    for part in ("ankle", "big_toe", "small_toe", "heel"):
+        seq.conf[:, INDEX[f"left_{part}"]] = 0.05  # far foot never visible
+    seq.to_parquet(tmp_path / "data/derived/start.keypoints.parquet")
+    video = tmp_path / "start.mp4"
+    video.write_bytes(b"")
+    result = runner.invoke(app, ["events", str(video)])
+    assert result.exit_code == 2, result.output
+    assert "inconclusive" in result.output

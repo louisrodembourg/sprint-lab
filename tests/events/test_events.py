@@ -5,9 +5,17 @@ import pytest
 
 from sprintlab.events import benchmark
 from sprintlab.events.audio import detect_start_signal
-from sprintlab.events.detect import EventDetectionError, detect_start, onset_fit
+from sprintlab.events.detect import (
+    EventDetectionError,
+    _crossing,
+    _ground_line,
+    body_height,
+    detect_start,
+    onset_fit,
+)
 from sprintlab.events.model import StartEvents
-from sprintlab.events.synthetic import StartTruth, synthetic_start
+from sprintlab.events.synthetic import H, StartTruth, synthetic_start
+from sprintlab.pose.skeleton import INDEX
 from sprintlab.signal.clean import clean_pose
 from tests.synthetic_video import constant, write_video
 
@@ -20,10 +28,17 @@ def _detect(raw: object) -> StartEvents:
     return detect_start(filtered, unfiltered=unfiltered)
 
 
-@pytest.mark.parametrize(("direction", "front"), [(1, "left"), (1, "right"), (-1, "left")])
-def test_block_start_events_match_ground_truth(direction: int, front: str) -> None:
+@pytest.mark.parametrize(
+    ("direction", "front", "realistic"),
+    [(1, "left", False), (1, "right", True), (-1, "left", True), (-1, "right", True)],
+)
+def test_block_start_events_match_ground_truth(direction: int, front: str, realistic: bool) -> None:
+    # realistic: hands/far arm dropping out, heel lift during the push, raised pedals, crouched
+    # bounding box (review finding: tests used to only mirror an idealised generator).
     truth = StartTruth()
-    ev = _detect(synthetic_start(truth, direction=direction, front=front, seed=3))
+    ev = _detect(
+        synthetic_start(truth, direction=direction, front=front, seed=3, realistic=realistic)
+    )
     assert ev.direction == direction
     assert ev.front_leg == front
     assert not ev.warnings
@@ -56,7 +71,7 @@ def test_uncertainties_come_from_the_benchmark() -> None:
     ev = _detect(synthetic_start())
     first = ev.get("first_movement")
     assert first is not None
-    assert first.uncertainty_s == pytest.approx(0.026)
+    assert first.uncertainty_s == pytest.approx(0.020)
     assert all(e.uncertainty_s >= FRAME / 2 - 1e-5 for e in ev.events)  # stored at 5 decimals
 
 
@@ -66,6 +81,61 @@ def test_onset_fit_recovers_onset_with_offset(power: float) -> None:
     t0 = 0.4321
     d = 3.0 + 50.0 * np.clip(t - t0, 0, None) ** power
     assert onset_fit(t, d, 0.1, 0.8) == pytest.approx(t0, abs=FRAME / 5)
+
+
+def test_uncertainties_follow_the_frame_rate() -> None:
+    ev30 = _detect(synthetic_start(fps=30.0))
+    off = ev30.get("front_foot_off")
+    assert off is not None
+    assert off.uncertainty_s == pytest.approx(0.025)  # 30 fps table, not the 60 fps one
+
+
+def test_body_height_uses_segments_not_the_crouched_box() -> None:
+    seq = synthetic_start(realistic=True)
+    h, method = body_height(seq)
+    box95 = float(np.nanpercentile(seq.bbox[:, 3] - seq.bbox[:, 1], 95))
+    assert method == "segment chain"
+    assert abs(h - H) < abs(box95 - H)
+    assert h == pytest.approx(H, rel=0.08)
+
+
+def test_hidden_contact_stops_numbering_with_a_warning() -> None:
+    ev = _detect(synthetic_start(realistic=True, hide_contact=2))
+    assert len(ev.contacts) == 1
+    assert any("step 2 not detected" in w for w in ev.warnings)
+
+
+def test_slow_airborne_phase_is_not_a_contact() -> None:
+    # Foot hovering slowly well above the ground after the clip's last contact (review finding:
+    # plain least squares let such a phase define the ground line).
+    seq = synthetic_start(realistic=True, duration=2.4)
+    k = INDEX["right_big_toe"]
+    hover = seq.t > 2.1
+    seq.xy[hover, k] = seq.xy[np.flatnonzero(hover)[0], k] + np.array([0.0, -0.25 * H])
+    seq.xy[hover, INDEX["right_small_toe"]] = seq.xy[hover, k]
+    ev = _detect(seq)
+    assert all(c.touchdown.t < 2.1 for c in ev.contacts)
+
+
+def test_ground_line_is_robust_to_an_airborne_candidate() -> None:
+    pts = np.array([[0.0, 0.0], [100.0, 1.0], [200.0, 2.0], [300.0, 60.0], [400.0, 4.0]])
+    m, q = _ground_line(pts, tol=10.0)
+    assert m == pytest.approx(0.01, abs=1e-6)
+    assert q == pytest.approx(0.0, abs=1e-6)
+    m2, q2 = _ground_line(pts[:2], tol=10.0)
+    assert (m2, q2) == (0.0, 0.0)
+
+
+def test_crossing_is_never_extrapolated() -> None:
+    t = np.array([0.0, 1.0])
+    assert _crossing(t, np.array([2.0, 0.0]), 0, 1, 1.0) == pytest.approx(0.5)
+    assert _crossing(t, np.array([0.5, 0.2]), 0, 1, 1.0) is None
+
+
+def test_onset_fit_requires_an_increase() -> None:
+    t = np.arange(0, 1, FRAME)
+    with pytest.raises(EventDetectionError, match="increasing"):
+        onset_fit(t, -np.clip(t - 0.5, 0, None), 0.1, 0.9)
 
 
 def test_clip_without_start_is_rejected() -> None:

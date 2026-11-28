@@ -206,7 +206,7 @@ def events(
 ) -> None:
     """Detect set position, first movement, block exit and the first 4 ground contacts."""
     from sprintlab.events.audio import detect_start_signal
-    from sprintlab.events.detect import EventDetectionError, detect_start
+    from sprintlab.events.detect import detect_start
     from sprintlab.io.keypoints import PoseSequence
     from sprintlab.signal.clean import clean_pose
 
@@ -215,7 +215,7 @@ def events(
     unfiltered, _ = clean_pose(raw, lowpass=False)  # onsets: filtering makes them appear early
     try:
         result = detect_start(filtered, unfiltered=unfiltered, video=video.name)
-    except EventDetectionError as exc:
+    except ValueError as exc:  # EventDetectionError and orientation failures
         console.print(f"[bold red]inconclusive[/]: {exc}")
         raise typer.Exit(code=EXIT_UNREADABLE) from exc
 
@@ -223,7 +223,10 @@ def events(
     if first is not None and video.stat().st_size > 0:
         from sprintlab.events.model import Event
 
-        signal_t, warning = detect_start_signal(video, first.t)
+        try:
+            signal_t, warning = detect_start_signal(video, first.t)
+        except VideoReadError as exc:
+            signal_t, warning = None, f"audio unreadable: {exc}"
         if warning:
             result.warnings.append(warning)
         if signal_t is not None:

@@ -1,8 +1,9 @@
 """Event-detection benchmark on synthetic block starts with known event times.
 
 This measures the *algorithm* (onset fitting, contact detection, filtering) with controlled
-keypoint noise. It is a lower bound of the real error: real-video validation against hand-labelled
-events (docs/annotation-guide.md) is reported separately once annotations exist.
+keypoint noise, on the "realistic" generator (keypoint dropouts, heel lift, raised pedals,
+posture-dependent bounding box). It is a lower bound of the real error: real-video validation
+against hand-labelled events (docs/annotation-guide.md) is reported separately.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ def run(n_trials: int = 20, fps: float = 60.0, seed: int = 100) -> list[EventErr
             front=str(rng.choice(["left", "right"])),
             noise_px=float(rng.uniform(0.5, 2.0)),
             seed=k,
+            realistic=True,
         )
         filtered, _ = clean_pose(raw, cutoff=15.0)
         unfiltered, _ = clean_pose(raw, lowpass=False)
@@ -87,5 +89,5 @@ def to_markdown(results: list[EventError], fps: float) -> str:
 def save(results: list[EventError], path: Path, fps: float, n_trials: int) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {"fps": fps, "n_trials": n_trials, "results": [asdict(r) for r in results]}
-    path.write_text(json.dumps(payload, indent=2))
+    path.write_text(json.dumps(payload, indent=2) + "\n")
     return path

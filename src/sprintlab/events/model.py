@@ -52,6 +52,7 @@ class StartEvents(BaseModel):
     direction: int = Field(description="+1 running towards image right, -1 towards image left")
     front_leg: Literal["left", "right"]
     body_height_px: float
+    body_height_method: str = "segment chain"
     set_window: tuple[float, float] = Field(description="(start, end) of the set position, s")
     events: list[Event]
     contacts: list[Contact]

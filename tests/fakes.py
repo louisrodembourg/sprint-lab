@@ -53,7 +53,9 @@ class FakePoseModel:
         return [detection(cx=w * 0.3 + 2 * i, top=h * 0.1, height=h * 0.7, phase=0.3 * i)]
 
 
-def pose_sequence(n: int = 10, missing: tuple[int, ...] = (3,)) -> PoseSequence:
+def pose_sequence(
+    n: int = 10, missing: tuple[int, ...] = (3,), t: np.ndarray | None = None
+) -> PoseSequence:
     k = len(HALPE26)
     xy = np.stack([stick_figure(100 + i, 20, 120, 0.3 * i) for i in range(n)])
     conf = np.full((n, k), 0.9)
@@ -62,7 +64,7 @@ def pose_sequence(n: int = 10, missing: tuple[int, ...] = (3,)) -> PoseSequence:
         xy[i], conf[i], bbox[i] = np.nan, 0.0, np.nan
     return PoseSequence(
         frame=np.arange(n, dtype=np.int64),
-        t=np.arange(n) / 60.0,
+        t=np.arange(n) / 60.0 if t is None else np.asarray(t, dtype=np.float64),
         xy=xy,
         conf=conf,
         bbox=bbox,

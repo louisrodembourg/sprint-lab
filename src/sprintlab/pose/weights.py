@@ -8,6 +8,7 @@ by commit + hash makes every result reproducible.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import os
 import shutil
 import tempfile
@@ -79,12 +80,14 @@ def sha256_of(path: Path) -> str:
 
 
 def _download(url: str, dst: Path) -> None:
-    tmp = Path(tempfile.mkstemp(dir=dst.parent, suffix=".part")[1])
+    fd, name = tempfile.mkstemp(dir=dst.parent, suffix=".part")
+    os.close(fd)
+    tmp = Path(name)
     try:
         with urllib.request.urlopen(url, timeout=60) as response, tmp.open("wb") as out:
             shutil.copyfileobj(response, out)
         tmp.replace(dst)
-    except OSError as exc:
+    except (OSError, http.client.HTTPException) as exc:  # HTTPException: e.g. IncompleteRead
         raise WeightsError(f"download failed for {url}: {exc}") from exc
     finally:
         tmp.unlink(missing_ok=True)

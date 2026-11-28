@@ -53,7 +53,8 @@ def test_draw_pose_skips_low_confidence() -> None:
 def test_render_overlay_keeps_frames_and_timestamps(tmp_path: Path) -> None:
     intervals = [1 / 60] * 5 + [1 / 30] + [1 / 60] * 3
     video = write_video(tmp_path / "v.mp4", intervals)
-    out = render_overlay(video, pose_sequence(n=10), tmp_path / "overlay.mp4")
+    poses = pose_sequence(n=10, t=read_timestamps(video))
+    out = render_overlay(video, poses, tmp_path / "overlay.mp4")
     np.testing.assert_allclose(read_timestamps(out), read_timestamps(video), atol=1e-4)
 
 
@@ -81,12 +82,34 @@ def test_export_preannotations_writes_valid_coco(tmp_path: Path) -> None:
         assert len(a["keypoints"]) == 3 * 26
     by_image = {img["id"]: img["file_name"] for img in coco["images"]}
     knee = {by_image[a["image_id"]]: a["keypoints"][13 * 3 + 2] for a in coco["annotations"]}
-    assert knee.get("clip_f00005.jpg", 2) == 0
+    assert knee.get("c00_clip_f00005.jpg", 2) == 0
     assert all((tmp_path / "ds" / "images" / f).exists() for f in by_image.values())
     with (tmp_path / "ds" / "frames.csv").open() as fh:
         rows = list(csv.DictReader(fh))
     assert {r["video"] for r in rows} == {"clip.mp4"}
     assert len(rows) == 5
+
+
+def test_export_keeps_clips_with_same_name_apart(tmp_path: Path) -> None:
+    (tmp_path / "day1").mkdir()
+    (tmp_path / "day2").mkdir()
+    a = write_video(tmp_path / "day1" / "IMG_1.mp4", constant(60, 4))
+    b = write_video(tmp_path / "day2" / "IMG_1.mp4", constant(60, 4))
+    ann = export_preannotations(
+        [(a, pose_sequence(n=4, missing=())), (b, pose_sequence(n=4, missing=()))],
+        tmp_path / "ds",
+        frames_per_clip=2,
+    )
+    names = [img["file_name"] for img in json.loads(ann.read_text())["images"]]
+    assert len(names) == len(set(names)) == 4
+
+
+def test_export_and_render_refuse_misaligned_keypoints(tmp_path: Path) -> None:
+    video = write_video(tmp_path / "clip.mp4", constant(60, 6))
+    with pytest.raises(ValueError, match="do not match"):
+        export_preannotations([(video, pose_sequence(n=5))], tmp_path / "ds")
+    with pytest.raises(ValueError, match="do not match"):
+        render_overlay(video, pose_sequence(n=5), tmp_path / "o.mp4")
 
 
 def test_export_rejects_mixed_keypoint_sets(tmp_path: Path) -> None:

@@ -14,7 +14,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from sprintlab.io.keypoints import PoseSequence
+from sprintlab.io.keypoints import PoseSequence, check_alignment
 from sprintlab.io.video import iter_bgr_frames
 from sprintlab.pose.skeleton import LINKS
 
@@ -61,15 +61,17 @@ def export_preannotations(
     images: list[dict[str, Any]] = []
     annotations: list[dict[str, Any]] = []
     rows: list[dict[str, Any]] = []
-    for video, poses in clips:
+    for clip_idx, (video, poses) in enumerate(clips):
         if poses.keypoint_names != names:
             raise ValueError(f"{video.name}: keypoint set differs from the first clip")
+        check_alignment(video, poses)
         wanted = set(select_frames(poses, frames_per_clip))
         row_of = {int(f): i for i, f in enumerate(poses.frame)}
         for index, t, image in iter_bgr_frames(video):
             if index not in wanted:
                 continue
-            file_name = f"{video.stem}_f{index:05d}.jpg"
+            # clip index prefix: phone clips often share names (IMG_1234.MOV on two days)
+            file_name = f"c{clip_idx:02d}_{video.stem}_f{index:05d}.jpg"
             cv2.imwrite(str(images_dir / file_name), image, [cv2.IMWRITE_JPEG_QUALITY, 95])
             image_id = len(images) + 1
             images.append(

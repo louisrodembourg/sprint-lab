@@ -76,10 +76,11 @@ class PoseSequence:
             }
         )
         meta = {
+            **self.meta,
+            # written last so a re-saved file always states the code that wrote it
             "schema_version": SCHEMA_VERSION,
             "sprintlab": __version__,
             "keypoint_names": list(self.keypoint_names),
-            **self.meta,
         }
         table = table.replace_schema_metadata({_META_KEY: json.dumps(meta).encode()})
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -94,23 +95,49 @@ class PoseSequence:
             raise ValueError(f"{path} is not a Sprint Lab keypoints file")
         meta: dict[str, Any] = json.loads(raw)
         names = tuple(meta.pop("keypoint_names"))
+        if meta.pop("schema_version", None) != SCHEMA_VERSION:
+            raise ValueError(f"{path}: unsupported keypoints schema version")
+        meta.pop("sprintlab", None)
         k = len(names)
-        n = table.num_rows // k
+        n, rest = divmod(table.num_rows, k)
+        if rest:
+            raise ValueError(f"{path}: row count is not a multiple of {k} keypoints")
 
         def col(name: str) -> FloatArray:
             arr: FloatArray = table.column(name).to_numpy().astype(np.float64)
             return arr
 
-        kp = table.column("kp").to_pylist()
-        if tuple(kp[:k]) != names:
-            raise ValueError(f"{path}: unexpected keypoint order")
+        # Reshaping to (n, k) assumes frame-major rows with the same keypoint order in each block:
+        # verify it on the whole file, not only the first frame.
+        kp = np.asarray(table.column("kp").to_pylist(), dtype=object)
+        if not np.array_equal(kp, np.tile(np.array(names, dtype=object), n)):
+            raise ValueError(f"{path}: rows are not in frame-major keypoint order")
+        frames = table.column("frame").to_numpy().reshape(n, k)
+        if (frames != frames[:, :1]).any() or (np.diff(frames[:, 0]) <= 0).any():
+            raise ValueError(f"{path}: frame column is not grouped and strictly increasing")
         bbox = np.stack([col(c).reshape(n, k)[:, 0] for c in ("bx0", "by0", "bx1", "by1")], 1)
         return cls(
-            frame=table.column("frame").to_numpy().reshape(n, k)[:, 0].astype(np.int64),
+            frame=frames[:, 0].astype(np.int64),
             t=col("t").reshape(n, k)[:, 0],
             xy=np.stack([col("x").reshape(n, k), col("y").reshape(n, k)], axis=-1),
             conf=col("conf").reshape(n, k),
             bbox=bbox,
             keypoint_names=names,
             meta=meta,
+        )
+
+
+def check_alignment(video: Path, poses: PoseSequence, tol_s: float = 1e-3) -> None:
+    """Fail if ``poses`` was not computed on this exact video (frame count and timestamps).
+
+    Keypoints are matched to images by frame index; a re-encoded or trimmed copy of the clip would
+    otherwise give a silently misaligned overlay or annotation export.
+    """
+    from sprintlab.io.video import read_timestamps
+
+    ts = read_timestamps(video)
+    if ts.size != len(poses) or not np.allclose(ts, poses.t, atol=tol_s):
+        raise ValueError(
+            f"keypoints ({len(poses)} frames, from {poses.meta.get('video', '?')}) do not match "
+            f"{video.name} ({ts.size} frames): recompute them with `sprintlab pose`"
         )

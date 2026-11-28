@@ -12,7 +12,7 @@ import av
 import cv2
 import numpy as np
 
-from sprintlab.io.keypoints import PoseSequence
+from sprintlab.io.keypoints import PoseSequence, check_alignment
 from sprintlab.io.video import UInt8Array, iter_bgr_frames
 from sprintlab.pose.skeleton import LINKS, side_of
 
@@ -50,6 +50,7 @@ def draw_pose(
 
 def render_overlay(video: Path, poses: PoseSequence, out: Path) -> Path:
     """Write ``out`` (H.264) with the skeleton drawn on every frame of ``video``."""
+    check_alignment(video, poses)
     by_frame = {int(f): i for i, f in enumerate(poses.frame)}
     out.parent.mkdir(parents=True, exist_ok=True)
     with av.open(str(out), "w") as container:

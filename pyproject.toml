@@ -11,9 +11,12 @@ requires-python = ">=3.13"
 dependencies = [
     "av>=19.0.2",
     "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+    "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.4",
     "rich>=15.0.0",
+    "rtmlib>=0.0.16",
     "typer>=0.29.3",
 ]
 
@@ -47,6 +50,10 @@ python_version = "3.13"
 strict = true
 packages = ["sprintlab"]
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["rtmlib", "rtmlib.*", "pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

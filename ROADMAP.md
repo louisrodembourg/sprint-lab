@@ -14,8 +14,9 @@ Each phase ends with a `phase-review` (what works, measured limits, next step) a
 
 ## Phase 1 — MVP pipeline, end to end (CLI) ⏳ next (plan to validate)
 - [x] Capture guide (`docs/capture-protocol.md`, FR + EN) and video quality checker (`sprintlab qc`)
-- [ ] Ingestion + clip metadata schema
-- [ ] Pose: RTMPose Halpe26 adapter (rtmlib, ONNX/CoreML), common keypoint format
+- [ ] Ingestion + clip metadata schema (athlete profile done; clip metadata with calibration in PR 3)
+- [x] Pose: RTMPose Halpe26 adapter (rtmlib, ONNX CPU; CoreML rejected), athlete tracking, Parquet keypoints, overlay render
+- [x] CVAT pre-annotation export + annotation guide
 - [ ] Signal: gap filling, Butterworth (residual analysis), One-Euro baseline
 - [ ] Calibration cascade (cones / track marks / anthropometry) with confidence
 - [ ] Events: set, first movement, block exit, touchdown / toe-off (sub-frame), optional audio start

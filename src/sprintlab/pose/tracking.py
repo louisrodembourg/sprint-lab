@@ -1,0 +1,206 @@
+"""Select the athlete among all detected people (other lanes, coaches, spectators).
+
+Detections are linked into tracks by bounding-box overlap between consecutive frames. The athlete
+is the track that is present longest, largest in the image and whose **limbs move the most**
+relative to body size: limb motion separates a sprinter (or a treadmill runner) from a larger but
+static coach or spectator. Tracks whose box is mostly cut by the image border are penalised.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from sprintlab.pose.base import Detection, FloatArray
+
+IOU_LINK = 0.3
+#: Only keypoints above this confidence count for limb motion (hallucinated joints jitter).
+MOTION_MIN_CONF = 0.5
+MAX_GAP_FRAMES = 5
+STITCH_MAX_GAP_FRAMES = 15
+STITCH_MAX_OVERLAP_FRAMES = 5
+STITCH_MAX_CENTER_DIST = 0.5  # in body heights
+STITCH_HEIGHT_RATIO = (0.7, 1.4)
+
+
+def iou(a: FloatArray, b: FloatArray) -> float:
+    x0, y0 = max(a[0], b[0]), max(a[1], b[1])
+    x1, y1 = min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, x1 - x0) * max(0.0, y1 - y0)
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return float(inter / union) if union > 0 else 0.0
+
+
+@dataclass
+class Track:
+    track_id: int
+    frames: list[int] = field(default_factory=list)
+    detections: list[Detection] = field(default_factory=list)
+
+    @property
+    def last_bbox(self) -> FloatArray:
+        return self.detections[-1].bbox
+
+    def limb_motion(self) -> float:
+        """Median frame-to-frame displacement of *confident* keypoints, relative to box height.
+
+        Low-confidence keypoints are ignored: on a partially visible or static person they are
+        hallucinated and jitter from frame to frame, which would look like motion.
+        """
+        if len(self.detections) < 2:
+            return 0.0
+        kp = np.stack([d.keypoints for d in self.detections])
+        sc = np.stack([d.scores for d in self.detections])
+        heights = np.array([d.height for d in self.detections])
+        both = (sc[1:] >= MOTION_MIN_CONF) & (sc[:-1] >= MOTION_MIN_CONF)
+        dist = np.linalg.norm(np.diff(kp, axis=0), axis=-1)
+        n_ok = both.sum(axis=1)
+        valid = n_ok > 0
+        if not valid.any():
+            return 0.0
+        step = (dist * both).sum(axis=1)[valid] / n_ok[valid]
+        rel = step / np.maximum(heights[1:][valid], 1e-6)
+        return float(np.median(rel))
+
+    def mean_confidence(self) -> float:
+        return float(np.mean([d.scores.mean() for d in self.detections]))
+
+    def border_fraction(self, image_size: tuple[int, int] | None) -> float:
+        """Fraction of frames where the box touches the image border (truncated body)."""
+        if image_size is None:
+            return 0.0
+        w, h = image_size
+        margin = 2.0
+        touches = [
+            d.bbox[0] <= margin
+            or d.bbox[1] <= margin
+            or d.bbox[2] >= w - margin
+            or d.bbox[3] >= h - margin
+            for d in self.detections
+        ]
+        return float(np.mean(touches))
+
+    def score(self, image_size: tuple[int, int] | None = None) -> float:
+        """Presence x height x (limb motion + floor) x mean confidence x border penalty."""
+        median_h = float(np.median([d.height for d in self.detections]))
+        motion = self.limb_motion() + 1e-3  # floor so single-frame tracks still rank by size
+        penalty = 1.0 - 0.8 * self.border_fraction(image_size)
+        return len(self.frames) * median_h * motion * self.mean_confidence() * penalty
+
+
+def build_tracks(per_frame: Sequence[Sequence[Detection]]) -> list[Track]:
+    """Greedy IoU linking of detections across frames (gaps up to ``MAX_GAP_FRAMES``)."""
+    tracks: list[Track] = []
+    for frame_idx, detections in enumerate(per_frame):
+        candidates = [t for t in tracks if frame_idx - t.frames[-1] <= MAX_GAP_FRAMES]
+        pairs = sorted(
+            (
+                (iou(t.last_bbox, d.bbox), ti, di)
+                for ti, t in enumerate(candidates)
+                for di, d in enumerate(detections)
+            ),
+            reverse=True,
+        )
+        used_t: set[int] = set()
+        used_d: set[int] = set()
+        for overlap, ti, di in pairs:
+            if overlap < IOU_LINK or ti in used_t or di in used_d:
+                continue
+            candidates[ti].frames.append(frame_idx)
+            candidates[ti].detections.append(detections[di])
+            used_t.add(ti)
+            used_d.add(di)
+        for di, d in enumerate(detections):
+            if di not in used_d:
+                tracks.append(Track(track_id=len(tracks), frames=[frame_idx], detections=[d]))
+    return tracks
+
+
+def select_athlete(
+    per_frame: Sequence[Sequence[Detection]], image_size: tuple[int, int] | None = None
+) -> list[Detection | None]:
+    """The athlete's detection for every frame (``None`` where the athlete is not detected).
+
+    ``image_size`` is ``(width, height)``; when given, truncated tracks are penalised. The best
+    track is then extended with whole tracks that continue it (see ``stitch``); frames that no
+    compatible track covers stay ``None`` rather than being guessed.
+    """
+    out: list[Detection | None] = [None] * len(per_frame)
+    tracks = build_tracks(per_frame)
+    if not tracks:
+        return out
+    best = max(tracks, key=lambda t: t.score(image_size))
+    for track in stitch(best, tracks):
+        for frame_idx, det in zip(track.frames, track.detections, strict=True):
+            out[frame_idx] = det
+    return out
+
+
+def _continues(a: Detection, b: Detection, gap_frames: int) -> bool:
+    """``b`` plausibly follows ``a`` after ``gap_frames``: similar size, nearby centre."""
+    if gap_frames < 1 or gap_frames > STITCH_MAX_GAP_FRAMES:
+        return False
+    ratio = b.height / max(a.height, 1e-6)
+    if not STITCH_HEIGHT_RATIO[0] <= ratio <= STITCH_HEIGHT_RATIO[1]:
+        return False
+    dist = float(np.linalg.norm(a.center - b.center))
+    return dist <= STITCH_MAX_CENTER_DIST * max(a.height, 1.0)
+
+
+def _trim(track: Track, after: int | None = None, before: int | None = None) -> Track:
+    """Frames of ``track`` strictly after ``after`` and/or strictly before ``before``."""
+    pairs = [
+        (f, d)
+        for f, d in zip(track.frames, track.detections, strict=True)
+        if (after is None or f > after) and (before is None or f < before)
+    ]
+    return Track(track.track_id, [f for f, _ in pairs], [d for _, d in pairs])
+
+
+def stitch(best: Track, tracks: Sequence[Track]) -> list[Track]:
+    """Chain ``best`` with tracks that continue it before/after a detection dropout.
+
+    The IoU tracker splits the athlete's track when detection drops out for more than
+    ``MAX_GAP_FRAMES`` (occlusion, blur), or when a duplicate box briefly opens a second track.
+    A fragment is attached only if it starts (ends) at most ``STITCH_MAX_OVERLAP_FRAMES`` before
+    (after) the chain's end (start) and at most ``STITCH_MAX_GAP_FRAMES`` after (before) it, with a
+    similar size and position at the junction; overlapping frames are dropped from the fragment.
+    Among several candidates the closest one in space wins.
+    """
+    chain = [best]
+    used = {best.track_id}
+    while True:
+        first, last = chain[0], chain[-1]
+        end, begin = last.frames[-1], first.frames[0]
+        after = [
+            trimmed
+            for t in tracks
+            if t.track_id not in used
+            and t.frames[0] >= end - STITCH_MAX_OVERLAP_FRAMES
+            and (trimmed := _trim(t, after=end)).frames
+            and _continues(last.detections[-1], trimmed.detections[0], trimmed.frames[0] - end)
+        ]
+        before = [
+            trimmed
+            for t in tracks
+            if t.track_id not in used
+            and t.frames[-1] <= begin + STITCH_MAX_OVERLAP_FRAMES
+            and (trimmed := _trim(t, before=begin)).frames
+            and _continues(first.detections[0], trimmed.detections[-1], begin - trimmed.frames[-1])
+        ]
+        if not after and not before:
+            return chain
+        if after:
+            nxt = min(after, key=lambda t: _dist(t.detections[0], last.detections[-1]))
+            chain.append(nxt)
+            used.add(nxt.track_id)
+        if before:
+            prv = min(before, key=lambda t: _dist(t.detections[-1], first.detections[0]))
+            chain.insert(0, prv)
+            used.add(prv.track_id)
+
+
+def _dist(a: Detection, b: Detection) -> float:
+    return float(np.linalg.norm(a.center - b.center))

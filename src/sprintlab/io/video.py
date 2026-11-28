@@ -115,18 +115,24 @@ def _decoded_frames(path: Path) -> Iterator[tuple[int, float, av.VideoFrame]]:
     Timestamps come from decoded frames (not packets) so that frames discarded by the decoder
     (edit lists of trimmed clips, leading B-frames) are never counted. ``t`` is relative to the
     first decoded frame; ``index`` counts only yielded frames.
+
+    Empty packets that carry a timestamp are "repeat previous frame" markers (e.g. Theora): they
+    hold no new image, are skipped, and therefore show up as dropped frames in the timing stats.
     """
     with _open_video(path) as (container, stream):
         t0: float | None = None
         index = 0
-        for frame in container.decode(stream):
-            if frame.pts is None or frame.time_base is None:
-                continue
-            t = float(frame.pts * frame.time_base)
-            if t0 is None:
-                t0 = t
-            yield index, t - t0, frame
-            index += 1
+        for packet in container.demux(stream):
+            if packet.size == 0 and packet.pts is not None:
+                continue  # duplicate-frame marker; the final empty packet (pts None) flushes
+            for frame in packet.decode():
+                if frame.pts is None or frame.time_base is None:
+                    continue
+                t = float(frame.pts * frame.time_base)
+                if t0 is None:
+                    t0 = t
+                yield index, t - t0, frame
+                index += 1
 
 
 def read_timestamps(path: Path) -> FloatArray:
@@ -182,3 +188,24 @@ def iter_gray_frames(path: Path, every: int = 1) -> Iterator[tuple[int, float, U
     for index, t, frame in _decoded_frames(path):
         if index % every == 0:
             yield index, t, np.asarray(frame.to_ndarray(format="gray"), dtype=np.uint8)
+
+
+def to_upright(image: UInt8Array, rotation_deg: int) -> UInt8Array:
+    """Apply a display-matrix rotation (counter-clockwise degrees, like ``VideoFrame.rotation``)."""
+    if rotation_deg % 90:
+        raise ValueError(f"unsupported rotation {rotation_deg} (multiples of 90 only)")
+    out: UInt8Array = np.ascontiguousarray(np.rot90(image, k=(rotation_deg // 90) % 4))
+    return out
+
+
+def iter_bgr_frames(path: Path, every: int = 1) -> Iterator[tuple[int, float, UInt8Array]]:
+    """Yield ``(frame_index, t_seconds, bgr_image)`` with images rotated **upright**.
+
+    Indices and times are identical to ``read_timestamps``; pose estimation uses this.
+    """
+    if every < 1:
+        raise ValueError("every must be >= 1")
+    for index, t, frame in _decoded_frames(path):
+        if index % every == 0:
+            bgr = np.asarray(frame.to_ndarray(format="bgr24"), dtype=np.uint8)
+            yield index, t, to_upright(bgr, int(frame.rotation))

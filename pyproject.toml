@@ -8,7 +8,17 @@ authors = [
     { name = "louisrodembourg", email = "165189686+louisrodembourg@users.noreply.github.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "av>=19.0.2",
+    "numpy>=2.5.5",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+    "rich>=15.0.0",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+sprintlab = "sprintlab.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
@@ -21,6 +31,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [tool.ruff]
@@ -48,3 +59,8 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.13"

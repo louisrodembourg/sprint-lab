@@ -1,0 +1,184 @@
+"""Video probing and frame iteration based on real presentation timestamps (PTS).
+
+Phones frequently record with a *variable* frame rate: the nominal "60 fps" can hide irregular
+intervals and dropped frames. Every time-based metric (contact time, push time) therefore uses the
+PTS of each decoded frame, never ``frame_index / fps``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+
+import av
+import av.error
+import numpy as np
+import numpy.typing as npt
+from av.container import InputContainer
+from pydantic import BaseModel, ConfigDict
+
+FloatArray = npt.NDArray[np.float64]
+UInt8Array = npt.NDArray[np.uint8]
+
+#: An interval longer than this multiple of the median interval counts as a dropped frame.
+DROP_FACTOR = 1.5
+
+
+class VideoReadError(ValueError):
+    """The file cannot be decoded as a usable video (no stream, corrupt, single frame...)."""
+
+
+class VideoProbe(BaseModel):
+    """Container-level and timing information about a video file."""
+
+    model_config = ConfigDict(frozen=True)
+
+    path: str
+    codec: str
+    width: int
+    height: int
+    rotation_deg: int
+    n_frames: int
+    duration_s: float
+    nominal_fps: float | None
+    measured_fps: float
+    fps_jitter: float
+    dropped_frames: int
+    has_audio: bool
+
+    @property
+    def display_size(self) -> tuple[int, int]:
+        """(width, height) after applying the rotation metadata."""
+        if self.rotation_deg % 180 == 0:
+            return self.width, self.height
+        return self.height, self.width
+
+    @property
+    def is_landscape(self) -> bool:
+        w, h = self.display_size
+        return w >= h
+
+
+@dataclass(frozen=True, slots=True)
+class TimingStats:
+    measured_fps: float
+    fps_jitter: float
+    dropped_frames: int
+
+
+def timing_stats(timestamps: FloatArray) -> TimingStats:
+    """Frame-rate statistics from frame timestamps in seconds.
+
+    ``dropped_frames`` estimates missing frames from intervals longer than ``DROP_FACTOR`` x the
+    median interval. ``fps_jitter`` is the coefficient of variation of the *remaining* intervals
+    (0 for a perfectly constant rate), so a dropped frame is not counted twice as jitter.
+    """
+    if timestamps.size < 2:
+        raise VideoReadError("at least two frames are needed to measure a frame rate")
+    dt = np.diff(np.sort(timestamps))
+    dt = dt[dt > 0]
+    if dt.size == 0:
+        raise VideoReadError("timestamps do not increase")
+    median_dt = float(np.median(dt))
+    is_gap = dt > DROP_FACTOR * median_dt
+    dropped = int(np.sum(np.round(dt[is_gap] / median_dt) - 1))
+    regular = dt[~is_gap]
+    return TimingStats(
+        measured_fps=1.0 / median_dt,
+        fps_jitter=float(np.std(regular) / np.mean(regular)),
+        dropped_frames=dropped,
+    )
+
+
+@contextmanager
+def _open_video(path: Path) -> Iterator[tuple[InputContainer, av.VideoStream]]:
+    """Open ``path`` and its first video stream, turning decoding failures into VideoReadError."""
+    try:
+        container = av.open(str(path))
+    except av.error.FFmpegError as exc:
+        raise VideoReadError(f"cannot open {path}: {exc}") from exc
+    try:
+        if not container.streams.video:
+            raise VideoReadError(f"no video stream in {path}")
+        yield container, container.streams.video[0]
+    except av.error.FFmpegError as exc:
+        raise VideoReadError(f"cannot decode {path}: {exc}") from exc
+    finally:
+        container.close()
+
+
+def _decoded_frames(path: Path) -> Iterator[tuple[int, float, av.VideoFrame]]:
+    """Single source of truth for frame timing: ``(index, t, frame)`` over *decoded* frames.
+
+    Timestamps come from decoded frames (not packets) so that frames discarded by the decoder
+    (edit lists of trimmed clips, leading B-frames) are never counted. ``t`` is relative to the
+    first decoded frame; ``index`` counts only yielded frames.
+    """
+    with _open_video(path) as (container, stream):
+        t0: float | None = None
+        index = 0
+        for frame in container.decode(stream):
+            if frame.pts is None or frame.time_base is None:
+                continue
+            t = float(frame.pts * frame.time_base)
+            if t0 is None:
+                t0 = t
+            yield index, t - t0, frame
+            index += 1
+
+
+def read_timestamps(path: Path) -> FloatArray:
+    """Presentation time of every decoded frame, in seconds, relative to the first one."""
+    times = [t for _, t, _ in _decoded_frames(path)]
+    if not times:
+        raise VideoReadError(f"no decodable video frames in {path}")
+    out: FloatArray = np.asarray(times, dtype=np.float64)
+    return out
+
+
+def probe_video(path: Path) -> VideoProbe:
+    """Read container metadata and measure the real frame rate from decoded-frame timestamps."""
+    rotation = 0
+    times: list[float] = []
+    for index, t, frame in _decoded_frames(path):
+        if index == 0:
+            rotation = int(frame.rotation)
+        times.append(t)
+    timestamps = np.asarray(times, dtype=np.float64)
+    stats = timing_stats(timestamps)
+    with _open_video(path) as (container, stream):
+        nominal = float(stream.average_rate) if stream.average_rate else None
+        has_audio = len(container.streams.audio) > 0
+        codec = stream.codec_context.name
+        width, height = stream.codec_context.width, stream.codec_context.height
+    duration = float(timestamps[-1]) + 1.0 / stats.measured_fps
+    return VideoProbe(
+        path=str(path),
+        codec=codec,
+        width=width,
+        height=height,
+        rotation_deg=rotation % 360,
+        n_frames=int(timestamps.size),
+        duration_s=duration,
+        nominal_fps=nominal,
+        measured_fps=stats.measured_fps,
+        fps_jitter=stats.fps_jitter,
+        dropped_frames=stats.dropped_frames,
+        has_audio=has_audio,
+    )
+
+
+def iter_gray_frames(path: Path, every: int = 1) -> Iterator[tuple[int, float, UInt8Array]]:
+    """Yield ``(frame_index, t_seconds, gray_image)`` for every ``every``-th decoded frame.
+
+    Indices and times are identical to ``read_timestamps``. Images are returned as stored, **not
+    rotated** by the display matrix (see ``VideoProbe.rotation_deg``): consumers that need upright
+    frames (pose estimation) must apply the rotation themselves.
+    """
+    if every < 1:
+        raise ValueError("every must be >= 1")
+    for index, t, frame in _decoded_frames(path):
+        if index % every == 0:
+            yield index, t, np.asarray(frame.to_ndarray(format="gray"), dtype=np.uint8)

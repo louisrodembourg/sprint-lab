@@ -1,0 +1,16 @@
+# Copy to data/athlete.yaml (gitignored) and fill in your own values.
+# Lengths in metres, measured with a tape as described in docs/capture-protocol.md.
+name: Example Athlete
+sex: M
+height: 1.80
+mass_kg: 75.0
+segments:
+  thigh: 0.45
+  shank: 0.43
+  foot: 0.27
+  trunk: 0.52
+  leg: 0.94
+performance:
+  pb_100m: 11.20
+  best_30m: 4.10
+  best_30m_start: blocks

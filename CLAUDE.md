@@ -42,7 +42,9 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   Types come from `Schemas` in `src/api/client.ts` (openapi-fetch's `Readable`: tuples become arrays).
   Player: the frame on screen = `frameAt(track.t, mediaTime)` (PTS lookup, `src/player/frames.ts`);
   seeking goes through `seekTime` to land inside a frame. Analysis tests use a real report
-  (`src/test/fixtures/report.json`, synthetic block start) and the API's catalogue; analysis step names are translated under `steps.*`. Node ≥ 22.22; regenerate the lockfile with npm 11
+  (`src/test/fixtures/report.json`, synthetic block start) and the API's catalogue; analysis step names are translated under `steps.*`.
+  Comparison (`src/compare/`): anchors = start events in order (`touchdown_1`…), `mapTime` is linear
+  between shared anchors and slope 1 outside; B is never played, it is seeked to A's mapped time. Node ≥ 22.22; regenerate the lockfile with npm 11
   (`npx npm@11 install`: npm 10.9 crashes resolving vitest's optional peers), CI uses `npm ci`.
 - Lint/format: ruff (line length 100). Types: mypy `--strict`. Tests: pytest (+ pytest-cov).
 - Angles in degrees, times in seconds, distances in metres **and** normalised ratios (leg length / height).

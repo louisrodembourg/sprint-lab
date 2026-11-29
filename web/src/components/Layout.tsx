@@ -53,6 +53,16 @@ export function Layout() {
             >
               {t("nav.sessions")}
             </NavLink>
+            <NavLink
+              to="/compare"
+              className={({ isActive }) =>
+                isActive
+                  ? "font-medium text-track-700 dark:text-track-500"
+                  : "text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
+              }
+            >
+              {t("compare.nav")}
+            </NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <ApiStatus />

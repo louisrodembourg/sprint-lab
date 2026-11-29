@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response, status
+from fastapi.responses import JSONResponse
 
 from sprintlab import __version__
 from sprintlab_api.config import Settings
 from sprintlab_api.db import make_engine
 from sprintlab_api.routes import router
 from sprintlab_api.worker import ModelFactory, Worker
+
+log = logging.getLogger(__name__)
+#: Multipart overhead allowed above the video size limit (boundaries, form fields).
+_FORM_SLACK = 1 << 20
 
 
 def create_app(
@@ -26,6 +32,7 @@ def create_app(
         worker = Worker(engine, config, model_factory)
         app.state.settings, app.state.engine, app.state.worker = config, engine, worker
         worker.start()
+        log.info("app data in %s", config.data_dir.resolve())
         try:
             yield
         finally:
@@ -34,4 +41,18 @@ def create_app(
 
     app = FastAPI(title="Sprint Lab", version=__version__, lifespan=lifespan)
     app.include_router(router)
+
+    @app.middleware("http")
+    async def refuse_oversized_bodies(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        """413 before the multipart body is received and spooled to a temp file."""
+        length = request.headers.get("content-length", "")
+        if length.isdigit() and int(length) > (config.max_upload_mb << 20) + _FORM_SLACK:
+            return JSONResponse(
+                {"detail": f"video larger than {config.max_upload_mb} MB"},
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            )
+        return await call_next(request)
+
     return app

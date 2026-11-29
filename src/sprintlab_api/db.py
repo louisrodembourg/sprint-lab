@@ -9,30 +9,48 @@ A clip's analysis state lives on the clip row itself (one job per clip):
 
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
-from sqlalchemy import Engine, event
-from sqlmodel import Field, SQLModel, create_engine
+from sqlalchemy import DateTime, Dialect, Engine, TypeDecorator, delete, event, update
+from sqlmodel import Field, Session, SQLModel, col, create_engine
 
 ClipStatus = Literal["uploading", "queued", "running", "done", "failed"]
 TERMINAL: frozenset[str] = frozenset({"done", "failed"})
+#: A clip in these states may be deleted; ``uploading`` / ``running`` ones are being written.
+IDLE: tuple[str, ...] = ("queued", "done", "failed")
 
 
 def now() -> datetime:
     return datetime.now(UTC)
 
 
+class UTCDateTime(TypeDecorator[datetime]):
+    """SQLite stores naive datetimes: store UTC, give back aware UTC (``...Z`` in the JSON)."""
+
+    impl = DateTime
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        return None if value is None else value.astimezone(UTC).replace(tzinfo=None)
+
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        return None if value is None else value.replace(tzinfo=UTC)
+
+
 class TrainingSession(SQLModel, table=True):
     __tablename__ = "training_session"
+    __table_args__: Any = {"sqlite_autoincrement": True}  # ids never reused (SSE, UI cache)
 
     id: int | None = Field(default=None, primary_key=True)
     day: date
     place: str = ""
     notes: str = ""
-    created_at: datetime = Field(default_factory=now)
+    created_at: datetime = Field(default_factory=now, sa_type=UTCDateTime)
 
 
 class Clip(SQLModel, table=True):
+    __table_args__: Any = {"sqlite_autoincrement": True}
+
     id: int | None = Field(default=None, primary_key=True)
     session_id: int = Field(foreign_key="training_session.id", index=True)
     filename: str
@@ -41,8 +59,21 @@ class Clip(SQLModel, table=True):
     step: str = ""
     verdict: str | None = None
     error: str | None = None
-    created_at: datetime = Field(default_factory=now)
-    finished_at: datetime | None = None
+    created_at: datetime = Field(default_factory=now, sa_type=UTCDateTime)
+    finished_at: datetime | None = Field(default=None, sa_type=UTCDateTime)
+
+
+def transition(db: Session, clip_id: int, source: tuple[str, ...], **values: object) -> bool:
+    """Atomically update a clip only if its status is in ``source`` (no read-then-write race
+    between the worker and a delete request); False if it is not (anymore) in that state."""
+    stmt = update(Clip).where(col(Clip.id) == clip_id, col(Clip.status).in_(source)).values(values)
+    return db.exec(stmt).rowcount == 1
+
+
+def delete_if_idle(db: Session, clip_id: int) -> bool:
+    """Atomically delete a clip row unless it is being uploaded or analysed."""
+    stmt = delete(Clip).where(col(Clip.id) == clip_id, col(Clip.status).in_(IDLE))
+    return db.exec(stmt).rowcount == 1
 
 
 def make_engine(db_path: Path) -> Engine:

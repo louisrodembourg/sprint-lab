@@ -15,7 +15,7 @@ from sse_starlette import EventSourceResponse, ServerSentEvent
 
 from sprintlab.report.model import Report
 from sprintlab_api.config import VIDEO_EXTENSIONS, Settings
-from sprintlab_api.db import TERMINAL, Clip, TrainingSession
+from sprintlab_api.db import TERMINAL, Clip, TrainingSession, delete_if_idle, transition
 from sprintlab_api.schemas import ClipRead, SessionCreate, SessionRead, StartTypeIn
 from sprintlab_api.worker import Worker
 
@@ -99,13 +99,17 @@ def get_session(session_id: int, db: Db) -> SessionRead:
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_session(session_id: int, db: Db, settings: Config) -> None:
     session = _get_session(db, session_id)
-    clips = _clips_of(db, session_id)
-    if any(c.status == "running" for c in clips):
-        raise HTTPException(status.HTTP_409_CONFLICT, "a clip of this session is being analysed")
-    for clip in clips:
-        _remove_clip(db, settings, clip)
+    ids = [c.id for c in _clips_of(db, session_id) if c.id is not None]
+    for clip_id in ids:
+        if not delete_if_idle(db, clip_id):
+            db.rollback()
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "a clip of this session is being uploaded or analysed"
+            )
     db.delete(session)
     db.commit()
+    for clip_id in ids:
+        shutil.rmtree(settings.clip_dir(clip_id), ignore_errors=True)
 
 
 @router.post("/sessions/{session_id}/clips", status_code=status.HTTP_201_CREATED)
@@ -134,22 +138,23 @@ def upload_clip(
     folder = settings.clip_dir(clip.id)
     folder.mkdir(parents=True, exist_ok=True)
     limit, size = settings.max_upload_mb << 20, 0
-    with (folder / f"source{suffix}").open("wb") as out:
-        while chunk := file.file.read(_CHUNK):
-            size += len(chunk)
-            if size > limit:
-                break
-            out.write(chunk)
-    if size > limit or size == 0:
-        _remove_clip(db, settings, clip)
-        db.commit()
+    try:
+        with (folder / f"source{suffix}").open("wb") as out:
+            while chunk := file.file.read(_CHUNK):
+                size += len(chunk)
+                if size > limit:
+                    raise HTTPException(
+                        status.HTTP_413_CONTENT_TOO_LARGE,
+                        f"video larger than {settings.max_upload_mb} MB",
+                    )
+                out.write(chunk)
         if size == 0:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "empty file")
-        raise HTTPException(
-            status.HTTP_413_CONTENT_TOO_LARGE, f"video larger than {settings.max_upload_mb} MB"
-        )
-    clip.status = "queued"
-    db.add(clip)
+    except BaseException:  # refused, disk full, client gone: leave nothing behind, then re-raise
+        _remove_clip(db, settings, clip)
+        db.commit()
+        raise
+    transition(db, clip.id, ("uploading",), status="queued")
     db.commit()
     db.refresh(clip)
     worker.submit(clip.id)
@@ -169,11 +174,11 @@ def _remove_clip(db: Session, settings: Settings, clip: Clip) -> None:
 
 @router.delete("/clips/{clip_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_clip(clip_id: int, db: Db, settings: Config) -> None:
-    clip = _get_clip(db, clip_id)
-    if clip.status == "running":
-        raise HTTPException(status.HTTP_409_CONFLICT, "the clip is being analysed")
-    _remove_clip(db, settings, clip)
+    _get_clip(db, clip_id)
+    if not delete_if_idle(db, clip_id):
+        raise HTTPException(status.HTTP_409_CONFLICT, "the clip is being uploaded or analysed")
     db.commit()
+    shutil.rmtree(settings.clip_dir(clip_id), ignore_errors=True)
 
 
 @router.get("/clips/{clip_id}/report")

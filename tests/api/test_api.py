@@ -1,5 +1,5 @@
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -8,10 +8,12 @@ from sqlmodel import Session
 
 from sprintlab_api.app import create_app
 from sprintlab_api.config import Settings
-from sprintlab_api.db import Clip, TrainingSession, make_engine
+from sprintlab_api.db import Clip, TrainingSession, delete_if_idle, make_engine, transition
 from sprintlab_api.worker import Worker
 from tests.fakes import FakePoseModel
 from tests.synthetic_video import checkerboard, constant, write_video
+
+STATUSES = ("uploading", "queued", "running", "done", "failed")
 
 
 @pytest.fixture(scope="module")
@@ -105,7 +107,8 @@ def test_progress_stream_ends_with_the_final_status(client: TestClient, video: b
     [
         ("notes.txt", b"hello", 415),
         ("start.mov", b"", 422),
-        ("start.mov", b"x" * (5 * 2**20 + 1), 413),
+        ("start.mov", b"x" * (5 * 2**20 + 1), 413),  # caught while copying
+        ("start.mov", b"x" * (7 * 2**20), 413),  # caught from Content-Length, before parsing
     ],
 )
 def test_bad_uploads_are_refused_and_leave_nothing(
@@ -149,9 +152,13 @@ def test_restart_fails_interrupted_clips_and_resumes_queued_ones(
         assert session.id is not None
         running = Clip(session_id=session.id, filename="a.mp4", status="running")
         queued = Clip(session_id=session.id, filename="b.mp4", status="queued")
-        db.add_all([running, queued])
+        half = Clip(session_id=session.id, filename="c.mp4", status="uploading")
+        db.add_all([running, queued, half])
         db.commit()
         ids = running.id, queued.id
+        assert half.id is not None
+        half_id = half.id
+    settings.clip_dir(half_id).mkdir(parents=True)
     engine.dispose()
     assert ids[1] is not None
     folder = settings.clip_dir(ids[1])
@@ -160,9 +167,11 @@ def test_restart_fails_interrupted_clips_and_resumes_queued_ones(
     with make_client(settings) as client:
         worker(client).join()
         a, b = (client.get(f"/api/clips/{i}").json() for i in ids)
+        assert client.get(f"/api/clips/{half_id}").status_code == 404
     assert a["status"] == "failed"
     assert "interrupted" in a["error"]
     assert b["status"] == "done"
+    assert not settings.clip_dir(half_id).exists()  # half upload removed
 
 
 def test_delete_clip_and_session(client: TestClient, settings: Settings, video: bytes) -> None:
@@ -190,6 +199,41 @@ def test_delete_clip_and_session(client: TestClient, settings: Settings, video: 
     assert client.delete(f"/api/sessions/{sid}").status_code == 204
     assert not settings.clip_dir(second).exists()
     assert client.get(f"/api/sessions/{sid}").status_code == 404
+
+
+def test_status_changes_are_atomic(settings: Settings) -> None:
+    """The worker claims a clip and a delete removes one in single conditional statements."""
+    engine = make_engine(settings.db_path)
+    with Session(engine) as db:
+        session = TrainingSession(day=date(2026, 11, 29))
+        db.add(session)
+        db.commit()
+        assert session.id is not None
+        clips = [Clip(session_id=session.id, filename=f"{s}.mp4", status=s) for s in STATUSES]
+        db.add_all(clips)
+        db.commit()
+        ids = {c.status: c.id or 0 for c in clips}
+        assert transition(db, ids["queued"], ("queued",), status="running")
+        assert not transition(db, ids["queued"], ("queued",), status="running")  # claimed once
+        deletable = {s for s in STATUSES if delete_if_idle(db, ids[s])}
+        db.commit()
+    assert deletable == {"done", "failed"}  # "queued" was claimed above, now running
+    Worker(engine, settings, FakePoseModel)._process(ids["done"])  # deleted: no-op, no crash
+    engine.dispose()
+
+
+def test_ids_are_never_reused_and_times_are_utc(client: TestClient, video: bytes) -> None:
+    sid = new_session(client)
+    first = upload(client, sid, video).json()
+    worker(client).join()
+    assert client.delete(f"/api/clips/{first['id']}").status_code == 204
+    second = upload(client, sid, video).json()
+    worker(client).join()
+    assert second["id"] > first["id"]
+    finished = client.get(f"/api/clips/{second['id']}").json()["finished_at"]
+    assert datetime.fromisoformat(finished).utcoffset() == timedelta(0)
+    created = client.get(f"/api/sessions/{sid}").json()["created_at"]
+    assert datetime.fromisoformat(created).tzinfo is not None
 
 
 def test_serve_command_starts_uvicorn(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

@@ -27,9 +27,14 @@ precomputed keypoints.
   web player draws the skeleton itself, so no annotated video is encoded. Progress steps are written
   to SQLite (WAL mode) and streamed by `GET /api/clips/{id}/progress` (SSE, polled every 0.5 s,
   closed on a terminal status).
-- On start-up, clips left `running` are marked failed ("interrupted") and `queued` ones re-queued.
+- Status changes that race (worker claiming a clip, a delete request) are single conditional SQL
+  statements: a clip being uploaded or analysed cannot be deleted, a deleted clip is never analysed.
+  Ids use SQLite `AUTOINCREMENT` (never reused) and timestamps are stored and returned as UTC.
+- On start-up, clips left `running` are marked failed ("interrupted"), half uploads removed and
+  `queued` clips re-queued.
 - Files: `data/app/clips/<id>/source.<ext>` plus the analysis outputs, under the gitignored `data/`.
-  Uploads are streamed to disk in 1 MB chunks, limited to `.mp4/.mov/.m4v` and
+  Uploads are streamed to disk in 1 MB chunks (oversized bodies refused from `Content-Length`
+  before parsing; a failed upload leaves nothing), limited to `.mp4/.mov/.m4v` and
   `SPRINTLAB_MAX_UPLOAD_MB` (default 1024). `sprintlab serve` binds 127.0.0.1 by default.
 
 ## Consequences

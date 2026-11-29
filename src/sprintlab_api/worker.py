@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import queue
+import shutil
 import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -19,7 +20,7 @@ from sprintlab.analyze import analyze
 from sprintlab.norms import StartType
 from sprintlab.pose.base import PoseModel
 from sprintlab_api.config import Settings, source_video
-from sprintlab_api.db import Clip
+from sprintlab_api.db import Clip, transition
 
 log = logging.getLogger(__name__)
 
@@ -38,13 +39,19 @@ class Worker:
         self._thread = threading.Thread(target=self._run, name="sprintlab-worker", daemon=True)
 
     def start(self) -> None:
-        """Mark analyses cut by a previous shutdown as failed, re-queue waiting clips, start."""
+        """Recover from a previous shutdown (interrupted analyses failed, half uploads removed),
+        re-queue waiting clips, start."""
         with Session(self._engine) as db:
             for clip in db.exec(select(Clip).where(Clip.status == "running")):
                 clip.status = "failed"
                 clip.error = "interrupted: the server stopped during analysis"
                 clip.finished_at = datetime.now(UTC)
                 db.add(clip)
+            for clip in db.exec(select(Clip).where(Clip.status == "uploading")):
+                # The upload never completed: nothing usable to analyse.
+                if clip.id is not None:
+                    shutil.rmtree(self._settings.clip_dir(clip.id), ignore_errors=True)
+                db.delete(clip)
             db.commit()
             waiting = db.exec(
                 select(Clip.id).where(Clip.status == "queued").order_by(col(Clip.id))
@@ -98,15 +105,24 @@ class Worker:
     def _process(self, clip_id: int) -> None:
         with Session(self._engine) as db:
             clip = db.get(Clip, clip_id)
-            if clip is None or clip.status != "queued":
+            if clip is None:
                 return
             start_type: StartType = "three_point" if clip.start_type == "three_point" else "blocks"
+            # Claim atomically: a delete request may have removed the clip since it was read.
+            claimed = transition(db, clip_id, ("queued",), status="running", step="starting")
+            db.commit()
+        if not claimed:
+            return
         folder = self._settings.clip_dir(clip_id)
         video = source_video(folder)
         if video is None:
-            self._update(clip_id, status="failed", error="uploaded video not found on disk")
+            self._update(
+                clip_id,
+                status="failed",
+                error="uploaded video not found on disk",
+                finished_at=datetime.now(UTC),
+            )
             return
-        self._update(clip_id, status="running", step="starting")
         try:
             report = analyze(
                 video,

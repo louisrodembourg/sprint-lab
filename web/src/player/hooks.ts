@@ -10,7 +10,8 @@ const FRAME_CALLBACKS = "requestVideoFrameCallback" in HTMLVideoElement.prototyp
 /**
  * The index (in `times`) of the frame on screen, frame-accurately: every presented frame's media
  * time (`requestVideoFrameCallback`) is looked up by PTS. `onTime` gets that media time.
- * Fallback for older browsers: `timeupdate` / `seeked`, not frame-accurate while playing.
+ * Seeks are also caught by `seeked`. Without frame callbacks (older browsers), `timeupdate`:
+ * not frame-accurate while playing.
  */
 export function useFrameClock(
   videoRef: RefObject<HTMLVideoElement | null>,
@@ -25,24 +26,24 @@ export function useFrameClock(
       setIndex(frameAt(times, time));
       onTime?.(time);
     };
-    if (FRAME_CALLBACKS) {
-      let handle = 0;
-      const tick: VideoFrameRequestCallback = (_now, meta) => {
-        show(meta.mediaTime);
-        handle = video.requestVideoFrameCallback(tick);
-      };
-      handle = video.requestVideoFrameCallback(tick);
-      return () => {
-        video.cancelVideoFrameCallback(handle);
-      };
-    }
+    // A seek while paused lands on a frame even if no frame callback fires for it (some
+    // browsers, headless ones): `currentTime` is then exactly the time we sought.
     const onEvent = () => {
       show(video.currentTime);
     };
-    const events = ["timeupdate", "seeked", "loadeddata"] as const;
+    const events = FRAME_CALLBACKS
+      ? (["seeked", "loadeddata"] as const)
+      : (["timeupdate", "seeked", "loadeddata"] as const);
     for (const e of events) video.addEventListener(e, onEvent);
+    let handle = 0;
+    const tick: VideoFrameRequestCallback = (_now, meta) => {
+      show(meta.mediaTime);
+      handle = video.requestVideoFrameCallback(tick);
+    };
+    if (FRAME_CALLBACKS) handle = video.requestVideoFrameCallback(tick);
     return () => {
       for (const e of events) video.removeEventListener(e, onEvent);
+      if (FRAME_CALLBACKS) video.cancelVideoFrameCallback(handle);
     };
   }, [videoRef, times, onTime]);
   return index;

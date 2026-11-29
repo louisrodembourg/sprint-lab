@@ -1,0 +1,17 @@
+services:
+  sprintlab:
+    build: .
+    image: sprintlab
+    ports:
+      - "127.0.0.1:8000:8000" # local, single-user app (ADR 0009): not exposed to the network
+    volumes:
+      - sprintlab-data:/data
+      - sprintlab-models:/models
+    environment:
+      # SPRINTLAB_POSE_SIZE: x                # larger RTMPose model (slower, slightly more precise)
+      # SPRINTLAB_POSE_MODEL: synthetic       # demo without weights (replays a synthetic start)
+      SPRINTLAB_MAX_UPLOAD_MB: "1024"
+
+volumes:
+  sprintlab-data:
+  sprintlab-models:

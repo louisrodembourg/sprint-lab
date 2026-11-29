@@ -50,3 +50,64 @@ jobs:
           npx eslint .
           npx vitest run --coverage
           npx vite build
+
+  e2e:
+    name: End to end (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: uv sync --locked
+      - working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 7
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t sprintlab .
+      - name: The container serves the app and analyses a clip (synthetic pose model)
+        run: |
+          docker run -d --name app -p 8000:8000 -e SPRINTLAB_POSE_MODEL=synthetic sprintlab
+          for i in $(seq 1 30); do curl -sf localhost:8000/api/health && break; sleep 2; done
+          curl -sf localhost:8000/sessions/1 | grep -q "<title>Sprint Lab</title>"
+          # A 2.5 s, 60 fps H.264 video made in the container (PyAV is installed there).
+          docker exec app python -c "
+          import av, numpy as np
+          with av.open('/tmp/start.mp4', 'w') as f:
+              s = f.add_stream('libx264', rate=60); s.width, s.height, s.pix_fmt = 1280, 720, 'yuv420p'
+              img = (np.indices((720, 1280)).sum(0) // 16 % 2 * 255).astype(np.uint8)
+              for i in range(150):
+                  for p in s.encode(av.VideoFrame.from_ndarray(np.dstack([img] * 3), format='rgb24')): f.mux(p)
+              for p in s.encode(): f.mux(p)
+          "
+          docker cp app:/tmp/start.mp4 start.mp4
+          sid=$(curl -sf -X POST localhost:8000/api/sessions -H 'content-type: application/json' \
+            -d '{"day":"2026-11-29"}' | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")
+          cid=$(curl -sf -F file=@start.mp4 -F start_type=blocks localhost:8000/api/sessions/$sid/clips \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")
+          curl -sfN --max-time 120 localhost:8000/api/sessions/$sid/progress | tail -5
+          curl -sf localhost:8000/api/clips/$cid/report \
+            | python3 -c "import json,sys; r=json.load(sys.stdin); print(r['verdict'], len(r['advice']), 'advice'); assert r['metrics']"
+          curl -sf -o /dev/null -w "%{http_code}\n" -H "Range: bytes=0-99" localhost:8000/api/clips/$cid/video | grep -q 206
+      - if: failure()
+        run: docker logs app

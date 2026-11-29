@@ -130,7 +130,10 @@ function Done({ clip }: { clip: ClipRead }) {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-4">
-          {track.data ? (
+          {track.isPending ? (
+            // Wait for the keypoints: one video element, not a plain one swapped for the player.
+            <div className="aspect-video animate-pulse rounded-xl bg-stone-200 dark:bg-stone-800" />
+          ) : track.data ? (
             <VideoPlayer
               src={`/api/clips/${String(clip.id)}/video`}
               track={track.data}
@@ -154,9 +157,7 @@ function Done({ clip }: { clip: ClipRead }) {
                 }}
                 className="w-full rounded-xl bg-black"
               />
-              {track.isError && (
-                <p className="text-xs text-stone-500 dark:text-stone-400">{t("analysis.noSkeleton")}</p>
-              )}
+              <p className="text-xs text-stone-500 dark:text-stone-400">{t("analysis.noSkeleton")}</p>
             </>
           )}
           {r.events && <Timeline events={r.events} duration={duration} time={time} onSeek={seek} />}

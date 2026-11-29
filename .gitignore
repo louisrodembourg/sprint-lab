@@ -45,3 +45,7 @@ test-results/
 
 # Skill-creator eval workspaces
 *-workspace/
+
+# Web end-to-end runs (throwaway app data and the generated test video)
+web/e2e/.data/
+web/e2e/.data-video/

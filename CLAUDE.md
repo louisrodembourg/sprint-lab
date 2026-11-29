@@ -30,6 +30,8 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   API tests use `fastapi.testclient` (httpx2) and `FakePoseModel` via `create_app(model_factory=...)`.
   `docs/api/openapi.json` is generated (`sprintlab openapi`); a test fails if it is stale.
   The web player gets `proxy.mp4` (H.264, upright, ≤ 1080 p, same frame times as the source).
+- `SPRINTLAB_POSE_MODEL=synthetic` replays the synthetic block start instead of detecting (E2E,
+  demo); never on real footage. `SPRINTLAB_WEB_DIST` makes FastAPI serve the built app (SPA fallback).
 - Web (`web/`): Vite + React 19 + TypeScript **5.9** (TS 7 not yet supported by typescript-eslint /
   openapi-typescript), Tailwind 4 (dark mode = `dark` class on `<html>`), React Router, React Query,
   i18next (FR reference locale `src/locales/fr.ts`; `en.ts` is type-checked against it, default FR).
@@ -84,6 +86,8 @@ uv run pre-commit run --all-files
 uv run sprintlab serve       # API on :8000
 cd web && npm ci && npm run dev   # UI on :5173, /api proxied to :8000 (SPRINTLAB_API to change)
 cd web && npm run typecheck && npm run lint && npm test
+cd web && npm run e2e              # Playwright (builds, fresh data in web/e2e/.data)
+docker compose up --build          # the whole app on :8000
 ```
 
 ## Decisions (ADRs in docs/adr/)
@@ -96,6 +100,7 @@ cd web && npm run typecheck && npm run lint && npm test
 - [0007](docs/adr/0007-comparison-and-advice.md) Same-cohort norms never pooled; advice only for significant unfavourable deviations, ranked `min(|z|,3) × importance × confidence`; inconclusive gates.
 - [0008](docs/adr/0008-camera-motion-gate.md) Fixed-camera check: background KLT flow (athlete masked), drift > 0.03 body height → inconclusive `camera_moved`.
 - [0009](docs/adr/0009-web-api-jobs-and-storage.md) Web API `sprintlab_api` (`api` extra): one in-process worker thread, clip status in SQLite, SSE progress, files in `data/app/`.
+- [0011](docs/adr/0011-packaging-and-e2e.md) One Docker image (web build + FastAPI serving `web/dist`), local-only compose; E2E with Playwright on the built app and `SPRINTLAB_POSE_MODEL=synthetic`.
 - [0010](docs/adr/0010-web-frontend-stack.md) Web: Tailwind 4 + own components, TanStack Query, React Router, i18next (FR reference), openapi-typescript/openapi-fetch, Vitest + MSW, TypeScript 5.9.
 
 ## Capture constraints (user's setup)

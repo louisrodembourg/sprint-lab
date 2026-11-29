@@ -33,7 +33,7 @@ function useDoneClips(): { clip: ClipRead; label: string }[] {
   return (sessions.data ?? []).flatMap((s) =>
     s.clips
       .filter((c) => c.status === "done")
-      .map((c) => ({ clip: c, label: `${formatDay(s.day, i18n.language)} · ${c.filename}` })),
+      .map((c) => ({ clip: c, label: `${formatDay(s.day, i18n.language)} · ${c.filename} (#${String(c.id)})` })),
   );
 }
 

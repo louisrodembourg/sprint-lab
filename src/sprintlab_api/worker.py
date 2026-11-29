@@ -96,6 +96,10 @@ class Worker:
             db.commit()
 
     def _pose_model(self) -> PoseModel:
+        if self._factory is None and self._settings.pose_model == "synthetic":
+            from sprintlab.pose.synthetic import SyntheticPoseModel
+
+            return SyntheticPoseModel()  # counts frames: a new one per clip
         if self._model is None:
             if self._factory is not None:
                 self._model = self._factory()

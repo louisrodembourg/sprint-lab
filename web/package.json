@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "gen:api": "openapi-typescript ../docs/api/openapi.json -o src/api/schema.d.ts"
+    "gen:api": "openapi-typescript ../docs/api/openapi.json -o src/api/schema.d.ts",
+    "e2e": "npm run build && node -e \"require('fs').rmSync('e2e/.data',{recursive:true,force:true})\" && playwright test"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",

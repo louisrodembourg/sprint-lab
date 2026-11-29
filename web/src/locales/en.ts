@@ -139,7 +139,7 @@ export const en: Messages = {
     qc: "Video check",
     camera: "Fixed camera:",
     cameraDrift: "drift {{drift}} % of body height",
-    noise: "keypoint noise: {{noise}} px",
+    noise: "Keypoint noise: {{noise}} px",
     pose: "Pose model:",
     confidence: "confidence {{percent}} %",
     caveats: "Notes",

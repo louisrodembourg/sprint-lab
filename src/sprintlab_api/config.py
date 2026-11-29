@@ -19,16 +19,26 @@ class Settings(BaseModel):
     data_dir: Path = Path("data/app")
     max_upload_mb: int = 1024
     pose_size: Literal["m", "x"] = "m"
+    #: ``synthetic`` replays the synthetic start instead of detecting (demo, end-to-end tests).
+    pose_model: Literal["rtmpose", "synthetic"] = "rtmpose"
+    #: Built web app (``web/dist``) served at ``/`` when set (Docker); otherwise run Vite.
+    web_dist: Path | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
         size = os.environ.get("SPRINTLAB_POSE_SIZE", "m")
         if size not in ("m", "x"):
             raise ValueError(f"SPRINTLAB_POSE_SIZE must be m or x, not {size!r}")
+        model = os.environ.get("SPRINTLAB_POSE_MODEL", "rtmpose")
+        if model not in ("rtmpose", "synthetic"):
+            raise ValueError(f"SPRINTLAB_POSE_MODEL must be rtmpose or synthetic, not {model!r}")
+        dist = os.environ.get("SPRINTLAB_WEB_DIST")
         return cls(
             data_dir=Path(os.environ.get("SPRINTLAB_APP_DATA", "data/app")),
             max_upload_mb=int(os.environ.get("SPRINTLAB_MAX_UPLOAD_MB", "1024")),
             pose_size="m" if size == "m" else "x",
+            pose_model="synthetic" if model == "synthetic" else "rtmpose",
+            web_dist=Path(dist) if dist else None,
         )
 
     @property

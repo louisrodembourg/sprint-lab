@@ -38,7 +38,11 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   (`src/test/server.ts`, `renderApp`); jsdom has no EventSource, tests drive `FakeEventSource`.
   Uploads use XMLHttpRequest (upload progress), live clip state comes from **one SSE stream per session**
   (`/api/sessions/{id}/progress`, ends with `end`; browsers allow ~6 connections per server) into the
-  React Query cache (`useSessionProgress` → `storeClip`); at most 2 uploads at a time; analysis step names are translated under `steps.*`. Node ≥ 22.22; regenerate the lockfile with npm 11
+  React Query cache (`useSessionProgress` → `storeClip`); at most 2 uploads at a time.
+  Types come from `Schemas` in `src/api/client.ts` (openapi-fetch's `Readable`: tuples become arrays).
+  Player: the frame on screen = `frameAt(track.t, mediaTime)` (PTS lookup, `src/player/frames.ts`);
+  seeking goes through `seekTime` to land inside a frame. Analysis tests use a real report
+  (`src/test/fixtures/report.json`, synthetic block start) and the API's catalogue; analysis step names are translated under `steps.*`. Node ≥ 22.22; regenerate the lockfile with npm 11
   (`npx npm@11 install`: npm 10.9 crashes resolving vitest's optional peers), CI uses `npm ci`.
 - Lint/format: ruff (line length 100). Types: mypy `--strict`. Tests: pytest (+ pytest-cov).
 - Angles in degrees, times in seconds, distances in metres **and** normalised ratios (leg length / height).

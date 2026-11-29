@@ -1,0 +1,2859 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-11-29 21:35 UTC",
+ "sprintlab_version": "0.1.0",
+ "video": "source.mp4",
+ "verdict": "ok",
+ "start_type": "blocks",
+ "reasons": [
+  {
+   "code": "event_warning",
+   "en": "Event detection warning",
+   "fr": "Avertissement de détection des événements",
+   "detail": "no clear clap found before the first movement"
+  }
+ ],
+ "qc": {
+  "probe": {
+   "path": "/private/tmp/claude-501/-Users-louisrodembourg-Desktop-Developpement-Sprint-CV/d6fb5ab4-5d8c-47d2-8314-2ba6adfcff33/scratchpad/demo/clips/1/source.mp4",
+   "codec": "h264",
+   "width": 1280,
+   "height": 720,
+   "rotation_deg": 0,
+   "n_frames": 126,
+   "duration_s": 2.1,
+   "nominal_fps": 60.0,
+   "measured_fps": 60.000000000000014,
+   "fps_jitter": 4.908183329682625e-15,
+   "dropped_frames": 0,
+   "has_audio": true
+  },
+  "checks": [
+   {
+    "name": "fps",
+    "status": "ok",
+    "value": 60.0,
+    "message": "frame rate OK"
+   },
+   {
+    "name": "fps_jitter",
+    "status": "ok",
+    "value": 0.0,
+    "message": "constant frame rate"
+   },
+   {
+    "name": "dropped_frames",
+    "status": "ok",
+    "value": 0,
+    "message": "0 estimated dropped frames (0.0%)"
+   },
+   {
+    "name": "resolution",
+    "status": "ok",
+    "value": "1280x720",
+    "message": "short side 720px"
+   },
+   {
+    "name": "orientation",
+    "status": "ok",
+    "value": "landscape",
+    "message": "landscape"
+   },
+   {
+    "name": "duration",
+    "status": "ok",
+    "value": 2.1,
+    "message": "2.1 s (expected 2 to 30 s)"
+   },
+   {
+    "name": "audio",
+    "status": "ok",
+    "value": "yes",
+    "message": "audio track present"
+   },
+   {
+    "name": "brightness",
+    "status": "ok",
+    "value": 127.5,
+    "message": "exposure OK"
+   },
+   {
+    "name": "sharpness",
+    "status": "ok",
+    "value": 40003.9,
+    "message": "image sharp enough"
+   }
+  ],
+  "verdict": "ok"
+ },
+ "camera": {
+  "frames": 126,
+  "measured_share": 1.0,
+  "drift_px": 0.0,
+  "drift_h": 0.0,
+  "t_start": 0.0,
+  "t_end": 2.0833
+ },
+ "pose": {},
+ "events": {
+  "video": "source.mp4",
+  "fps": 60.0,
+  "direction": 1,
+  "front_leg": "left",
+  "body_height_px": 308.0,
+  "body_height_method": "segment chain",
+  "set_window": [
+   0.0,
+   0.6
+  ],
+  "events": [
+   {
+    "name": "set_start",
+    "t": 0.0,
+    "frame": 0,
+    "uncertainty_s": 0.05,
+    "side": null,
+    "step": null
+   },
+   {
+    "name": "first_movement",
+    "t": 0.6,
+    "frame": 36,
+    "uncertainty_s": 0.02,
+    "side": null,
+    "step": null
+   },
+   {
+    "name": "rear_foot_off",
+    "t": 0.77167,
+    "frame": 46,
+    "uncertainty_s": 0.00833,
+    "side": "right",
+    "step": null
+   },
+   {
+    "name": "front_foot_off",
+    "t": 0.98667,
+    "frame": 59,
+    "uncertainty_s": 0.00833,
+    "side": "left",
+    "step": null
+   },
+   {
+    "name": "touchdown",
+    "t": 1.04261,
+    "frame": 63,
+    "uncertainty_s": 0.00833,
+    "side": "right",
+    "step": 1
+   },
+   {
+    "name": "toe_off",
+    "t": 1.23463,
+    "frame": 74,
+    "uncertainty_s": 0.012,
+    "side": "right",
+    "step": 1
+   },
+   {
+    "name": "touchdown",
+    "t": 1.28991,
+    "frame": 77,
+    "uncertainty_s": 0.00833,
+    "side": "left",
+    "step": 2
+   },
+   {
+    "name": "toe_off",
+    "t": 1.46403,
+    "frame": 88,
+    "uncertainty_s": 0.012,
+    "side": "left",
+    "step": 2
+   },
+   {
+    "name": "touchdown",
+    "t": 1.51984,
+    "frame": 91,
+    "uncertainty_s": 0.00833,
+    "side": "right",
+    "step": 3
+   },
+   {
+    "name": "toe_off",
+    "t": 1.69166,
+    "frame": 101,
+    "uncertainty_s": 0.012,
+    "side": "right",
+    "step": 3
+   },
+   {
+    "name": "touchdown",
+    "t": 1.74163,
+    "frame": 104,
+    "uncertainty_s": 0.00833,
+    "side": "left",
+    "step": 4
+   },
+   {
+    "name": "toe_off",
+    "t": 1.90295,
+    "frame": 114,
+    "uncertainty_s": 0.012,
+    "side": "left",
+    "step": 4
+   }
+  ],
+  "contacts": [
+   {
+    "step": 1,
+    "side": "right",
+    "touchdown": {
+     "name": "touchdown",
+     "t": 1.04261,
+     "frame": 63,
+     "uncertainty_s": 0.00833,
+     "side": "right",
+     "step": 1
+    },
+    "toe_off": {
+     "name": "toe_off",
+     "t": 1.23463,
+     "frame": 74,
+     "uncertainty_s": 0.012,
+     "side": "right",
+     "step": 1
+    }
+   },
+   {
+    "step": 2,
+    "side": "left",
+    "touchdown": {
+     "name": "touchdown",
+     "t": 1.28991,
+     "frame": 77,
+     "uncertainty_s": 0.00833,
+     "side": "left",
+     "step": 2
+    },
+    "toe_off": {
+     "name": "toe_off",
+     "t": 1.46403,
+     "frame": 88,
+     "uncertainty_s": 0.012,
+     "side": "left",
+     "step": 2
+    }
+   },
+   {
+    "step": 3,
+    "side": "right",
+    "touchdown": {
+     "name": "touchdown",
+     "t": 1.51984,
+     "frame": 91,
+     "uncertainty_s": 0.00833,
+     "side": "right",
+     "step": 3
+    },
+    "toe_off": {
+     "name": "toe_off",
+     "t": 1.69166,
+     "frame": 101,
+     "uncertainty_s": 0.012,
+     "side": "right",
+     "step": 3
+    }
+   },
+   {
+    "step": 4,
+    "side": "left",
+    "touchdown": {
+     "name": "touchdown",
+     "t": 1.74163,
+     "frame": 104,
+     "uncertainty_s": 0.00833,
+     "side": "left",
+     "step": 4
+    },
+    "toe_off": {
+     "name": "toe_off",
+     "t": 1.90295,
+     "frame": 114,
+     "uncertainty_s": 0.012,
+     "side": "left",
+     "step": 4
+    }
+   }
+  ],
+  "warnings": [
+   "no clear clap found before the first movement"
+  ]
+ },
+ "noise_px": 0.7910783776844826,
+ "metrics": [
+  {
+   "metric_id": "set_front_knee_angle",
+   "value": 103.5,
+   "unit": "deg",
+   "uncertainty": 1.2,
+   "confidence": 0.9,
+   "side": "left",
+   "note": "median over 36 frames of the set position"
+  },
+  {
+   "metric_id": "set_front_hip_angle",
+   "value": 61.9,
+   "unit": "deg",
+   "uncertainty": 1.1,
+   "confidence": 0.9,
+   "side": "left",
+   "note": "median over 36 frames of the set position"
+  },
+  {
+   "metric_id": "set_rear_knee_angle",
+   "value": 179.6,
+   "unit": "deg",
+   "uncertainty": 1.2,
+   "confidence": 0.9,
+   "side": "right",
+   "note": "median over 36 frames of the set position"
+  },
+  {
+   "metric_id": "set_rear_hip_angle",
+   "value": 123.9,
+   "unit": "deg",
+   "uncertainty": 1.1,
+   "confidence": 0.9,
+   "side": "right",
+   "note": "median over 36 frames of the set position"
+  },
+  {
+   "metric_id": "set_trunk_angle",
+   "value": -10.1,
+   "unit": "deg",
+   "uncertainty": 0.7,
+   "confidence": 0.9,
+   "side": null,
+   "note": "median over 36 frames of the set position"
+  },
+  {
+   "metric_id": "set_front_shank_angle",
+   "value": 31.4,
+   "unit": "deg",
+   "uncertainty": 0.9,
+   "confidence": 0.9,
+   "side": "left",
+   "note": "median over 36 frames of the set position"
+  },
+  {
+   "metric_id": "set_rear_shank_angle",
+   "value": 45.7,
+   "unit": "deg",
+   "uncertainty": 0.8,
+   "confidence": 0.9,
+   "side": "right",
+   "note": "median over 36 frames of the set position"
+  },
+  {
+   "metric_id": "reaction_time",
+   "value": null,
+   "unit": "s",
+   "uncertainty": null,
+   "confidence": 0.0,
+   "side": null,
+   "note": "event start_signal not detected"
+  },
+  {
+   "metric_id": "double_leg_push_time",
+   "value": 0.1717,
+   "unit": "s",
+   "uncertainty": 0.0217,
+   "confidence": 0.5,
+   "side": null,
+   "note": ""
+  },
+  {
+   "metric_id": "single_leg_push_time",
+   "value": 0.215,
+   "unit": "s",
+   "uncertainty": 0.0118,
+   "confidence": 0.5,
+   "side": null,
+   "note": ""
+  },
+  {
+   "metric_id": "block_time",
+   "value": 0.3867,
+   "unit": "s",
+   "uncertainty": 0.0217,
+   "confidence": 0.5,
+   "side": null,
+   "note": ""
+  },
+  {
+   "metric_id": "contact_time_1",
+   "value": 0.192,
+   "unit": "s",
+   "uncertainty": 0.0146,
+   "confidence": 0.5,
+   "side": "right",
+   "note": ""
+  },
+  {
+   "metric_id": "flight_time_1",
+   "value": 0.0559,
+   "unit": "s",
+   "uncertainty": 0.0118,
+   "confidence": 0.5,
+   "side": "right",
+   "note": ""
+  },
+  {
+   "metric_id": "contact_time_2",
+   "value": 0.1741,
+   "unit": "s",
+   "uncertainty": 0.0146,
+   "confidence": 0.5,
+   "side": "left",
+   "note": ""
+  },
+  {
+   "metric_id": "flight_time_2",
+   "value": 0.0553,
+   "unit": "s",
+   "uncertainty": 0.0146,
+   "confidence": 0.5,
+   "side": "left",
+   "note": ""
+  },
+  {
+   "metric_id": "contact_time_3",
+   "value": 0.1718,
+   "unit": "s",
+   "uncertainty": 0.0146,
+   "confidence": 0.5,
+   "side": "right",
+   "note": ""
+  },
+  {
+   "metric_id": "flight_time_3",
+   "value": 0.0558,
+   "unit": "s",
+   "uncertainty": 0.0146,
+   "confidence": 0.5,
+   "side": "right",
+   "note": ""
+  },
+  {
+   "metric_id": "contact_time_4",
+   "value": 0.1613,
+   "unit": "s",
+   "uncertainty": 0.0146,
+   "confidence": 0.5,
+   "side": "left",
+   "note": ""
+  },
+  {
+   "metric_id": "flight_time_4",
+   "value": 0.05,
+   "unit": "s",
+   "uncertainty": 0.0146,
+   "confidence": 0.5,
+   "side": "left",
+   "note": ""
+  },
+  {
+   "metric_id": "gc1_trunk_angle_td",
+   "value": 12.7,
+   "unit": "deg",
+   "uncertainty": 1.0,
+   "confidence": 0.9,
+   "side": null,
+   "note": "±0.7° from event timing (rate 81°/s)"
+  },
+  {
+   "metric_id": "gc1_trunk_angle_to",
+   "value": 28.3,
+   "unit": "deg",
+   "uncertainty": 1.3,
+   "confidence": 0.9,
+   "side": null,
+   "note": "±1.0° from event timing (rate 85°/s)"
+  },
+  {
+   "metric_id": "gc1_shank_angle_td",
+   "value": 61.0,
+   "unit": "deg",
+   "uncertainty": 2.6,
+   "confidence": 0.7,
+   "side": "right",
+   "note": "±2.4° from event timing (rate 293°/s)"
+  },
+  {
+   "metric_id": "gc1_shank_angle_to",
+   "value": 56.7,
+   "unit": "deg",
+   "uncertainty": 1.9,
+   "confidence": 0.7,
+   "side": "right",
+   "note": "±1.7° from event timing (rate -146°/s)"
+  },
+  {
+   "metric_id": "gc1_thigh_separation_td",
+   "value": -44.4,
+   "unit": "deg",
+   "uncertainty": 8.3,
+   "confidence": 0.7,
+   "side": "right",
+   "note": "±8.2° from event timing (rate 983°/s)"
+  },
+  {
+   "metric_id": "gc1_thigh_separation_to",
+   "value": 68.3,
+   "unit": "deg",
+   "uncertainty": 2.9,
+   "confidence": 0.7,
+   "side": "right",
+   "note": "±2.6° from event timing (rate -216°/s)"
+  }
+ ],
+ "comparisons": [
+  {
+   "metric": {
+    "metric_id": "set_front_knee_angle",
+    "value": 103.5,
+    "unit": "deg",
+    "uncertainty": 1.2,
+    "confidence": 0.9,
+    "side": "left",
+    "note": "median over 36 frames of the set position"
+   },
+   "reference": {
+    "metric_id": "set_front_knee_angle",
+    "mean": 93.0,
+    "sd": 5.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "set_front_knee_angle__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 2.1,
+   "score": 2.1,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 5.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "set_front_hip_angle",
+    "value": 61.9,
+    "unit": "deg",
+    "uncertainty": 1.1,
+    "confidence": 0.9,
+    "side": "left",
+    "note": "median over 36 frames of the set position"
+   },
+   "reference": {
+    "metric_id": "set_front_hip_angle",
+    "mean": 45.0,
+    "sd": 7.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "set_front_hip_angle__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 2.414285714285714,
+   "score": 2.414285714285714,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 7.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "set_rear_knee_angle",
+    "value": 179.6,
+    "unit": "deg",
+    "uncertainty": 1.2,
+    "confidence": 0.9,
+    "side": "right",
+    "note": "median over 36 frames of the set position"
+   },
+   "reference": {
+    "metric_id": "set_rear_knee_angle",
+    "mean": 121.0,
+    "sd": 10.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "set_rear_knee_angle__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 5.859999999999999,
+   "score": 5.859999999999999,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 10.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "set_rear_hip_angle",
+    "value": 123.9,
+    "unit": "deg",
+    "uncertainty": 1.1,
+    "confidence": 0.9,
+    "side": "right",
+    "note": "median over 36 frames of the set position"
+   },
+   "reference": {
+    "metric_id": "set_rear_hip_angle",
+    "mean": 80.0,
+    "sd": 9.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "set_rear_hip_angle__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 4.877777777777778,
+   "score": 4.877777777777778,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 9.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "set_trunk_angle",
+    "value": -10.1,
+    "unit": "deg",
+    "uncertainty": 0.7,
+    "confidence": 0.9,
+    "side": null,
+    "note": "median over 36 frames of the set position"
+   },
+   "reference": {
+    "metric_id": "set_trunk_angle",
+    "mean": -19.0,
+    "sd": 4.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "set_trunk_angle__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 2.225,
+   "score": 2.225,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 4.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "set_front_shank_angle",
+    "value": 31.4,
+    "unit": "deg",
+    "uncertainty": 0.9,
+    "confidence": 0.9,
+    "side": "left",
+    "note": "median over 36 frames of the set position"
+   },
+   "reference": {
+    "metric_id": "set_front_shank_angle",
+    "mean": 31.0,
+    "sd": 5.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "set_front_shank_angle__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 0.07999999999999971,
+   "score": 0.07999999999999971,
+   "reading": "within",
+   "deviation": "above",
+   "significant": false,
+   "threshold": 5.0,
+   "reason": "within 1 elite SD"
+  },
+  {
+   "metric": {
+    "metric_id": "set_rear_shank_angle",
+    "value": 45.7,
+    "unit": "deg",
+    "uncertainty": 0.8,
+    "confidence": 0.9,
+    "side": "right",
+    "note": "median over 36 frames of the set position"
+   },
+   "reference": {
+    "metric_id": "set_rear_shank_angle",
+    "mean": 22.0,
+    "sd": 2.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "set_rear_shank_angle__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 11.850000000000001,
+   "score": 11.850000000000001,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 2.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "double_leg_push_time",
+    "value": 0.1717,
+    "unit": "s",
+    "uncertainty": 0.0217,
+    "confidence": 0.5,
+    "side": null,
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "double_leg_push_time",
+    "mean": 0.194,
+    "sd": 0.018,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "double_leg_push_time__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": -1.2388888888888898,
+   "score": 1.2388888888888898,
+   "reading": "off target",
+   "deviation": "below",
+   "significant": true,
+   "threshold": 0.0217,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "single_leg_push_time",
+    "value": 0.215,
+    "unit": "s",
+    "uncertainty": 0.0118,
+    "confidence": 0.5,
+    "side": null,
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "single_leg_push_time",
+    "mean": 0.148,
+    "sd": 0.018,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "single_leg_push_time__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 3.7222222222222228,
+   "score": 3.7222222222222228,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 0.018,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "block_time",
+    "value": 0.3867,
+    "unit": "s",
+    "uncertainty": 0.0217,
+    "confidence": 0.5,
+    "side": null,
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "block_time",
+    "mean": 0.34,
+    "sd": 0.02,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Correlation with NAHEP not computed for block time (N/A in Table 1); descriptive reference.",
+    "reliability": "medium",
+    "norm_ids": [
+     "block_time__walker2021"
+    ],
+    "sources": [
+     "Walker J et al. (2021) J Biomech 124:110554, Table 1"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 2.334999999999998,
+   "score": 2.334999999999998,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 0.0217,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "contact_time_1",
+    "value": 0.192,
+    "unit": "s",
+    "uncertainty": 0.0146,
+    "confidence": 0.5,
+    "side": "right",
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "contact_time_1",
+    "mean": 0.175,
+    "sd": 0.014,
+    "n": 8,
+    "better": "target",
+    "importance": 0.4,
+    "importance_rationale": "Clear, large negative correlation with GC1 NAHEP (r = -0.56) within this group, but the authors cite Ciacci et al. (2017) where faster sprinters had LONGER contacts: no direction is asserted, moderate weight.",
+    "reliability": "medium",
+    "norm_ids": [
+     "contact_time_1__walker2021"
+    ],
+    "sources": [
+     "Walker J et al. (2021) J Biomech 124:110554, Table 1"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 1.2142857142857153,
+   "score": 1.2142857142857153,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 0.0146,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "flight_time_1",
+    "value": 0.0559,
+    "unit": "s",
+    "uncertainty": 0.0118,
+    "confidence": 0.5,
+    "side": "right",
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "flight_time_1",
+    "mean": 0.044,
+    "sd": 0.012,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "flight_time_1__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 0.9916666666666667,
+   "score": 0.9916666666666667,
+   "reading": "within",
+   "deviation": "above",
+   "significant": false,
+   "threshold": 0.012,
+   "reason": "within 1 elite SD"
+  },
+  {
+   "metric": {
+    "metric_id": "contact_time_2",
+    "value": 0.1741,
+    "unit": "s",
+    "uncertainty": 0.0146,
+    "confidence": 0.5,
+    "side": "left",
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "contact_time_2",
+    "mean": 0.171,
+    "sd": 0.014,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "contact_time_2__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 0.22142857142857084,
+   "score": 0.22142857142857084,
+   "reading": "within",
+   "deviation": "above",
+   "significant": false,
+   "threshold": 0.0146,
+   "reason": "within 1 elite SD"
+  },
+  {
+   "metric": {
+    "metric_id": "flight_time_2",
+    "value": 0.0553,
+    "unit": "s",
+    "uncertainty": 0.0146,
+    "confidence": 0.5,
+    "side": "left",
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "flight_time_2",
+    "mean": 0.058,
+    "sd": 0.012,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "flight_time_2__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": -0.2250000000000001,
+   "score": 0.2250000000000001,
+   "reading": "within",
+   "deviation": "below",
+   "significant": false,
+   "threshold": 0.0146,
+   "reason": "within 1 elite SD"
+  },
+  {
+   "metric": {
+    "metric_id": "contact_time_3",
+    "value": 0.1718,
+    "unit": "s",
+    "uncertainty": 0.0146,
+    "confidence": 0.5,
+    "side": "right",
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "contact_time_3",
+    "mean": 0.138,
+    "sd": 0.011,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "contact_time_3__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 3.0727272727272728,
+   "score": 3.0727272727272728,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 0.0146,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "flight_time_3",
+    "value": 0.0558,
+    "unit": "s",
+    "uncertainty": 0.0146,
+    "confidence": 0.5,
+    "side": "right",
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "flight_time_3",
+    "mean": 0.063,
+    "sd": 0.012,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "flight_time_3__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": -0.5999999999999999,
+   "score": 0.5999999999999999,
+   "reading": "within",
+   "deviation": "below",
+   "significant": false,
+   "threshold": 0.0146,
+   "reason": "within 1 elite SD"
+  },
+  {
+   "metric": {
+    "metric_id": "contact_time_4",
+    "value": 0.1613,
+    "unit": "s",
+    "uncertainty": 0.0146,
+    "confidence": 0.5,
+    "side": "left",
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "contact_time_4",
+    "mean": 0.136,
+    "sd": 0.016,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "contact_time_4__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 1.5812499999999994,
+   "score": 1.5812499999999994,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 0.016,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "flight_time_4",
+    "value": 0.05,
+    "unit": "s",
+    "uncertainty": 0.0146,
+    "confidence": 0.5,
+    "side": "left",
+    "note": ""
+   },
+   "reference": {
+    "metric_id": "flight_time_4",
+    "mean": 0.072,
+    "sd": 0.01,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "flight_time_4__bezodis2019"
+    ],
+    "sources": [
+     "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": -2.1999999999999993,
+   "score": 2.1999999999999993,
+   "reading": "off target",
+   "deviation": "below",
+   "significant": true,
+   "threshold": 0.0146,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "gc1_trunk_angle_td",
+    "value": 12.7,
+    "unit": "deg",
+    "uncertainty": 1.0,
+    "confidence": 0.9,
+    "side": null,
+    "note": "±0.7° from event timing (rate 81°/s)"
+   },
+   "reference": {
+    "metric_id": "gc1_trunk_angle_td",
+    "mean": 39.0,
+    "sd": 3.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "gc1_trunk_angle_td__walker2021"
+    ],
+    "sources": [
+     "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": -8.766666666666667,
+   "score": 8.766666666666667,
+   "reading": "off target",
+   "deviation": "below",
+   "significant": true,
+   "threshold": 3.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "gc1_trunk_angle_to",
+    "value": 28.3,
+    "unit": "deg",
+    "uncertainty": 1.3,
+    "confidence": 0.9,
+    "side": null,
+    "note": "±1.0° from event timing (rate 85°/s)"
+   },
+   "reference": {
+    "metric_id": "gc1_trunk_angle_to",
+    "mean": 43.0,
+    "sd": 3.0,
+    "n": 8,
+    "better": "lower",
+    "importance": 0.6,
+    "importance_rationale": "Clear large correlation with GC1 NAHEP (r = -0.59): more forward lean (smaller angle) at take-off goes with better first-stance performance; with thigh separation it explained 89% of NAHEP variance (Table 3). Authors note it is likely an effect of a good stance, used as a visual marker.",
+    "reliability": "medium",
+    "norm_ids": [
+     "gc1_trunk_angle_to__walker2021"
+    ],
+    "sources": [
+     "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": -4.8999999999999995,
+   "score": 4.8999999999999995,
+   "reading": "better",
+   "deviation": "below",
+   "significant": false,
+   "threshold": 3.0,
+   "reason": "on the side associated with better performance"
+  },
+  {
+   "metric": {
+    "metric_id": "gc1_shank_angle_td",
+    "value": 61.0,
+    "unit": "deg",
+    "uncertainty": 2.6,
+    "confidence": 0.7,
+    "side": "right",
+    "note": "±2.4° from event timing (rate 293°/s)"
+   },
+   "reference": {
+    "metric_id": "gc1_shank_angle_td",
+    "mean": 35.0,
+    "sd": 3.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "gc1_shank_angle_td__walker2021"
+    ],
+    "sources": [
+     "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 8.666666666666666,
+   "score": 8.666666666666666,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 3.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "gc1_shank_angle_to",
+    "value": 56.7,
+    "unit": "deg",
+    "uncertainty": 1.9,
+    "confidence": 0.7,
+    "side": "right",
+    "note": "±1.7° from event timing (rate -146°/s)"
+   },
+   "reference": {
+    "metric_id": "gc1_shank_angle_to",
+    "mean": 26.0,
+    "sd": 3.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "gc1_shank_angle_to__walker2021"
+    ],
+    "sources": [
+     "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 10.233333333333334,
+   "score": 10.233333333333334,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 3.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "gc1_thigh_separation_td",
+    "value": -44.4,
+    "unit": "deg",
+    "uncertainty": 8.3,
+    "confidence": 0.7,
+    "side": "right",
+    "note": "±8.2° from event timing (rate 983°/s)"
+   },
+   "reference": {
+    "metric_id": "gc1_thigh_separation_td",
+    "mean": -70.0,
+    "sd": 15.0,
+    "n": 8,
+    "better": "target",
+    "importance": 0.3,
+    "importance_rationale": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+    "reliability": "medium",
+    "norm_ids": [
+     "gc1_thigh_separation_td__walker2021"
+    ],
+    "sources": [
+     "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": 1.7066666666666668,
+   "score": 1.7066666666666668,
+   "reading": "off target",
+   "deviation": "above",
+   "significant": true,
+   "threshold": 15.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  },
+  {
+   "metric": {
+    "metric_id": "gc1_thigh_separation_to",
+    "value": 68.3,
+    "unit": "deg",
+    "uncertainty": 2.9,
+    "confidence": 0.7,
+    "side": "right",
+    "note": "±2.6° from event timing (rate -216°/s)"
+   },
+   "reference": {
+    "metric_id": "gc1_thigh_separation_to",
+    "mean": 102.0,
+    "sd": 7.0,
+    "n": 8,
+    "better": "higher",
+    "importance": 0.6,
+    "importance_rationale": "Clear large correlation with GC1 NAHEP (r = 0.62); first variable of the regression model (Table 3, R² = 0.89 with trunk angle at take-off). Likely an effect of a good stance; used as a visual marker.",
+    "reliability": "medium",
+    "norm_ids": [
+     "gc1_thigh_separation_to__walker2021"
+    ],
+    "sources": [
+     "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+    ],
+    "start_types": [
+     "blocks"
+    ],
+    "note": ""
+   },
+   "z": -4.814285714285715,
+   "score": -4.814285714285715,
+   "reading": "worse",
+   "deviation": "below",
+   "significant": true,
+   "threshold": 7.0,
+   "reason": "beyond 1 elite SD and the measurement uncertainty"
+  }
+ ],
+ "advice": [
+  {
+   "rank": 1,
+   "metric_id": "gc1_thigh_separation_to",
+   "value": 68.3,
+   "uncertainty": 2.9,
+   "unit": "deg",
+   "side": "right",
+   "elite_mean": 102.0,
+   "elite_sd": 7.0,
+   "elite_n": 8,
+   "direction": "below",
+   "z": -4.814285714285715,
+   "z_capped": 3.0,
+   "importance": 0.6,
+   "measurement_confidence": 0.7,
+   "reliability": "medium",
+   "confidence": 0.595,
+   "priority": 1.071,
+   "why": "Clear large correlation with GC1 NAHEP (r = 0.62); first variable of the regression model (Table 3, R² = 0.89 with trunk angle at take-off). Likely an effect of a good stance; used as a visual marker.",
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Less thigh separation at the first toe-off than the elite reference, the side associated with lower first-step power: drive the swing knee forward and up as the stance leg finishes its push.",
+    "cue_fr": "Écartement des cuisses au premier décollage plus faible que la référence élite, du côté associé à une moindre puissance du premier appui : monte le genou libre vers l'avant pendant que la jambe d'appui termine sa poussée.",
+    "drill_en": "Wall drills (exchange to a high knee), A-marches, then block starts with the cue 'knee up at take-off'.",
+    "drill_fr": "Exercices au mur (changement vers genou haut), A-marches, puis départs de blocs avec la consigne « genou haut au décollage »."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 2,
+   "metric_id": "gc1_trunk_angle_td",
+   "value": 12.7,
+   "uncertainty": 1.0,
+   "unit": "deg",
+   "side": null,
+   "elite_mean": 39.0,
+   "elite_sd": 3.0,
+   "elite_n": 8,
+   "direction": "below",
+   "z": -8.766666666666667,
+   "z_capped": 3.0,
+   "importance": 0.3,
+   "measurement_confidence": 0.9,
+   "reliability": "medium",
+   "confidence": 0.765,
+   "priority": 0.6884999999999999,
+   "why": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "More forward lean at the first touchdown than the elite reference: make sure you stay balanced and do not stumble.",
+    "cue_fr": "Buste plus penché au premier appui que la référence élite : vérifie que tu ne perds pas l'équilibre.",
+    "drill_en": "Falling starts and 3-point starts to 10 m.",
+    "drill_fr": "Départs en chute et départs 3 appuis sur 10 m."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 3,
+   "metric_id": "set_rear_hip_angle",
+   "value": 123.9,
+   "uncertainty": 1.1,
+   "unit": "deg",
+   "side": "right",
+   "elite_mean": 80.0,
+   "elite_sd": 9.0,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 4.877777777777778,
+   "z_capped": 3.0,
+   "importance": 0.3,
+   "measurement_confidence": 0.9,
+   "reliability": "medium",
+   "confidence": 0.765,
+   "priority": 0.6884999999999999,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Rear hip more open than the elite reference: hips high or rear block far back; lower the hips slightly.",
+    "cue_fr": "Hanche arrière plus ouverte que la référence élite : hanches hautes ou bloc arrière reculé ; baisse légèrement les hanches.",
+    "drill_en": "Set-position holds filmed from the side.",
+    "drill_fr": "Maintiens de la position « prêts » filmés de profil."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 4,
+   "metric_id": "set_rear_knee_angle",
+   "value": 179.6,
+   "uncertainty": 1.2,
+   "unit": "deg",
+   "side": "right",
+   "elite_mean": 121.0,
+   "elite_sd": 10.0,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 5.859999999999999,
+   "z_capped": 3.0,
+   "importance": 0.3,
+   "measurement_confidence": 0.9,
+   "reliability": "medium",
+   "confidence": 0.765,
+   "priority": 0.6884999999999999,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Rear leg straighter than the elite reference: the rear block may be too far back; bring it a notch closer.",
+    "cue_fr": "Jambe arrière plus tendue que la référence élite : le bloc arrière est peut-être trop reculé ; avance-le d'un cran.",
+    "drill_en": "Block-spacing trials: 3 starts per spacing, compare the rear knee angle and the block time.",
+    "drill_fr": "Essais d'écartement des blocs : 3 départs par réglage, compare l'angle du genou arrière et le temps de blocs."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 5,
+   "metric_id": "set_rear_shank_angle",
+   "value": 45.7,
+   "uncertainty": 0.8,
+   "unit": "deg",
+   "side": "right",
+   "elite_mean": 22.0,
+   "elite_sd": 2.0,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 11.850000000000001,
+   "z_capped": 3.0,
+   "importance": 0.3,
+   "measurement_confidence": 0.9,
+   "reliability": "medium",
+   "confidence": 0.765,
+   "priority": 0.6884999999999999,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Rear shin more upright than the elite reference: check the rear block distance.",
+    "cue_fr": "Tibia arrière plus vertical que la référence élite : vérifie la distance du bloc arrière.",
+    "drill_en": "Compare 2-3 rear-block positions on video.",
+    "drill_fr": "Compare 2-3 positions du bloc arrière en vidéo."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 6,
+   "metric_id": "set_front_hip_angle",
+   "value": 61.9,
+   "uncertainty": 1.1,
+   "unit": "deg",
+   "side": "left",
+   "elite_mean": 45.0,
+   "elite_sd": 7.0,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 2.414285714285714,
+   "z_capped": 2.414285714285714,
+   "importance": 0.3,
+   "measurement_confidence": 0.9,
+   "reliability": "medium",
+   "confidence": 0.765,
+   "priority": 0.5540785714285714,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Front hip more open than the elite reference: hips high or shoulders behind the hands; settle the shoulders over the hands.",
+    "cue_fr": "Hanche avant plus ouverte que la référence élite : hanches hautes ou épaules en arrière des mains ; replace les épaules au-dessus des mains.",
+    "drill_en": "Set-position holds with a partner checking hip height and shoulders over the hands.",
+    "drill_fr": "Maintiens de la position « prêts » avec un partenaire qui contrôle la hauteur des hanches et les épaules au-dessus des mains."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 7,
+   "metric_id": "gc1_shank_angle_td",
+   "value": 61.0,
+   "uncertainty": 2.6,
+   "unit": "deg",
+   "side": "right",
+   "elite_mean": 35.0,
+   "elite_sd": 3.0,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 8.666666666666666,
+   "z_capped": 3.0,
+   "importance": 0.3,
+   "measurement_confidence": 0.7,
+   "reliability": "medium",
+   "confidence": 0.595,
+   "priority": 0.5355,
+   "why": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Shin more upright at the first touchdown than the elite reference: the foot lands further forward; aim to land with the foot under or behind the knee.",
+    "cue_fr": "Tibia plus vertical au premier appui que la référence élite : le pied se pose plus en avant ; vise un pied sous ou derrière le genou.",
+    "drill_en": "Wall drills and A-marches with the shin angled forward.",
+    "drill_fr": "Exercices au mur et A-marches avec le tibia incliné vers l'avant."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 8,
+   "metric_id": "gc1_shank_angle_to",
+   "value": 56.7,
+   "uncertainty": 1.9,
+   "unit": "deg",
+   "side": "right",
+   "elite_mean": 26.0,
+   "elite_sd": 3.0,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 10.233333333333334,
+   "z_capped": 3.0,
+   "importance": 0.3,
+   "measurement_confidence": 0.7,
+   "reliability": "medium",
+   "confidence": 0.595,
+   "priority": 0.5355,
+   "why": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Shin more upright at the first toe-off than the elite reference: the push may end early; push until the ankle is extended.",
+    "cue_fr": "Tibia plus vertical au premier décollage que la référence élite : la poussée se termine peut-être tôt ; pousse jusqu'à l'extension de la cheville.",
+    "drill_en": "Resisted accelerations, 4-6 × 10 m.",
+    "drill_fr": "Accélérations avec résistance, 4-6 × 10 m."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 9,
+   "metric_id": "set_trunk_angle",
+   "value": -10.1,
+   "uncertainty": 0.7,
+   "unit": "deg",
+   "side": null,
+   "elite_mean": -19.0,
+   "elite_sd": 4.0,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 2.225,
+   "z_capped": 2.225,
+   "importance": 0.3,
+   "measurement_confidence": 0.9,
+   "reliability": "medium",
+   "confidence": 0.765,
+   "priority": 0.5106375,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Trunk flatter than the elite reference (hips close to shoulder height): raise the hips slightly above the shoulders in 'set'.",
+    "cue_fr": "Buste plus à plat que la référence élite (hanches presque à hauteur des épaules) : monte un peu les hanches au-dessus des épaules au « prêts ».",
+    "drill_en": "Set-position holds filmed from the side, checking hips just above shoulder height.",
+    "drill_fr": "Maintiens de la position « prêts » filmés de profil, hanches juste au-dessus des épaules."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 10,
+   "metric_id": "set_front_knee_angle",
+   "value": 103.5,
+   "uncertainty": 1.2,
+   "unit": "deg",
+   "side": "left",
+   "elite_mean": 93.0,
+   "elite_sd": 5.0,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 2.1,
+   "z_capped": 2.1,
+   "importance": 0.3,
+   "measurement_confidence": 0.9,
+   "reliability": "medium",
+   "confidence": 0.765,
+   "priority": 0.48195,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Front knee more open than the elite reference: the hips are probably too high in 'set'; lower them slightly or move the front block a little closer.",
+    "cue_fr": "Genou avant plus ouvert que la référence élite : les hanches sont sans doute trop hautes au « prêts » ; baisse-les un peu ou rapproche légèrement le bloc avant.",
+    "drill_en": "Set-position holds filmed from the side, lowering the hips step by step.",
+    "drill_fr": "Maintiens de la position « prêts » filmés de profil, en descendant les hanches progressivement."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 11,
+   "metric_id": "contact_time_3",
+   "value": 0.1718,
+   "uncertainty": 0.0146,
+   "unit": "s",
+   "side": "right",
+   "elite_mean": 0.138,
+   "elite_sd": 0.011,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 3.0727272727272728,
+   "z_capped": 3.0,
+   "importance": 0.3,
+   "measurement_confidence": 0.5,
+   "reliability": "medium",
+   "confidence": 0.425,
+   "priority": 0.38249999999999995,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Longer ground contact than the elite reference at this step: land with the foot under the hips and push off actively.",
+    "cue_fr": "Contact au sol plus long que la référence élite sur cet appui : pose le pied sous les hanches et repousse activement.",
+    "drill_en": "Wall drills (single exchanges), then accelerations over low mini-hurdles placed at your step lengths.",
+    "drill_fr": "Exercices au mur (changements simples), puis accélérations sur mini-haies basses placées à tes longueurs de pas."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 12,
+   "metric_id": "single_leg_push_time",
+   "value": 0.215,
+   "uncertainty": 0.0118,
+   "unit": "s",
+   "side": null,
+   "elite_mean": 0.148,
+   "elite_sd": 0.018,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 3.7222222222222228,
+   "z_capped": 3.0,
+   "importance": 0.3,
+   "measurement_confidence": 0.5,
+   "reliability": "medium",
+   "confidence": 0.425,
+   "priority": 0.38249999999999995,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Front-leg push longer than the elite reference: aim for a fast, complete extension rather than a slow one.",
+    "cue_fr": "Poussée de la jambe avant plus longue que la référence élite : vise une extension complète mais rapide.",
+    "drill_en": "Explosive block starts to 5 m; jump-focused plyometrics (e.g. standing broad jumps).",
+    "drill_fr": "Départs de blocs explosifs sur 5 m ; pliométrie orientée vers l'avant (sauts en longueur sans élan)."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 13,
+   "metric_id": "gc1_thigh_separation_td",
+   "value": -44.4,
+   "uncertainty": 8.3,
+   "unit": "deg",
+   "side": "right",
+   "elite_mean": -70.0,
+   "elite_sd": 15.0,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 1.7066666666666668,
+   "z_capped": 1.7066666666666668,
+   "importance": 0.3,
+   "measurement_confidence": 0.7,
+   "reliability": "medium",
+   "confidence": 0.595,
+   "priority": 0.30463999999999997,
+   "why": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Swing thigh closer to the contact thigh at the first touchdown than the elite reference.",
+    "cue_fr": "Cuisse libre plus proche de la cuisse d'appui au premier appui que la référence élite.",
+    "drill_en": "No specific drill: re-measure over several starts.",
+    "drill_fr": "Pas d'exercice spécifique : refais la mesure sur plusieurs départs."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 14,
+   "metric_id": "block_time",
+   "value": 0.3867,
+   "uncertainty": 0.0217,
+   "unit": "s",
+   "side": null,
+   "elite_mean": 0.34,
+   "elite_sd": 0.02,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 2.334999999999998,
+   "z_capped": 2.334999999999998,
+   "importance": 0.3,
+   "measurement_confidence": 0.5,
+   "reliability": "medium",
+   "confidence": 0.425,
+   "priority": 0.29771249999999977,
+   "why": "Correlation with NAHEP not computed for block time (N/A in Table 1); descriptive reference.",
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 1"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Longer time in the blocks than the elite reference: see the push times above to find which leg is slow.",
+    "cue_fr": "Temps dans les blocs plus long que la référence élite : regarde les temps de poussée pour savoir quelle jambe est lente.",
+    "drill_en": "Block starts to 5 m with the cue 'push hard and fast'.",
+    "drill_fr": "Départs de blocs sur 5 m avec la consigne « pousse fort et vite »."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 15,
+   "metric_id": "flight_time_4",
+   "value": 0.05,
+   "uncertainty": 0.0146,
+   "unit": "s",
+   "side": "left",
+   "elite_mean": 0.072,
+   "elite_sd": 0.01,
+   "elite_n": 8,
+   "direction": "below",
+   "z": -2.1999999999999993,
+   "z_capped": 2.1999999999999993,
+   "importance": 0.3,
+   "measurement_confidence": 0.5,
+   "reliability": "medium",
+   "confidence": 0.425,
+   "priority": 0.2804999999999999,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Shorter flight than the elite reference before this step: the push may be short; extend fully before the next step.",
+    "cue_fr": "Vol plus court que la référence élite avant cet appui : la poussée est peut-être courte ; termine l'extension avant l'appui suivant.",
+    "drill_en": "Resisted accelerations, 4-6 × 10-15 m.",
+    "drill_fr": "Accélérations avec résistance, 4-6 × 10-15 m."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 16,
+   "metric_id": "contact_time_1",
+   "value": 0.192,
+   "uncertainty": 0.0146,
+   "unit": "s",
+   "side": "right",
+   "elite_mean": 0.175,
+   "elite_sd": 0.014,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 1.2142857142857153,
+   "z_capped": 1.2142857142857153,
+   "importance": 0.4,
+   "measurement_confidence": 0.5,
+   "reliability": "medium",
+   "confidence": 0.425,
+   "priority": 0.2064285714285716,
+   "why": "Clear, large negative correlation with GC1 NAHEP (r = -0.56) within this group, but the authors cite Ciacci et al. (2017) where faster sprinters had LONGER contacts: no direction is asserted, moderate weight.",
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 1"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Longer ground contact than the elite reference at this step: land with the foot under the hips and push off actively.",
+    "cue_fr": "Contact au sol plus long que la référence élite sur cet appui : pose le pied sous les hanches et repousse activement.",
+    "drill_en": "Wall drills (single exchanges), then accelerations over low mini-hurdles placed at your step lengths.",
+    "drill_fr": "Exercices au mur (changements simples), puis accélérations sur mini-haies basses placées à tes longueurs de pas."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 17,
+   "metric_id": "contact_time_4",
+   "value": 0.1613,
+   "uncertainty": 0.0146,
+   "unit": "s",
+   "side": "left",
+   "elite_mean": 0.136,
+   "elite_sd": 0.016,
+   "elite_n": 8,
+   "direction": "above",
+   "z": 1.5812499999999994,
+   "z_capped": 1.5812499999999994,
+   "importance": 0.3,
+   "measurement_confidence": 0.5,
+   "reliability": "medium",
+   "confidence": 0.425,
+   "priority": 0.2016093749999999,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Longer ground contact than the elite reference at this step: land with the foot under the hips and push off actively.",
+    "cue_fr": "Contact au sol plus long que la référence élite sur cet appui : pose le pied sous les hanches et repousse activement.",
+    "drill_en": "Wall drills (single exchanges), then accelerations over low mini-hurdles placed at your step lengths.",
+    "drill_fr": "Exercices au mur (changements simples), puis accélérations sur mini-haies basses placées à tes longueurs de pas."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  },
+  {
+   "rank": 18,
+   "metric_id": "double_leg_push_time",
+   "value": 0.1717,
+   "uncertainty": 0.0217,
+   "unit": "s",
+   "side": null,
+   "elite_mean": 0.194,
+   "elite_sd": 0.018,
+   "elite_n": 8,
+   "direction": "below",
+   "z": -1.2388888888888898,
+   "z_capped": 1.2388888888888898,
+   "importance": 0.3,
+   "measurement_confidence": 0.5,
+   "reliability": "medium",
+   "confidence": 0.425,
+   "priority": 0.15795833333333345,
+   "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "reference_start_types": [
+    "blocks"
+   ],
+   "cue": {
+    "cue_en": "Rear foot leaves the block sooner than in the elite reference: push actively with the rear leg before releasing it.",
+    "cue_fr": "Le pied arrière quitte le bloc plus tôt que dans la référence élite : pousse activement avec la jambe arrière avant de la relâcher.",
+    "drill_en": "Block starts to 5 m focusing on a strong push with both feet.",
+    "drill_fr": "Départs de blocs sur 5 m en insistant sur une poussée forte des deux pieds."
+   },
+   "cue_source": "Sprint Lab coaching heuristics (author's judgement, not tested by the cited studies)",
+   "cue_source_fr": "heuristiques de coaching de Sprint Lab (jugement de l'auteur, non testées par les études citées)",
+   "cue_evidence_level": "C"
+  }
+ ],
+ "curves": [
+  {
+   "curve_id": "trunk",
+   "name_en": "Trunk angle",
+   "name_fr": "Angle du buste",
+   "unit": "deg",
+   "t": [
+    0.0,
+    0.0167,
+    0.0333,
+    0.05,
+    0.0667,
+    0.0833,
+    0.1,
+    0.1167,
+    0.1333,
+    0.15,
+    0.1667,
+    0.1833,
+    0.2,
+    0.2167,
+    0.2333,
+    0.25,
+    0.2667,
+    0.2833,
+    0.3,
+    0.3167,
+    0.3333,
+    0.35,
+    0.3667,
+    0.3833,
+    0.4,
+    0.4167,
+    0.4333,
+    0.45,
+    0.4667,
+    0.4833,
+    0.5,
+    0.5167,
+    0.5333,
+    0.55,
+    0.5667,
+    0.5833,
+    0.6,
+    0.6167,
+    0.6333,
+    0.65,
+    0.6667,
+    0.6833,
+    0.7,
+    0.7167,
+    0.7333,
+    0.75,
+    0.7667,
+    0.7833,
+    0.8,
+    0.8167,
+    0.8333,
+    0.85,
+    0.8667,
+    0.8833,
+    0.9,
+    0.9167,
+    0.9333,
+    0.95,
+    0.9667,
+    0.9833,
+    1.0,
+    1.0167,
+    1.0333,
+    1.05,
+    1.0667,
+    1.0833,
+    1.1,
+    1.1167,
+    1.1333,
+    1.15,
+    1.1667,
+    1.1833,
+    1.2,
+    1.2167,
+    1.2333,
+    1.25,
+    1.2667,
+    1.2833,
+    1.3,
+    1.3167,
+    1.3333,
+    1.35,
+    1.3667,
+    1.3833,
+    1.4,
+    1.4167,
+    1.4333,
+    1.45,
+    1.4667,
+    1.4833,
+    1.5,
+    1.5167,
+    1.5333,
+    1.55,
+    1.5667,
+    1.5833,
+    1.6,
+    1.6167,
+    1.6333,
+    1.65,
+    1.6667,
+    1.6833,
+    1.7,
+    1.7167,
+    1.7333,
+    1.75,
+    1.7667,
+    1.7833,
+    1.8,
+    1.8167,
+    1.8333,
+    1.85,
+    1.8667,
+    1.8833,
+    1.9,
+    1.9167,
+    1.9333,
+    1.95,
+    1.9667,
+    1.9833,
+    2.0,
+    2.0167,
+    2.0333,
+    2.05,
+    2.0667,
+    2.0833
+   ],
+   "values": [
+    -9.98,
+    -9.98,
+    -10.01,
+    -10.05,
+    -10.09,
+    -10.11,
+    -10.11,
+    -10.16,
+    -10.3,
+    -10.51,
+    -10.63,
+    -10.61,
+    -10.55,
+    -10.51,
+    -10.42,
+    -10.22,
+    -9.97,
+    -9.86,
+    -10.02,
+    -10.31,
+    -10.44,
+    -10.27,
+    -9.96,
+    -9.75,
+    -9.7,
+    -9.76,
+    -9.9,
+    -10.07,
+    -10.2,
+    -10.25,
+    -10.22,
+    -10.13,
+    -10.05,
+    -10.07,
+    -10.16,
+    -10.25,
+    -10.29,
+    -10.27,
+    -10.16,
+    -9.94,
+    -9.59,
+    -9.08,
+    -8.46,
+    -7.85,
+    -7.26,
+    -6.64,
+    -5.93,
+    -5.12,
+    -4.25,
+    -3.35,
+    -2.44,
+    -1.48,
+    -0.45,
+    0.62,
+    1.72,
+    2.84,
+    4.0,
+    5.27,
+    6.67,
+    8.1,
+    9.45,
+    10.72,
+    11.99,
+    13.32,
+    14.76,
+    16.24,
+    17.63,
+    18.95,
+    20.28,
+    21.67,
+    23.05,
+    24.32,
+    25.52,
+    26.78,
+    28.14,
+    29.59,
+    31.02,
+    32.25,
+    33.21,
+    34.02,
+    34.86,
+    35.83,
+    36.89,
+    37.93,
+    38.82,
+    39.58,
+    40.35,
+    41.19,
+    42.12,
+    43.05,
+    43.83,
+    44.36,
+    44.65,
+    44.78,
+    44.81,
+    44.8,
+    44.73,
+    44.61,
+    44.5,
+    44.54,
+    44.72,
+    44.89,
+    44.94,
+    44.9,
+    44.93,
+    45.07,
+    45.22,
+    45.34,
+    45.42,
+    45.44,
+    45.39,
+    45.27,
+    45.19,
+    45.17,
+    45.17,
+    45.13,
+    45.11,
+    45.13,
+    45.17,
+    45.22,
+    45.26,
+    45.27,
+    45.26,
+    45.2,
+    44.97,
+    44.57
+   ]
+  },
+  {
+   "curve_id": "front_knee",
+   "name_en": "Front knee (left)",
+   "name_fr": "Genou avant (gauche)",
+   "unit": "deg",
+   "t": [
+    0.0,
+    0.0167,
+    0.0333,
+    0.05,
+    0.0667,
+    0.0833,
+    0.1,
+    0.1167,
+    0.1333,
+    0.15,
+    0.1667,
+    0.1833,
+    0.2,
+    0.2167,
+    0.2333,
+    0.25,
+    0.2667,
+    0.2833,
+    0.3,
+    0.3167,
+    0.3333,
+    0.35,
+    0.3667,
+    0.3833,
+    0.4,
+    0.4167,
+    0.4333,
+    0.45,
+    0.4667,
+    0.4833,
+    0.5,
+    0.5167,
+    0.5333,
+    0.55,
+    0.5667,
+    0.5833,
+    0.6,
+    0.6167,
+    0.6333,
+    0.65,
+    0.6667,
+    0.6833,
+    0.7,
+    0.7167,
+    0.7333,
+    0.75,
+    0.7667,
+    0.7833,
+    0.8,
+    0.8167,
+    0.8333,
+    0.85,
+    0.8667,
+    0.8833,
+    0.9,
+    0.9167,
+    0.9333,
+    0.95,
+    0.9667,
+    0.9833,
+    1.0,
+    1.0167,
+    1.0333,
+    1.05,
+    1.0667,
+    1.0833,
+    1.1,
+    1.1167,
+    1.1333,
+    1.15,
+    1.1667,
+    1.1833,
+    1.2,
+    1.2167,
+    1.2333,
+    1.25,
+    1.2667,
+    1.2833,
+    1.3,
+    1.3167,
+    1.3333,
+    1.35,
+    1.3667,
+    1.3833,
+    1.4,
+    1.4167,
+    1.4333,
+    1.45,
+    1.4667,
+    1.4833,
+    1.5,
+    1.5167,
+    1.5333,
+    1.55,
+    1.5667,
+    1.5833,
+    1.6,
+    1.6167,
+    1.6333,
+    1.65,
+    1.6667,
+    1.6833,
+    1.7,
+    1.7167,
+    1.7333,
+    1.75,
+    1.7667,
+    1.7833,
+    1.8,
+    1.8167,
+    1.8333,
+    1.85,
+    1.8667,
+    1.8833,
+    1.9,
+    1.9167,
+    1.9333,
+    1.95,
+    1.9667,
+    1.9833,
+    2.0,
+    2.0167,
+    2.0333,
+    2.05,
+    2.0667,
+    2.0833
+   ],
+   "values": [
+    103.48,
+    103.38,
+    103.26,
+    103.17,
+    103.16,
+    103.1,
+    102.87,
+    102.54,
+    102.53,
+    103.13,
+    104.19,
+    105.08,
+    105.25,
+    104.66,
+    103.72,
+    102.92,
+    102.56,
+    102.75,
+    103.36,
+    104.01,
+    104.26,
+    104.04,
+    103.61,
+    103.27,
+    103.22,
+    103.52,
+    103.9,
+    104.0,
+    103.89,
+    103.9,
+    104.09,
+    104.2,
+    104.12,
+    103.87,
+    103.45,
+    102.89,
+    102.48,
+    102.45,
+    102.68,
+    102.9,
+    103.09,
+    103.47,
+    104.14,
+    105.01,
+    105.96,
+    106.97,
+    108.17,
+    109.71,
+    111.59,
+    113.77,
+    116.28,
+    119.16,
+    122.47,
+    126.39,
+    131.36,
+    138.23,
+    148.0,
+    160.32,
+    172.06,
+    179.02,
+    178.74,
+    170.62,
+    155.89,
+    138.31,
+    121.98,
+    108.63,
+    98.17,
+    90.19,
+    84.57,
+    81.42,
+    80.98,
+    83.26,
+    88.15,
+    96.17,
+    108.31,
+    125.13,
+    145.15,
+    163.77,
+    176.22,
+    178.26,
+    177.21,
+    177.99,
+    178.99,
+    179.66,
+    179.96,
+    179.63,
+    179.28,
+    179.14,
+    179.6,
+    179.39,
+    178.49,
+    178.86,
+    177.5,
+    167.95,
+    151.34,
+    130.9,
+    112.56,
+    100.12,
+    94.38,
+    94.88,
+    100.88,
+    111.82,
+    127.41,
+    146.06,
+    163.41,
+    175.07,
+    179.41,
+    177.58,
+    177.18,
+    177.32,
+    177.92,
+    178.89,
+    179.77,
+    179.92,
+    179.76,
+    179.24,
+    178.88,
+    178.81,
+    179.04,
+    179.6,
+    179.61,
+    178.95,
+    178.82,
+    179.29,
+    179.83,
+    178.72
+   ]
+  },
+  {
+   "curve_id": "rear_knee",
+   "name_en": "Rear knee (right)",
+   "name_fr": "Genou arrière (droite)",
+   "unit": "deg",
+   "t": [
+    0.0,
+    0.0167,
+    0.0333,
+    0.05,
+    0.0667,
+    0.0833,
+    0.1,
+    0.1167,
+    0.1333,
+    0.15,
+    0.1667,
+    0.1833,
+    0.2,
+    0.2167,
+    0.2333,
+    0.25,
+    0.2667,
+    0.2833,
+    0.3,
+    0.3167,
+    0.3333,
+    0.35,
+    0.3667,
+    0.3833,
+    0.4,
+    0.4167,
+    0.4333,
+    0.45,
+    0.4667,
+    0.4833,
+    0.5,
+    0.5167,
+    0.5333,
+    0.55,
+    0.5667,
+    0.5833,
+    0.6,
+    0.6167,
+    0.6333,
+    0.65,
+    0.6667,
+    0.6833,
+    0.7,
+    0.7167,
+    0.7333,
+    0.75,
+    0.7667,
+    0.7833,
+    0.8,
+    0.8167,
+    0.8333,
+    0.85,
+    0.8667,
+    0.8833,
+    0.9,
+    0.9167,
+    0.9333,
+    0.95,
+    0.9667,
+    0.9833,
+    1.0,
+    1.0167,
+    1.0333,
+    1.05,
+    1.0667,
+    1.0833,
+    1.1,
+    1.1167,
+    1.1333,
+    1.15,
+    1.1667,
+    1.1833,
+    1.2,
+    1.2167,
+    1.2333,
+    1.25,
+    1.2667,
+    1.2833,
+    1.3,
+    1.3167,
+    1.3333,
+    1.35,
+    1.3667,
+    1.3833,
+    1.4,
+    1.4167,
+    1.4333,
+    1.45,
+    1.4667,
+    1.4833,
+    1.5,
+    1.5167,
+    1.5333,
+    1.55,
+    1.5667,
+    1.5833,
+    1.6,
+    1.6167,
+    1.6333,
+    1.65,
+    1.6667,
+    1.6833,
+    1.7,
+    1.7167,
+    1.7333,
+    1.75,
+    1.7667,
+    1.7833,
+    1.8,
+    1.8167,
+    1.8333,
+    1.85,
+    1.8667,
+    1.8833,
+    1.9,
+    1.9167,
+    1.9333,
+    1.95,
+    1.9667,
+    1.9833,
+    2.0,
+    2.0167,
+    2.0333,
+    2.05,
+    2.0667,
+    2.0833
+   ],
+   "values": [
+    179.01,
+    179.63,
+    179.82,
+    179.53,
+    179.22,
+    179.34,
+    179.74,
+    179.9,
+    179.74,
+    179.78,
+    179.89,
+    179.86,
+    179.64,
+    179.43,
+    179.6,
+    179.85,
+    179.43,
+    179.62,
+    179.81,
+    179.43,
+    179.51,
+    179.83,
+    179.91,
+    179.76,
+    179.66,
+    179.69,
+    180.0,
+    179.54,
+    179.22,
+    179.06,
+    178.87,
+    178.55,
+    178.2,
+    177.97,
+    178.01,
+    178.33,
+    178.81,
+    179.38,
+    179.93,
+    179.29,
+    179.0,
+    179.19,
+    179.75,
+    179.6,
+    179.24,
+    179.69,
+    179.13,
+    178.95,
+    177.03,
+    165.82,
+    147.44,
+    126.32,
+    107.48,
+    92.83,
+    82.13,
+    74.91,
+    71.28,
+    71.76,
+    76.55,
+    85.32,
+    97.42,
+    111.75,
+    126.59,
+    140.13,
+    151.44,
+    160.85,
+    168.95,
+    175.42,
+    179.55,
+    178.68,
+    178.39,
+    178.62,
+    178.92,
+    179.02,
+    178.67,
+    178.08,
+    178.4,
+    178.16,
+    168.93,
+    152.93,
+    133.2,
+    115.15,
+    102.21,
+    94.68,
+    91.55,
+    91.99,
+    95.81,
+    103.38,
+    115.43,
+    132.04,
+    151.03,
+    167.62,
+    177.98,
+    177.75,
+    177.09,
+    177.98,
+    179.41,
+    179.21,
+    178.45,
+    178.41,
+    178.83,
+    179.48,
+    179.67,
+    178.7,
+    178.14,
+    179.14,
+    176.61,
+    167.53,
+    154.35,
+    141.09,
+    131.14,
+    124.54,
+    119.81,
+    115.85,
+    112.35,
+    109.29,
+    106.63,
+    104.32,
+    102.35,
+    100.67,
+    99.2,
+    97.9,
+    96.72,
+    95.55,
+    94.41,
+    93.4
+   ]
+  }
+ ],
+ "files": {
+  "json": "report.json",
+  "html": "report.html"
+ }
+}

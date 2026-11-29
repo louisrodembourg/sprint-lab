@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import type { ClipRead } from "../api/client";
 import { useDeleteClip, useReport } from "../api/queries";
@@ -77,6 +78,10 @@ export function ClipRow({ clip }: { clip: ClipRead }) {
           }
         >
           {clip.verdict === "ok" ? t("clip.ok") : t("clip.inconclusive")}
+          {" · "}
+          <Link to={`/clips/${String(clip.id)}`} className="font-normal underline">
+            {t("analysis.open")}
+          </Link>
         </p>
       )}
       {clip.status === "done" && <Reasons clip={clip} />}

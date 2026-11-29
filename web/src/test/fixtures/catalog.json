@@ -1,0 +1,727 @@
+[
+ {
+  "metric_id": "set_front_knee_angle",
+  "name_en": "Front knee angle in the set position",
+  "name_fr": "Angle du genou avant en position « prêts »",
+  "phase": "set",
+  "unit": "deg",
+  "definition": "Included knee joint angle of the front (block) leg, median over the set position; extension positive, 180° = fully extended.",
+  "reference": {
+   "metric_id": "set_front_knee_angle",
+   "mean": 93.0,
+   "sd": 5.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "set_front_knee_angle__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "set_front_hip_angle",
+  "name_en": "Front hip angle in the set position",
+  "name_fr": "Angle de hanche avant en position « prêts »",
+  "phase": "set",
+  "unit": "deg",
+  "definition": "Included hip joint angle of the front (block) leg, median over the set position; extension positive, 180° = fully extended.",
+  "reference": {
+   "metric_id": "set_front_hip_angle",
+   "mean": 45.0,
+   "sd": 7.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "set_front_hip_angle__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "set_rear_knee_angle",
+  "name_en": "Rear knee angle in the set position",
+  "name_fr": "Angle du genou arrière en position « prêts »",
+  "phase": "set",
+  "unit": "deg",
+  "definition": "Included knee joint angle of the rear (block) leg, median over the set position; extension positive, 180° = fully extended.",
+  "reference": {
+   "metric_id": "set_rear_knee_angle",
+   "mean": 121.0,
+   "sd": 10.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "set_rear_knee_angle__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "set_rear_hip_angle",
+  "name_en": "Rear hip angle in the set position",
+  "name_fr": "Angle de hanche arrière en position « prêts »",
+  "phase": "set",
+  "unit": "deg",
+  "definition": "Included hip joint angle of the rear (block) leg, median over the set position; extension positive, 180° = fully extended.",
+  "reference": {
+   "metric_id": "set_rear_hip_angle",
+   "mean": 80.0,
+   "sd": 9.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "set_rear_hip_angle__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "set_trunk_angle",
+  "name_en": "Trunk angle in the set position",
+  "name_fr": "Angle du tronc en position « prêts »",
+  "phase": "set",
+  "unit": "deg",
+  "definition": "Segment angle of mid-hip→mid-shoulder, anticlockwise from the forward horizontal (negative = shoulders below the hips), median over the set position.",
+  "reference": {
+   "metric_id": "set_trunk_angle",
+   "mean": -19.0,
+   "sd": 4.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "set_trunk_angle__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "set_front_shank_angle",
+  "name_en": "Front shank angle in the set position",
+  "name_fr": "Angle du tibia avant en position « prêts »",
+  "phase": "set",
+  "unit": "deg",
+  "definition": "Segment angle of ankle→knee of the front leg, anticlockwise from the forward horizontal, median over the set position.",
+  "reference": {
+   "metric_id": "set_front_shank_angle",
+   "mean": 31.0,
+   "sd": 5.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "set_front_shank_angle__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "set_rear_shank_angle",
+  "name_en": "Rear shank angle in the set position",
+  "name_fr": "Angle du tibia arrière en position « prêts »",
+  "phase": "set",
+  "unit": "deg",
+  "definition": "Segment angle of ankle→knee of the rear leg, anticlockwise from the forward horizontal, median over the set position.",
+  "reference": {
+   "metric_id": "set_rear_shank_angle",
+   "mean": 22.0,
+   "sd": 2.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "set_rear_shank_angle__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 3, set position, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "reaction_time",
+  "name_en": "Reaction time",
+  "name_fr": "Temps de réaction",
+  "phase": "block",
+  "unit": "s",
+  "definition": "Start signal (clap) to first movement.",
+  "reference": {
+   "metric_id": "reaction_time",
+   "mean": 0.155,
+   "sd": 0.01,
+   "n": 8,
+   "better": "target",
+   "importance": 0.2,
+   "importance_rationale": "Official reaction times; with a hand clap instead of a gun the measure mostly reflects the helper's timing, so it is reported but weighted very low.",
+   "reliability": "low",
+   "norm_ids": [
+    "reaction_time__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "double_leg_push_time",
+  "name_en": "Double-leg push time",
+  "name_fr": "Temps de poussée sur deux jambes",
+  "phase": "block",
+  "unit": "s",
+  "definition": "First movement to rear-foot block exit.",
+  "reference": {
+   "metric_id": "double_leg_push_time",
+   "mean": 0.194,
+   "sd": 0.018,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "double_leg_push_time__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "single_leg_push_time",
+  "name_en": "Single-leg push time",
+  "name_fr": "Temps de poussée sur une jambe",
+  "phase": "block",
+  "unit": "s",
+  "definition": "Rear-foot to front-foot block exit.",
+  "reference": {
+   "metric_id": "single_leg_push_time",
+   "mean": 0.148,
+   "sd": 0.018,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "single_leg_push_time__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "block_time",
+  "name_en": "Block time",
+  "name_fr": "Temps de blocs",
+  "phase": "block",
+  "unit": "s",
+  "definition": "First movement to front-foot block exit.",
+  "reference": {
+   "metric_id": "block_time",
+   "mean": 0.34,
+   "sd": 0.02,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Correlation with NAHEP not computed for block time (N/A in Table 1); descriptive reference.",
+   "reliability": "medium",
+   "norm_ids": [
+    "block_time__walker2021"
+   ],
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 1"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "contact_time_1",
+  "name_en": "Contact time, step 1",
+  "name_fr": "Temps de contact, appui 1",
+  "phase": "step_1",
+  "unit": "s",
+  "definition": "Touchdown to toe-off of ground contact 1 after block exit.",
+  "reference": {
+   "metric_id": "contact_time_1",
+   "mean": 0.175,
+   "sd": 0.014,
+   "n": 8,
+   "better": "target",
+   "importance": 0.4,
+   "importance_rationale": "Clear, large negative correlation with GC1 NAHEP (r = -0.56) within this group, but the authors cite Ciacci et al. (2017) where faster sprinters had LONGER contacts: no direction is asserted, moderate weight.",
+   "reliability": "medium",
+   "norm_ids": [
+    "contact_time_1__walker2021"
+   ],
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 1"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "flight_time_1",
+  "name_en": "Flight time before step 1",
+  "name_fr": "Temps de vol avant l'appui 1",
+  "phase": "step_1",
+  "unit": "s",
+  "definition": "Front-foot block exit to first touchdown.",
+  "reference": {
+   "metric_id": "flight_time_1",
+   "mean": 0.044,
+   "sd": 0.012,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "flight_time_1__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "contact_time_2",
+  "name_en": "Contact time, step 2",
+  "name_fr": "Temps de contact, appui 2",
+  "phase": "step_2",
+  "unit": "s",
+  "definition": "Touchdown to toe-off of ground contact 2 after block exit.",
+  "reference": {
+   "metric_id": "contact_time_2",
+   "mean": 0.171,
+   "sd": 0.014,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "contact_time_2__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "flight_time_2",
+  "name_en": "Flight time before step 2",
+  "name_fr": "Temps de vol avant l'appui 2",
+  "phase": "step_2",
+  "unit": "s",
+  "definition": "Toe-off of contact 1 to touchdown of contact 2.",
+  "reference": {
+   "metric_id": "flight_time_2",
+   "mean": 0.058,
+   "sd": 0.012,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "flight_time_2__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "contact_time_3",
+  "name_en": "Contact time, step 3",
+  "name_fr": "Temps de contact, appui 3",
+  "phase": "step_3",
+  "unit": "s",
+  "definition": "Touchdown to toe-off of ground contact 3 after block exit.",
+  "reference": {
+   "metric_id": "contact_time_3",
+   "mean": 0.138,
+   "sd": 0.011,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "contact_time_3__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "flight_time_3",
+  "name_en": "Flight time before step 3",
+  "name_fr": "Temps de vol avant l'appui 3",
+  "phase": "step_3",
+  "unit": "s",
+  "definition": "Toe-off of contact 2 to touchdown of contact 3.",
+  "reference": {
+   "metric_id": "flight_time_3",
+   "mean": 0.063,
+   "sd": 0.012,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "flight_time_3__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "contact_time_4",
+  "name_en": "Contact time, step 4",
+  "name_fr": "Temps de contact, appui 4",
+  "phase": "step_4",
+  "unit": "s",
+  "definition": "Touchdown to toe-off of ground contact 4 after block exit.",
+  "reference": {
+   "metric_id": "contact_time_4",
+   "mean": 0.136,
+   "sd": 0.016,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "contact_time_4__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "flight_time_4",
+  "name_en": "Flight time before step 4",
+  "name_fr": "Temps de vol avant l'appui 4",
+  "phase": "step_4",
+  "unit": "s",
+  "definition": "Toe-off of contact 3 to touchdown of contact 4.",
+  "reference": {
+   "metric_id": "flight_time_4",
+   "mean": 0.072,
+   "sd": 0.01,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "flight_time_4__bezodis2019"
+   ],
+   "sources": [
+    "Bezodis IN et al. (2019) Front Sports Act Living 1:23, Table 2, sprinters"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "gc1_trunk_angle_td",
+  "name_en": "Trunk angle at first touchdown",
+  "name_fr": "Angle du tronc au poser du premier appui",
+  "phase": "step_1",
+  "unit": "deg",
+  "definition": "Segment angle of mid-hip→mid-shoulder, anticlockwise from the forward horizontal. Sampled at the first-contact touchdown (sub-frame).",
+  "reference": {
+   "metric_id": "gc1_trunk_angle_td",
+   "mean": 39.0,
+   "sd": 3.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "gc1_trunk_angle_td__walker2021"
+   ],
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "gc1_trunk_angle_to",
+  "name_en": "Trunk angle at first toe-off",
+  "name_fr": "Angle du tronc au décoller du premier appui",
+  "phase": "step_1",
+  "unit": "deg",
+  "definition": "Segment angle of mid-hip→mid-shoulder, anticlockwise from the forward horizontal. Sampled at the first-contact toe-off (sub-frame).",
+  "reference": {
+   "metric_id": "gc1_trunk_angle_to",
+   "mean": 43.0,
+   "sd": 3.0,
+   "n": 8,
+   "better": "lower",
+   "importance": 0.6,
+   "importance_rationale": "Clear large correlation with GC1 NAHEP (r = -0.59): more forward lean (smaller angle) at take-off goes with better first-stance performance; with thigh separation it explained 89% of NAHEP variance (Table 3). Authors note it is likely an effect of a good stance, used as a visual marker.",
+   "reliability": "medium",
+   "norm_ids": [
+    "gc1_trunk_angle_to__walker2021"
+   ],
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "gc1_shank_angle_td",
+  "name_en": "Shank angle of the contact leg at first touchdown",
+  "name_fr": "Angle du tibia de la jambe d'appui au poser du premier appui",
+  "phase": "step_1",
+  "unit": "deg",
+  "definition": "Segment angle of ankle→knee of the contact leg, anticlockwise from the forward horizontal. Sampled at the first-contact touchdown (sub-frame).",
+  "reference": {
+   "metric_id": "gc1_shank_angle_td",
+   "mean": 35.0,
+   "sd": 3.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "gc1_shank_angle_td__walker2021"
+   ],
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "gc1_shank_angle_to",
+  "name_en": "Shank angle of the contact leg at first toe-off",
+  "name_fr": "Angle du tibia de la jambe d'appui au décoller du premier appui",
+  "phase": "step_1",
+  "unit": "deg",
+  "definition": "Segment angle of ankle→knee of the contact leg, anticlockwise from the forward horizontal. Sampled at the first-contact toe-off (sub-frame).",
+  "reference": {
+   "metric_id": "gc1_shank_angle_to",
+   "mean": 26.0,
+   "sd": 3.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "gc1_shank_angle_to__walker2021"
+   ],
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "gc1_thigh_separation_td",
+  "name_en": "Thigh separation at first touchdown",
+  "name_fr": "Écartement des cuisses au poser du premier appui",
+  "phase": "step_1",
+  "unit": "deg",
+  "definition": "Swing-thigh minus contact-thigh segment angle (knee→hip), wrapped to ±180°. Sampled at the first-contact touchdown (sub-frame).",
+  "reference": {
+   "metric_id": "gc1_thigh_separation_td",
+   "mean": -70.0,
+   "sd": 15.0,
+   "n": 8,
+   "better": "target",
+   "importance": 0.3,
+   "importance_rationale": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
+   "reliability": "medium",
+   "norm_ids": [
+    "gc1_thigh_separation_td__walker2021"
+   ],
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ },
+ {
+  "metric_id": "gc1_thigh_separation_to",
+  "name_en": "Thigh separation at first toe-off",
+  "name_fr": "Écartement des cuisses au décoller du premier appui",
+  "phase": "step_1",
+  "unit": "deg",
+  "definition": "Swing-thigh minus contact-thigh segment angle (knee→hip), wrapped to ±180°. Sampled at the first-contact toe-off (sub-frame).",
+  "reference": {
+   "metric_id": "gc1_thigh_separation_to",
+   "mean": 102.0,
+   "sd": 7.0,
+   "n": 8,
+   "better": "higher",
+   "importance": 0.6,
+   "importance_rationale": "Clear large correlation with GC1 NAHEP (r = 0.62); first variable of the regression model (Table 3, R² = 0.89 with trunk angle at take-off). Likely an effect of a good stance; used as a visual marker.",
+   "reliability": "medium",
+   "norm_ids": [
+    "gc1_thigh_separation_to__walker2021"
+   ],
+   "sources": [
+    "Walker J et al. (2021) J Biomech 124:110554, Table 2"
+   ],
+   "start_types": [
+    "blocks"
+   ],
+   "note": ""
+  },
+  "transferred": false
+ }
+]

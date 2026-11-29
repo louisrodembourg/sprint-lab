@@ -85,7 +85,7 @@ describe("session page", () => {
       stream.emit("clip", update(clip({ status: "done", verdict: "inconclusive" })));
       stream.emit("end", { id: 2 });
     });
-    expect(await screen.findByText("Non concluant")).toBeInTheDocument();
+    expect(await screen.findByText(/Non concluant/)).toBeInTheDocument();
     expect(await screen.findByText("La caméra a bougé")).toBeInTheDocument();
     expect(stream.closed).toBe(true);
     expect(FakeEventSource.instances).toHaveLength(1); // one stream for the whole session
@@ -165,7 +165,7 @@ describe("session page", () => {
     act(() => {
       FakeEventSource.open("/api/sessions/2/progress").emit("clip", session.clips[0]);
     });
-    expect(await screen.findByText("Analyse prête")).toBeInTheDocument();
+    expect(await screen.findByText(/Analyse prête/)).toBeInTheDocument();
     await waitFor(() => {
       expect(del).toBeEnabled();
     });

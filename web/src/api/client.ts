@@ -1,11 +1,18 @@
 import createClient from "openapi-fetch";
 
+import type { Readable } from "openapi-typescript-helpers";
+
 import type { components, paths } from "./schema";
 
-export type Schemas = components["schemas"];
+/** Schemas as openapi-fetch returns them (`Readable`: tuples become arrays). */
+export type Schemas = { [K in keyof components["schemas"]]: Readable<components["schemas"][K]> };
 export type SessionRead = Schemas["SessionRead"];
 export type ClipRead = Schemas["ClipRead"];
 export type ClipStatus = ClipRead["status"];
+export type Report = Schemas["Report"];
+export type PoseTrack = Schemas["PoseTrack"];
+export type StartEvents = Schemas["StartEvents"];
+export type CatalogEntry = Schemas["CatalogEntry"];
 
 /** Same origin: the Vite dev and preview servers forward /api to FastAPI (`sprintlab serve`). */
 export const api = createClient<paths>({

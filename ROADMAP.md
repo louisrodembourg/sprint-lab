@@ -45,9 +45,10 @@ need real videos → "Pending real data" below).
 - [x] API: sessions, clip upload, analysis worker + SSE progress, reports (ADR 0009)
 - [x] API: H.264 browser proxy with original frame times, range requests, filtered keypoint track, metric catalogue with elite references, committed OpenAPI schema
 - [x] Web skeleton: Vite + React + TS strict, Tailwind light/dark, FR/EN, typed client generated from OpenAPI, Vitest + MSW, CI web job
-- [ ] Video player with skeleton overlay (frame-accurate)
+- [x] Video player with skeleton overlay (frame-accurate: `requestVideoFrameCallback` media time → keypoint PTS), frame stepping, event timeline
 - [ ] Side-by-side / overlay comparison with an elite clip, synced on events
-- [ ] Phase-normalised angle curves, deviation table, advice cards with confidence
+- [x] Angle curves synced with the video, measurement table with elite bands, advice cards with the priority calculation, quality block
+- [ ] Phase-normalised curves (with the comparison)
 - [x] Sessions and history: create / delete sessions, drag-and-drop upload (start type remembered), live analysis progress (SSE), inconclusive reasons FR/EN
 - [ ] Playwright tests; Dockerfile + docker compose
 

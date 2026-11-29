@@ -3,12 +3,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type ClipRead, type Schemas, type SessionRead, unwrap } from "./client";
 
 export type SessionCreate = Schemas["SessionCreate"];
+export type StartType = ClipRead["start_type"];
 
 export const keys = {
   health: ["health"] as const,
   sessions: ["sessions"] as const,
   session: (id: number) => ["sessions", id] as const,
   report: (clipId: number) => ["report", clipId] as const,
+  clip: (clipId: number) => ["clip", clipId] as const,
+  track: (clipId: number) => ["track", clipId] as const,
+  catalog: (startType: StartType) => ["catalog", startType] as const,
 };
 
 export function useHealth() {
@@ -46,6 +50,44 @@ export function useReport(clipId: number, enabled: boolean) {
   });
 }
 
+/** POLL_MS: how often a clip page re-reads an unfinished clip (opened while it is analysed). */
+export const POLL_MS = 2_000;
+
+export function useClip(clipId: number) {
+  return useQuery({
+    queryKey: keys.clip(clipId),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/clips/{clip_id}", { params: { path: { clip_id: clipId } }, signal })),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === undefined || status === "done" || status === "failed" ? false : POLL_MS;
+    },
+  });
+}
+
+/** The filtered keypoints of a finished clip, for the skeleton overlay. */
+export function useTrack(clipId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.track(clipId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/clips/{clip_id}/keypoints", { params: { path: { clip_id: clipId } }, signal }),
+      ),
+    enabled,
+    staleTime: Infinity,
+  });
+}
+
+/** Metric names, definitions and the elite reference applicable to a start type. */
+export function useCatalog(startType: StartType) {
+  return useQuery({
+    queryKey: keys.catalog(startType),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/catalog", { params: { query: { start_type: startType } }, signal })),
+    staleTime: Infinity,
+  });
+}
+
 export function useCreateSession() {
   const client = useQueryClient();
   return useMutation({
@@ -75,7 +117,9 @@ export function useDeleteClip(sessionId: number) {
     mutationFn: (clipId: number) =>
       unwrap(api.DELETE("/api/clips/{clip_id}", { params: { path: { clip_id: clipId } } })),
     onSuccess: (_, clipId) => {
-      client.removeQueries({ queryKey: keys.report(clipId) });
+      for (const key of [keys.report(clipId), keys.clip(clipId), keys.track(clipId)]) {
+        client.removeQueries({ queryKey: key });
+      }
       void client.invalidateQueries({ queryKey: keys.sessions });
     },
     onSettled: () => {

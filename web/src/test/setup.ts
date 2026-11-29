@@ -18,6 +18,23 @@ export function mockSystemDark(dark: boolean): void {
   }));
 }
 
+// jsdom does not play media: play/pause only toggle `paused` and fire the events React listens to.
+Object.defineProperty(HTMLMediaElement.prototype, "paused", {
+  configurable: true,
+  get(this: HTMLMediaElement & { _playing?: boolean }) {
+    return !this._playing;
+  },
+});
+HTMLMediaElement.prototype.play = function (this: HTMLMediaElement & { _playing?: boolean }) {
+  this._playing = true;
+  this.dispatchEvent(new Event("play"));
+  return Promise.resolve();
+};
+HTMLMediaElement.prototype.pause = function (this: HTMLMediaElement & { _playing?: boolean }) {
+  this._playing = false;
+  this.dispatchEvent(new Event("pause"));
+};
+
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
 });

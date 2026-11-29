@@ -421,5 +421,13 @@ def serve(
     uvicorn.run(create_app(), host=host, port=port)
 
 
+@app.command()
+def openapi() -> None:
+    """Regenerate docs/api/openapi.json (source of the web client types)."""
+    from sprintlab_api.openapi import write_openapi
+
+    console.print(f"[green]wrote[/] {write_openapi()}")
+
+
 if __name__ == "__main__":
     app()

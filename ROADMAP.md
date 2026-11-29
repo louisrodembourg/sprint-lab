@@ -43,7 +43,7 @@ need real videos → "Pending real data" below).
 
 ## Phase 2 — Web app MVP (FastAPI + React) ⏳ in progress (plan validated 2026-11-29)
 - [x] API: sessions, clip upload, analysis worker + SSE progress, reports (ADR 0009)
-- [ ] API: H.264 proxy video with original PTS, range requests, keypoints/links, OpenAPI → TS types
+- [x] API: H.264 browser proxy with original frame times, range requests, filtered keypoint track, metric catalogue with elite references, committed OpenAPI schema
 - [ ] Video player with skeleton overlay (frame-accurate)
 - [ ] Side-by-side / overlay comparison with an elite clip, synced on events
 - [ ] Phase-normalised angle curves, deviation table, advice cards with confidence

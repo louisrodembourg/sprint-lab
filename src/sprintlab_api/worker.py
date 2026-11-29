@@ -17,10 +17,13 @@ from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
 from sprintlab.analyze import analyze
+from sprintlab.io.video import VideoReadError
 from sprintlab.norms import StartType
 from sprintlab.pose.base import PoseModel
+from sprintlab.render import make_proxy
 from sprintlab_api.config import Settings, source_video
 from sprintlab_api.db import Clip, transition
+from sprintlab_api.media import PROXY
 
 log = logging.getLogger(__name__)
 
@@ -123,6 +126,11 @@ class Worker:
                 finished_at=datetime.now(UTC),
             )
             return
+        self._update(clip_id, step="browser video")
+        try:
+            make_proxy(video, folder / PROXY)
+        except VideoReadError as exc:  # the analysis below reports the unreadable video
+            log.warning("no browser video for clip %s: %s", clip_id, exc)
         try:
             report = analyze(
                 video,

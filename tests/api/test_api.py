@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -6,54 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from sprintlab_api.app import create_app
 from sprintlab_api.config import Settings
 from sprintlab_api.db import Clip, TrainingSession, delete_if_idle, make_engine, transition
 from sprintlab_api.worker import Worker
+from tests.api.helpers import make_client, new_session, upload, worker
 from tests.fakes import FakePoseModel
-from tests.synthetic_video import checkerboard, constant, write_video
 
 STATUSES = ("uploading", "queued", "running", "done", "failed")
-
-
-@pytest.fixture(scope="module")
-def video(tmp_path_factory: pytest.TempPathFactory) -> bytes:
-    path = tmp_path_factory.mktemp("v") / "start.mp4"
-    write_video(path, constant(60, 150), frame=checkerboard(720, 1280, 16))  # QC needs >= 2 s
-    return path.read_bytes()
-
-
-def make_client(settings: Settings, factory=FakePoseModel) -> TestClient:  # type: ignore[no-untyped-def]
-    return TestClient(create_app(settings, model_factory=factory))
-
-
-@pytest.fixture
-def settings(tmp_path: Path) -> Settings:
-    return Settings(data_dir=tmp_path / "app", max_upload_mb=5)
-
-
-@pytest.fixture
-def client(settings: Settings) -> Iterator[TestClient]:
-    with make_client(settings) as c:
-        yield c
-
-
-def worker(client: TestClient) -> Worker:
-    w: Worker = client.app.state.worker  # type: ignore[attr-defined]
-    return w
-
-
-def new_session(client: TestClient) -> int:
-    r = client.post("/api/sessions", json={"day": "2026-11-29", "place": "stade"})
-    assert r.status_code == 201
-    sid: int = r.json()["id"]
-    return sid
-
-
-def upload(client: TestClient, sid: int, data: bytes, name: str = "start.mp4", **form: str):  # type: ignore[no-untyped-def]
-    return client.post(
-        f"/api/sessions/{sid}/clips", files={"file": (name, data, "video/mp4")}, data=form
-    )
 
 
 def test_health_and_sessions(client: TestClient) -> None:

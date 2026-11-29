@@ -32,6 +32,9 @@ precomputed keypoints.
   Ids use SQLite `AUTOINCREMENT` (never reused) and timestamps are stored and returned as UTC.
 - On start-up, clips left `running` are marked failed ("interrupted"), half uploads removed and
   `queued` clips re-queued.
+- Before analysing, the worker writes `proxy.mp4`: H.264, upright, ≤ 1080 p, MP4 fast start, each
+  frame at its original time relative to the first one, so the player's `currentTime` is the `t` of
+  the reports and keypoints (iPhone HEVC `.mov` does not play in every browser).
 - Files: `data/app/clips/<id>/source.<ext>` plus the analysis outputs, under the gitignored `data/`.
   Uploads are streamed to disk in 1 MB chunks (oversized bodies refused from `Content-Length`
   before parsing; a failed upload leaves nothing), limited to `.mp4/.mov/.m4v` and

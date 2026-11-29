@@ -29,13 +29,24 @@ class Curve(BaseModel):
     values: list[float | None]
 
 
+class Reason(BaseModel):
+    """Why a result is inconclusive, or a caveat. ``detail`` comes from lower modules (English)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    code: str
+    en: str
+    fr: str
+    detail: str = ""
+
+
 class Report(BaseModel):
     schema_version: int = SCHEMA_VERSION
     generated_at: str
     sprintlab_version: str
     video: str
     verdict: Literal["ok", "inconclusive"]
-    reasons: list[str] = Field(
+    reasons: list[Reason] = Field(
         default_factory=list, description="why the result is inconclusive, or caveats if ok"
     )
     qc: QCReport | None = None

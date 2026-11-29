@@ -329,8 +329,11 @@ def analyze(
         raise typer.BadParameter("lang must be fr or en")
     if size not in ("m", "x"):
         raise typer.BadParameter("size must be m or x")
-    keypoints = _keypoints_path(video) if reuse else None
     out_dir = out or DERIVED / video.stem
+    keypoints = None
+    if reuse:  # keypoints saved by a previous `analyze`, else by `sprintlab pose`
+        candidates = (out_dir / "keypoints.parquet", _keypoints_path(video))
+        keypoints = next((p for p in candidates if p.exists()), None)
     language: Lang = "fr" if lang == "fr" else "en"
     with console.status("analysing") as status:
         report = run_analysis(
@@ -345,7 +348,8 @@ def analyze(
     if report.verdict == "inconclusive":
         console.print("[bold yellow]inconclusive[/]")
     for reason in report.reasons:
-        console.print(f"  - {reason}")
+        text = reason.en if language == "en" else reason.fr
+        console.print(f"  - {text}" + (f": {reason.detail}" if reason.detail else ""))
     if report.advice:
         from sprintlab.report.html import metric_name
 

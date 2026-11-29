@@ -122,7 +122,7 @@ def test_failed_quality_check_is_inconclusive(tmp_path: Path) -> None:
     report = analyze(video, tmp_path / "out", keypoints=tmp_path / "missing.parquet")
     assert report.verdict == "inconclusive"
     assert report.reasons
-    assert all(r.startswith("video quality") for r in report.reasons)
+    assert all(r.code == "qc_fail" for r in report.reasons)
     assert not report.advice
     assert (tmp_path / "out/report.html").exists()
 
@@ -132,7 +132,7 @@ def test_unreadable_video_is_inconclusive(tmp_path: Path) -> None:
     broken.write_bytes(b"not a video")
     report = analyze(broken, tmp_path / "out")
     assert report.verdict == "inconclusive"
-    assert "unreadable" in report.reasons[0]
+    assert report.reasons[0].code == "unreadable_video"
 
 
 def test_clip_without_a_start_is_inconclusive(tmp_path: Path) -> None:
@@ -141,7 +141,7 @@ def test_clip_without_a_start_is_inconclusive(tmp_path: Path) -> None:
     keypoints = pose_sequence(n=n, missing=()).to_parquet(tmp_path / "walk.parquet")
     report = analyze(video, tmp_path / "out", keypoints=keypoints, render=False)
     assert report.verdict == "inconclusive"
-    assert any("no plausible block start" in r for r in report.reasons)
+    assert any(r.code == "implausible_events" for r in report.reasons)
     assert not report.advice
 
 
@@ -154,3 +154,56 @@ def test_pose_model_is_used_without_keypoints(tmp_path: Path) -> None:
     assert len(model.shapes) == 150
     assert (tmp_path / "out/keypoints.parquet").exists()
     assert report.pose["model"] == "fake"
+
+
+def test_stale_keypoints_are_recomputed_not_a_crash(
+    clip: tuple[Path, Path], tmp_path: Path
+) -> None:
+    from tests.fakes import FakePoseModel
+
+    video, _ = clip
+    stale = pose_sequence(n=20).to_parquet(tmp_path / "stale.parquet")  # another clip's keypoints
+    model = FakePoseModel()
+    report = analyze(video, tmp_path / "out", model=model, keypoints=stale, render=False)
+    assert any(r.code == "stale_keypoints" for r in report.reasons)
+    assert len(model.shapes) > 0  # pose recomputed on the actual video
+    assert (tmp_path / "out/report.html").exists()
+
+
+def test_rear_foot_leaving_after_the_front_foot_is_implausible() -> None:
+    from sprintlab.analyze import implausible_events
+    from sprintlab.events.model import Event
+
+    seq = sequence([pose(1, -19, {"left": 100, "right": 60}, {"left": 30, "right": 20})] * 30)
+    events = synthetic_events(seq).model_copy(update={"set_window": (0.0, 1.0)})
+    assert implausible_events(events) == []
+    late_rear = Event(name="rear_foot_off", t=0.3, frame=18, uncertainty_s=0.01)
+    swapped = events.model_copy(update={"events": [*events.events, late_rear]})
+    assert any("rear foot" in r for r in implausible_events(swapped))
+
+
+def test_too_few_metrics_gives_values_but_no_comparison(
+    clip: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sprintlab.analyze as analysis
+
+    video, keypoints = clip
+    monkeypatch.setattr(analysis, "MIN_MEDIAN_CONFIDENCE", 0.99)
+    report = analysis.analyze(video, tmp_path, keypoints=keypoints, render=False)
+    assert report.verdict == "inconclusive"
+    assert report.reasons[-1].code == "few_metrics"
+    assert report.metrics
+    assert not report.comparisons
+    assert not report.advice
+    html = (tmp_path / "report.html").read_text()
+    assert "significatif" not in html
+    assert "Trop peu de métriques fiables" in html
+
+
+def test_french_report_has_no_english_labels(report: Report) -> None:
+    html = render_html(report, "fr")
+    for english in (" SD ", "worse side", "off target", "first_movement", ">frame<", ">side<"):
+        assert english not in html, english
+    assert "premier mouvement" in html
+    assert " ET" in html
+    assert "fiabilité de la norme" in html

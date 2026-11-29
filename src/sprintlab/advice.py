@@ -51,6 +51,7 @@ class CueFile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source: str
+    source_fr: str
     evidence_level: Literal["A", "B", "C"]
     cues: dict[str, CueSet]
 
@@ -60,6 +61,7 @@ class CueLibrary(BaseModel):
 
     by_metric: dict[str, CueSet]
     source: dict[str, str]
+    source_fr: dict[str, str]
     evidence_level: dict[str, str]
 
 
@@ -67,6 +69,7 @@ def load_cues(directory: Path = CUES_DIR) -> CueLibrary:
     """All cues by metric id; a metric may appear in only one file."""
     by_metric: dict[str, CueSet] = {}
     source: dict[str, str] = {}
+    source_fr: dict[str, str] = {}
     evidence: dict[str, str] = {}
     for path in sorted(directory.glob("*.yaml")):
         data = CueFile.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
@@ -75,8 +78,11 @@ def load_cues(directory: Path = CUES_DIR) -> CueLibrary:
                 raise ValueError(f"cues for {metric_id} defined twice ({path.name})")
             by_metric[metric_id] = cue_set
             source[metric_id] = data.source
+            source_fr[metric_id] = data.source_fr
             evidence[metric_id] = data.evidence_level
-    return CueLibrary(by_metric=by_metric, source=source, evidence_level=evidence)
+    return CueLibrary(
+        by_metric=by_metric, source=source, source_fr=source_fr, evidence_level=evidence
+    )
 
 
 class Advice(BaseModel):
@@ -105,6 +111,7 @@ class Advice(BaseModel):
     sources: tuple[str, ...]
     cue: Cue
     cue_source: str
+    cue_source_fr: str
     cue_evidence_level: str
 
 
@@ -148,6 +155,7 @@ def rank_advice(comparisons: Sequence[Comparison], cues: CueLibrary) -> list[Adv
                 sources=ref.sources,
                 cue=getattr(cue_set, c.deviation),
                 cue_source=cues.source[c.metric.metric_id],
+                cue_source_fr=cues.source_fr[c.metric.metric_id],
                 cue_evidence_level=cues.evidence_level[c.metric.metric_id],
             )
         )

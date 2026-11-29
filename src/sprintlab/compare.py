@@ -77,7 +77,11 @@ def aggregate(norms: Sequence[Norm]) -> Reference:
         n=total,
         better=better,
         importance=lead.importance if better != "target" else min(n.importance for n in kept),
-        importance_rationale=lead.importance_rationale.strip(),
+        importance_rationale=(
+            lead.importance_rationale.strip()
+            if better != "target" or len(directions) == 1
+            else "The sources disagree on which side is better; descriptive reference only."
+        ),
         reliability=min((n.reliability for n in kept), key=lambda r: _RELIABILITY_RANK[r]),
         norm_ids=tuple(n.norm_id for n in kept),
         sources=tuple(f"{n.source.citation}, {n.source.location}" for n in kept),

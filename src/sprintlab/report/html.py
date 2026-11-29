@@ -74,11 +74,35 @@ TEXT: dict[str, dict[Lang, str]] = {
     "left": {"en": "left", "fr": "gauche"},
     "right": {"en": "right", "fr": "droite"},
     "colon": {"en": ":", "fr": " :"},
+    "sd": {"en": "SD", "fr": "ET"},
+    "importance": {"en": "importance", "fr": "importance"},
+    "measurement": {"en": "measurement", "fr": "mesure"},
+    "reliability": {"en": "norm reliability", "fr": "fiabilité de la norme"},
+    "high": {"en": "high", "fr": "haute"},
+    "medium": {"en": "medium", "fr": "moyenne"},
+    "low": {"en": "low", "fr": "basse"},
+    "frame": {"en": "frame", "fr": "image"},
+    "side": {"en": "side", "fr": "côté"},
+    "qc_ok": {"en": "ok", "fr": "ok"},
+    "qc_warn": {"en": "warning", "fr": "avertissement"},
+    "qc_fail": {"en": "fail", "fr": "échec"},
+    "message_en": {"en": "", "fr": "Message (en anglais)"},
 }
 
 #: Advice shown as detailed cards; the others are listed in a compact table.
 TOP_CARDS = 5
 _UNITS = {"deg": "°", "s": " s", "m": " m", "ratio": ""}
+
+
+EVENT_NAMES: dict[str, dict[Lang, str]] = {
+    "start_signal": {"en": "start signal", "fr": "signal de départ"},
+    "set_start": {"en": "set position", "fr": "position « prêts »"},
+    "first_movement": {"en": "first movement", "fr": "premier mouvement"},
+    "rear_foot_off": {"en": "rear foot off", "fr": "décollage pied arrière"},
+    "front_foot_off": {"en": "front foot off (block exit)", "fr": "décollage pied avant (sortie)"},
+    "touchdown": {"en": "touchdown", "fr": "pose du pied"},
+    "toe_off": {"en": "toe-off", "fr": "décollage"},
+}
 
 
 def _t(lang: Lang) -> dict[str, str]:
@@ -113,6 +137,7 @@ def render_html(report: Report, lang: Lang = "fr") -> str:
         lang=lang,
         T=_t(lang),
         name=lambda m: metric_name(m, lang),
+        event_name=lambda e: EVENT_NAMES.get(e, {}).get(lang, e),
         comparisons=comparisons,
         chart=chart,
         top_cards=TOP_CARDS,

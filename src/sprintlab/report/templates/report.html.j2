@@ -91,7 +91,7 @@ video { width: 100%; border-radius: 8px; background: #000; }
     </span>
   </p>
   {% if r.reasons %}
-  <ul>{% for reason in r.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+  <ul>{% for reason in r.reasons %}<li>{{ reason.en if lang == "en" else reason.fr }}{% if reason.detail %}<span class="muted small"> · {{ reason.detail }}</span>{% endif %}</li>{% endfor %}</ul>
   {% endif %}
   <p class="muted small">{{ T.disclaimer }}</p>
 </header>
@@ -110,7 +110,7 @@ video { width: 100%; border-radius: 8px; background: #000; }
     <div class="grid3">
       <div class="kv">{{ T.measured }}<b>{{ a.value|num }}{% if a.uncertainty %} ± {{ a.uncertainty|num(2) }}{% endif %}{{ a.unit|unit }}</b></div>
       <div class="kv">{{ T.elite }} (n = {{ a.elite_n }})<b>{{ a.elite_mean|num }} ± {{ a.elite_sd|num(2) }}{{ a.unit|unit }}</b></div>
-      <div class="kv">{{ T.deviation }}<b>{{ "%+.1f"|format(a.z) }} SD, {{ T[a.direction] }}</b></div>
+      <div class="kv">{{ T.deviation }}<b>{{ "%+.1f"|format(a.z) }} {{ T.sd }}, {{ T[a.direction] }}</b></div>
       <div class="kv">{{ T.confidence }}<b>{{ "%.0f"|format(a.confidence * 100) }} %</b>
         <div class="meter" aria-hidden="true"><span style="width: {{ "%.0f"|format(a.confidence * 100) }}%"></span></div></div>
     </div>
@@ -118,11 +118,11 @@ video { width: 100%; border-radius: 8px; background: #000; }
     <p><strong>{{ T.drill }}{{ T.colon }}</strong> {{ a.cue.drill_en if lang == "en" else a.cue.drill_fr }}</p>
     <details>
       <summary>{{ T.why }} · {{ T.calculation }}</summary>
-      <p class="small">{{ a.why }}</p>
+      <p class="small">{% if lang != "en" %}<span class="muted">(texte de la source, en anglais)</span> {% endif %}{{ a.why }}</p>
       <p class="small muted">{% for s in a.sources %}{{ s }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
-      <p class="small"><code>min(|z|, 3) × importance × confidence = {{ "%.2f"|format(a.z_capped) }} × {{ "%.2f"|format(a.importance) }} × {{ "%.2f"|format(a.confidence) }} = {{ "%.2f"|format(a.priority) }}</code><br>
-      confidence = {{ "%.2f"|format(a.measurement_confidence) }} ({{ T.measured|lower }}) × reliability {{ a.reliability }}</p>
-      <p class="small muted">{{ T.cue_evidence.format(level=a.cue_evidence_level, source=a.cue_source) }}</p>
+      <p class="small"><code>{{ T.priority|lower }} = min(|z|, 3) × {{ T.importance }} × {{ T.confidence|lower }} = {{ "%.2f"|format(a.z_capped) }} × {{ "%.2f"|format(a.importance) }} × {{ "%.2f"|format(a.confidence) }} = {{ "%.2f"|format(a.priority) }}</code><br>
+      {{ T.confidence|lower }} = {{ "%.2f"|format(a.measurement_confidence) }} ({{ T.measurement }}) × {{ "%.2f"|format(a.confidence / a.measurement_confidence if a.measurement_confidence else 0) }} ({{ T.reliability }} {{ T[a.reliability] }})</p>
+      <p class="small muted">{{ T.cue_evidence.format(level=a.cue_evidence_level, source=(a.cue_source if lang == "en" else a.cue_source_fr)) }}</p>
     </details>
   </article>
   {% endfor %}
@@ -131,7 +131,7 @@ video { width: 100%; border-radius: 8px; background: #000; }
   <div class="card scroll"><table>
     <tr><th>#</th><th>{{ T.metric }}</th><th class="num">{{ T.measured }}</th><th class="num">{{ T.elite }}</th><th class="num">{{ T.deviation }}</th><th class="num">{{ T.priority }}</th><th>{{ T.cue }}</th></tr>
     {% for a in r.advice[top_cards:] %}
-    <tr><td>{{ a.rank }}</td><td>{{ name(a.metric_id) }}</td><td class="num">{{ a.value|num }}{{ a.unit|unit }}</td><td class="num">{{ a.elite_mean|num }} ± {{ a.elite_sd|num(2) }}</td><td class="num">{{ "%+.1f"|format(a.z) }} SD</td><td class="num">{{ "%.2f"|format(a.priority) }}</td><td class="small">{{ a.cue.cue_en if lang == "en" else a.cue.cue_fr }}</td></tr>
+    <tr><td>{{ a.rank }}</td><td>{{ name(a.metric_id) }}</td><td class="num">{{ a.value|num }}{{ a.unit|unit }}</td><td class="num">{{ a.elite_mean|num }} ± {{ a.elite_sd|num(2) }}</td><td class="num">{{ "%+.1f"|format(a.z) }} {{ T.sd }}</td><td class="num">{{ "%.2f"|format(a.priority) }}</td><td class="small">{{ a.cue.cue_en if lang == "en" else a.cue.cue_fr }}</td></tr>
     {% endfor %}
   </table></div>
   {% endif %}
@@ -178,7 +178,7 @@ video { width: 100%; border-radius: 8px; background: #000; }
       <td class="num">{% if m.value is none %}<span class="muted" title="{{ m.note }}">{{ T.not_measured }}</span>{% else %}{{ m.value|num }}{% if m.uncertainty %} ± {{ m.uncertainty|num(2) }}{% endif %}{{ m.unit|unit }}{% endif %}</td>
       <td class="num">{{ "%.2f"|format(m.confidence) }}</td>
       <td class="num">{% if c %}{{ c.reference.mean|num }} ± {{ c.reference.sd|num(2) }}{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td>{% if c %}<span class="{{ 'flag-worse' if c.reading == 'worse' else ('flag-off' if c.reading == 'off target' else ('flag-better' if c.reading == 'better' else '')) }}">{{ "%+.1f"|format(c.z) }} SD · {{ T[c.reading] }}</span>{% if c.significant %} · {{ T.significant }}{% endif %}{% endif %}</td>
+      <td>{% if c %}<span class="{{ ('flag-worse' if c.significant else '') if c.reading in ('worse', 'off target') else ('flag-better' if c.reading == 'better' else '') }}">{{ "%+.1f"|format(c.z) }} {{ T.sd }} · {{ T[c.reading] }}</span>{% if c.significant %} · <strong>{{ T.significant }}</strong>{% endif %}{% endif %}</td>
     </tr>
     {% endfor %}
   </table></div>
@@ -189,9 +189,9 @@ video { width: 100%; border-radius: 8px; background: #000; }
 <section>
   <h2>{{ T.events }}</h2>
   <div class="card scroll"><table>
-    <tr><th>{{ T.event }}</th><th class="num">t (s)</th><th class="num">frame</th><th class="num">± ms</th><th>side</th></tr>
+    <tr><th>{{ T.event }}</th><th class="num">t (s)</th><th class="num">{{ T.frame }}</th><th class="num">± ms</th><th>{{ T.side }}</th></tr>
     {% for e in r.events.events %}
-    <tr><td>{{ e.name }}{% if e.step %} {{ e.step }}{% endif %}</td><td class="num">{{ "%.3f"|format(e.t) }}</td><td class="num">{{ e.frame }}</td><td class="num">{{ "%.0f"|format(e.uncertainty_s * 1000) }}</td><td>{{ e.side or "" }}</td></tr>
+    <tr><td>{{ event_name(e.name) }}{% if e.step %} {{ e.step }}{% endif %}</td><td class="num">{{ "%.3f"|format(e.t) }}</td><td class="num">{{ e.frame }}</td><td class="num">{{ "%.0f"|format(e.uncertainty_s * 1000) }}</td><td>{{ T[e.side] if e.side else "" }}</td></tr>
     {% endfor %}
   </table>
   {% if r.events.warnings %}<p class="small"><strong>{{ T.warnings }}{{ T.colon }}</strong> {{ r.events.warnings|join("; ") }}</p>{% endif %}
@@ -203,9 +203,9 @@ video { width: 100%; border-radius: 8px; background: #000; }
 <section>
   <h2>{{ T.qc }}</h2>
   <div class="card scroll"><table>
-    <tr><th>{{ T.check }}</th><th>{{ T.status }}</th><th class="num">{{ T.value }}</th><th></th></tr>
+    <tr><th>{{ T.check }}</th><th>{{ T.status }}</th><th class="num">{{ T.value }}</th><th>{{ T.message_en if lang != "en" else "" }}</th></tr>
     {% for c in r.qc.checks %}
-    <tr><td>{{ c.name }}</td><td>{{ c.status }}</td><td class="num">{{ c.value }}</td><td class="small">{{ c.message }}</td></tr>
+    <tr><td><code>{{ c.name }}</code></td><td>{{ T["qc_" ~ c.status] }}</td><td class="num">{{ c.value }}</td><td class="small">{{ c.message }}</td></tr>
     {% endfor %}
   </table></div>
 </section>

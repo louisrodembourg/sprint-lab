@@ -24,7 +24,7 @@ from sprintlab.pose.base import PoseModel
 from sprintlab.quality.video_qc import Status, assess_video
 from sprintlab.report.curves import angle_curves
 from sprintlab.report.html import Lang, write_html
-from sprintlab.report.model import Report
+from sprintlab.report.model import Reason, Report
 from sprintlab.signal.clean import clean_pose
 
 #: Below this share of measurable metrics, or this median confidence, the clip is inconclusive.
@@ -46,6 +46,44 @@ def _finish(report: Report, out_dir: Path, lang: Lang) -> Report:
     report.save(out_dir / "report.json")
     write_html(report, out_dir / "report.html", lang)
     return report
+
+
+class _ReasonTemplate:
+    def __init__(self, code: str, en: str, fr: str) -> None:
+        self.code, self.en, self.fr = code, en, fr
+
+    def with_detail(self, detail: str) -> Reason:
+        return Reason(code=self.code, en=self.en, fr=self.fr, detail=detail)
+
+
+_UNREADABLE = _ReasonTemplate("unreadable_video", "Unreadable video", "Vidéo illisible")
+_QC_FAIL = _ReasonTemplate(
+    "qc_fail", "Video quality check failed", "Contrôle qualité de la vidéo échoué"
+)
+_QC_WARN = _ReasonTemplate("qc_warn", "Video quality warning", "Avertissement qualité vidéo")
+_STALE_KEYPOINTS = _ReasonTemplate(
+    "stale_keypoints",
+    "Stored keypoints did not match this video: recomputed",
+    "Les keypoints enregistrés ne correspondaient pas à cette vidéo : recalculés",
+)
+_NO_START = _ReasonTemplate("no_start", "No block start found", "Aucun départ de blocs trouvé")
+_IMPLAUSIBLE = _ReasonTemplate(
+    "implausible_events", "No plausible block start", "Pas de départ de blocs plausible"
+)
+_EVENT_WARNING = _ReasonTemplate(
+    "event_warning", "Event detection warning", "Avertissement de détection des événements"
+)
+_FEW_METRICS = _ReasonTemplate(
+    "few_metrics",
+    "Too few reliable metrics: no comparison or advice given",
+    "Trop peu de métriques fiables : ni comparaison ni conseil",
+)
+
+
+def _inconclusive(report: Report, out_dir: Path, lang: Lang, reasons: list[Reason]) -> Report:
+    report.verdict = "inconclusive"
+    report.reasons += reasons
+    return _finish(report, out_dir, lang)
 
 
 def implausible_events(events: StartEvents) -> list[str]:
@@ -73,8 +111,9 @@ def analyze(
 ) -> Report:
     """Analyse ``video`` and write ``report.json``, ``report.html`` (and ``annotated.mp4``).
 
-    ``keypoints`` reuses an existing ``.keypoints.parquet`` (checked against the video) instead of
-    running ``model``; ``model`` defaults to RTMPose Halpe26 of ``pose_size``.
+    ``keypoints`` reuses an existing ``.keypoints.parquet`` instead of running ``model``; a file
+    that does not match the video (re-filmed or trimmed clip) is ignored and the pose recomputed.
+    ``model`` defaults to RTMPose Halpe26 of ``pose_size``.
     """
     step = progress or (lambda _msg: None)
     report = Report(
@@ -85,24 +124,27 @@ def analyze(
     try:
         report.qc = assess_video(video)
     except VideoReadError as exc:
-        report.verdict, report.reasons = "inconclusive", [f"unreadable video: {exc}"]
-        return _finish(report, out_dir, lang)
+        return _inconclusive(report, out_dir, lang, [_UNREADABLE.with_detail(str(exc))])
     failed = [c for c in report.qc.checks if c.status is Status.FAIL]
     if failed:
-        report.verdict = "inconclusive"
-        report.reasons = [f"video quality: {c.name}: {c.message}" for c in failed]
-        return _finish(report, out_dir, lang)
+        reasons = [_QC_FAIL.with_detail(f"{c.name}: {c.message}") for c in failed]
+        return _inconclusive(report, out_dir, lang, reasons)
     report.reasons += [
-        f"video quality warning: {c.name}: {c.message}"
+        _QC_WARN.with_detail(f"{c.name}: {c.message}")
         for c in report.qc.checks
         if c.status is Status.WARN
     ]
 
+    raw = None
     if keypoints is not None and keypoints.exists():
         step("keypoints (reused)")
-        raw = PoseSequence.from_parquet(keypoints)
-        check_alignment(video, raw)
-    else:
+        try:
+            raw = PoseSequence.from_parquet(keypoints)
+            check_alignment(video, raw)
+        except (ValueError, OSError) as exc:  # stale file (clip re-filmed / trimmed): recompute
+            report.reasons.append(_STALE_KEYPOINTS.with_detail(str(exc)))
+            raw = None
+    if raw is None:
         step("pose estimation")
         from sprintlab.pose.runner import run_pose
 
@@ -119,15 +161,13 @@ def analyze(
     try:
         report.events = detect_events(raw, video)
     except ValueError as exc:
-        report.verdict = "inconclusive"
-        report.reasons.append(f"no block start found: {exc}")
-        return _finish(report, out_dir, lang)
+        return _inconclusive(report, out_dir, lang, [_NO_START.with_detail(str(exc))])
     implausible = implausible_events(report.events)
     if implausible:
-        report.verdict = "inconclusive"
-        report.reasons += [f"no plausible block start: {r}" for r in implausible]
-        return _finish(report, out_dir, lang)
-    report.reasons += [f"event detection: {w}" for w in report.events.warnings]
+        return _inconclusive(
+            report, out_dir, lang, [_IMPLAUSIBLE.with_detail(r) for r in implausible]
+        )
+    report.reasons += [_EVENT_WARNING.with_detail(w) for w in report.events.warnings]
 
     step("metrics")
     report.metrics, report.noise_px = compute_metrics(raw, report.events)
@@ -135,15 +175,18 @@ def analyze(
     share = len(measured) / max(len(report.metrics), 1)
     confs = sorted(m.confidence for m in measured)
     median_conf = confs[len(confs) // 2] if confs else 0.0
-    report.comparisons = compare_all(report.metrics, load_norms())
     if share < MIN_MEASURED_SHARE or median_conf < MIN_MEDIAN_CONFIDENCE:
+        # Values are kept for inspection, but no elite comparison is shown for an unreliable clip.
         report.verdict = "inconclusive"
         report.reasons.append(
-            f"only {len(measured)}/{len(report.metrics)} metrics measurable "
-            f"(median confidence {median_conf:.2f}): no advice given"
+            _FEW_METRICS.with_detail(
+                f"{len(measured)}/{len(report.metrics)} measurable, "
+                f"median confidence {median_conf:.2f}"
+            )
         )
     else:
         step("advice")
+        report.comparisons = compare_all(report.metrics, load_norms())
         report.advice = rank_advice(report.comparisons, load_cues())
 
     filtered, _ = clean_pose(raw)

@@ -187,3 +187,30 @@ def test_compare_all_skips_unmeasured_and_unnormed_metrics() -> None:
     ]
     comps = compare_all(values, load_norms())
     assert [c.metric.metric_id for c in comps] == ["set_trunk_angle"]
+
+
+def test_missing_uncertainty_and_target_on_both_sides() -> None:
+    ref = aggregate([norm(-19, 4)])
+    no_unc = MetricValue(metric_id="set_trunk_angle", value=-14.0, unit="deg", confidence=0.9)
+    c = compare(no_unc, ref)
+    assert c is not None
+    assert c.significant
+    assert c.threshold == 4
+    low = compare(value(-28), ref)
+    high = compare(value(-10), ref)
+    assert low is not None
+    assert high is not None
+    assert (low.deviation, high.deviation) == ("below", "above")
+    assert low.significant
+    assert high.significant
+    assert low.reading == high.reading == "off target"
+
+
+def test_disagreeing_sources_do_not_claim_a_direction_in_the_rationale() -> None:
+    ref = aggregate(
+        [
+            norm(10, 2, cohort="A", better="higher", norm_id="a"),
+            norm(10, 2, cohort="B", better="lower", norm_id="b"),
+        ]
+    )
+    assert "disagree" in ref.importance_rationale

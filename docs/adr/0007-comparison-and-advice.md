@@ -27,6 +27,8 @@ associated with first-stance performance (Walker 2021). It does not say which cu
 5. **Inconclusive instead of advice** when the video is unreadable or fails QC, no block start is
    found, the detected events are implausible (set position < 0.2 s, rear foot leaving after the
    front foot), fewer than half of the metrics are measurable, or their median confidence is < 0.4.
+   In the last case the metric values are kept but no elite comparison is shown. Stale keypoints
+   (a re-filmed or trimmed clip) are recomputed, never silently used.
 
 ## Alternatives considered
 - **Raw z ranking** (no importance): would put descriptive variables of n = 8 studies (e.g. rear
@@ -41,5 +43,8 @@ associated with first-stance performance (Walker 2021). It does not say which cu
 - The reliability weights, the 0.3 / 0.4 confidence gates and the 3 SD cap are judgement calls, kept
   as named constants (`sprintlab.advice`, `sprintlab.analyze`) to be revisited once real sessions
   and within-athlete variability (Phase 3) are available.
+- The "half of the metrics" gate counts all 25 metrics: a clip that stops after the block exit
+  (10/25) is inconclusive even if those 10 are reliable. Conservative on purpose; to revisit with
+  per-phase gates when real clips show how often this happens.
 - Set-position angles are correlated (hip height drives several): the list can repeat one root
   cause. Grouping related advice is left for the UI phase.

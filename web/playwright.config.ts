@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -5,7 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
  * (no weights, a known block start) and a throwaway data folder.
  */
 const PORT = 8799;
-const repo = new URL("..", import.meta.url).pathname;
+const repo = fileURLToPath(new URL("..", import.meta.url));
 
 export default defineConfig({
   testDir: "e2e",

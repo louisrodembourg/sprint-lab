@@ -32,9 +32,10 @@ ENV PATH="/app/.venv/bin:$PATH" \
     SPRINTLAB_APP_DATA=/data \
     SPRINTLAB_CACHE=/models \
     SPRINTLAB_WEB_DIST=/app/web/dist
+# Before VOLUME: the volumes are created from these folders, owned by the app user.
+RUN useradd --create-home sprintlab && mkdir -p /data /models && chown sprintlab /data /models
 VOLUME ["/data", "/models"]
 EXPOSE 8000
-RUN useradd --create-home sprintlab && mkdir -p /data /models && chown sprintlab /data /models
 USER sprintlab
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
 CMD ["sprintlab", "serve", "--host", "0.0.0.0", "--port", "8000"]

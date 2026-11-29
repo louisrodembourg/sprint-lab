@@ -21,6 +21,7 @@ def test_synthetic_pose_model_gives_a_complete_analysis(settings: Settings, vide
             assert report["pose"]["model"].startswith("synthetic")
             assert len(report["events"]["contacts"]) == 4
             assert report["advice"]
+            assert "synthetic_pose" in {r["code"] for r in report["reasons"]}
         track = client.get(f"/api/clips/{ids[0]}/keypoints").json()
         assert len(track["t"]) >= 120
 
@@ -44,6 +45,7 @@ def test_built_web_app_is_served_with_client_side_routes(settings: Settings, dis
             assert "<title>Sprint Lab</title>" in r.text
         assert client.get("/api/health").json() == {"status": "ok"}
         assert client.get("/api/nothing").status_code == 404
+        assert client.get("/assets/index-old.js").status_code == 404
         assert "outside" not in client.get("/../secret.txt").text
         assert "outside" not in client.get("/%2e%2e/secret.txt").text
 

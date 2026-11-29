@@ -77,4 +77,6 @@ def _serve_web(app: FastAPI, dist: Path) -> None:
         file = (root / path).resolve()
         if path and file.is_file() and file.is_relative_to(root):
             return FileResponse(file)
+        if "." in path.rsplit("/", 1)[-1]:  # a missing file (old hashed bundle): not the app
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
         return FileResponse(index)  # /sessions/3, /compare… are routes of the React app

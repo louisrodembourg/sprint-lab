@@ -1,8 +1,10 @@
 """A pose "model" that replays the synthetic block start, for demos and end-to-end tests.
 
-It ignores the images: call ``i`` returns frame ``i`` of ``synthetic_start(realistic=True)``, the
-start the event and metric benchmarks are built on, so any video of at least that many frames
-gets a complete, known analysis without model weights. Never use it on real footage.
+It ignores the images: call ``i`` returns frame ``i`` of ``synthetic_start(realistic=True)``
+(60 fps), the start the event and metric benchmarks are built on. A **60 fps** video of at least
+126 frames gets a complete, known analysis without model weights; at another frame rate the
+replayed start is stretched or squashed in time. Reports say it is synthetic (``synthetic_pose``).
+Never use it on real footage.
 """
 
 from __future__ import annotations

@@ -27,6 +27,7 @@ Each phase ends with a `phase-review` (what works, measured limits, next step) a
 - [x] Start type (`--start blocks|three-point`): three-point starts measured, set/push not compared with block-start norms
 - [ ] More norms (other cohorts, e.g. Ciacci 2017, Nagahara; three-point start references; Sports Med 2019 review is behind a login)
 - [x] Comparison + advice ranking (`min(|z|,3) × importance × confidence`, ADR 0007), FR/EN coaching cues (evidence C), inconclusive gates
+- [x] Fixed-camera check (ADR 0008): hand-held / panning clips are inconclusive with the real reason
 - [x] Outputs: `sprintlab analyze` → report.json, annotated.mp4, static bilingual HTML report with angle curves
 - [ ] Within-athlete variability across the starts of a session (supported by `compare(within_sd=...)`, not yet computed)
 - [ ] Ground truth: ~150 hand-annotated frames + hand-labelled events

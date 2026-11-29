@@ -22,6 +22,9 @@ La qualité de l'analyse se joue **au moment de filmer**. Aucun algorithme ne r�
 - Lumière : soleil **dans le dos** de la caméra ou ciel couvert. Jamais à contre-jour.
 - Tenue : vêtements près du corps, qui contrastent avec le fond. Hanches, genoux et chevilles doivent rester visibles.
 
+**Filmé à la main ou en suivant le coureur ?** L'analyse mesure le déplacement de l'arrière-plan et
+répond « non concluant » (« la caméra a bougé ») s'il dérive : tous les temps supposent une caméra fixe.
+
 ## 3. Repères de calibration (conversion pixels → mètres)
 - Pose **4 plots sur la ligne de couloir la plus proche de la caméra**, à **0 m (ligne de départ), 2 m, 5 m et 10 m**, ou aussi loin que le cadre le permet. Mesure au mètre ruban.
 - Note la **distance entre la caméra et cette ligne de couloir** (au mètre ruban, ou nombre de couloirs × 1,22 m) et le couloir utilisé par l'athlète.

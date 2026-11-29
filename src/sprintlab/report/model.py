@@ -12,6 +12,7 @@ from sprintlab.compare import Comparison
 from sprintlab.events.model import StartEvents
 from sprintlab.metrics.core import MetricValue
 from sprintlab.norms import StartType
+from sprintlab.quality.camera_motion import CameraMotion
 from sprintlab.quality.video_qc import QCReport
 
 SCHEMA_VERSION = 1
@@ -52,6 +53,9 @@ class Report(BaseModel):
         default_factory=list, description="why the result is inconclusive, or caveats if ok"
     )
     qc: QCReport | None = None
+    camera: CameraMotion | None = Field(
+        default=None, description="background drift (fixed camera?)"
+    )
     pose: dict[str, Any] = Field(default_factory=dict, description="pose model provenance")
     events: StartEvents | None = None
     noise_px: float | None = None

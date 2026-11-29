@@ -11,9 +11,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+import numpy as np
+import numpy.typing as npt
+
 from sprintlab import __version__
 from sprintlab.advice import load_cues, rank_advice
 from sprintlab.compare import applicable_norms, compare_all
+from sprintlab.events.detect import body_height
 from sprintlab.events.model import StartEvents
 from sprintlab.events.pipeline import detect_events
 from sprintlab.io.keypoints import PoseSequence, check_alignment
@@ -21,6 +25,7 @@ from sprintlab.io.video import VideoReadError
 from sprintlab.metrics.pipeline import compute_metrics
 from sprintlab.norms import StartType, load_norms
 from sprintlab.pose.base import PoseModel
+from sprintlab.quality.camera_motion import measure_camera_motion
 from sprintlab.quality.video_qc import Status, assess_video
 from sprintlab.report.curves import angle_curves
 from sprintlab.report.html import Lang, write_html
@@ -66,6 +71,16 @@ _STALE_KEYPOINTS = _ReasonTemplate(
     "Stored keypoints did not match this video: recomputed",
     "Les keypoints enregistrés ne correspondaient pas à cette vidéo : recalculés",
 )
+_CAMERA_MOVED = _ReasonTemplate(
+    "camera_moved",
+    "The camera moved (hand-held or panning): film from a fixed tripod",
+    "La caméra a bougé (tenue à la main ou panoramique) : filme sur un trépied fixe",
+)
+_CAMERA_UNVERIFIED = _ReasonTemplate(
+    "camera_unverified",
+    "Camera stability could not be verified (too little background texture)",
+    "Stabilité de la caméra non vérifiable (arrière-plan trop uniforme)",
+)
 _NO_START = _ReasonTemplate("no_start", "No block start found", "Aucun départ de blocs trouvé")
 _IMPLAUSIBLE = _ReasonTemplate(
     "implausible_events", "No plausible block start", "Pas de départ de blocs plausible"
@@ -106,6 +121,13 @@ def implausible_events(events: StartEvents) -> list[str]:
     if rear is not None and front is not None and rear.t > front.t:
         reasons.append("rear foot left the block after the front foot: front leg misdetected")
     return reasons
+
+
+def _bbox_per_frame(seq: PoseSequence) -> npt.NDArray[np.float64]:
+    """Athlete box indexed by decoded-frame index (NaN for frames without a detection)."""
+    out = np.full((int(seq.frame.max()) + 1, 4), np.nan)
+    out[seq.frame] = seq.bbox
+    return out
 
 
 def analyze(
@@ -172,6 +194,19 @@ def analyze(
         raw.to_parquet(out_dir / "keypoints.parquet")
         report.files["keypoints"] = "keypoints.parquet"
     report.pose = {k: str(v) for k, v in raw.meta.items() if k in ("model", "pose_weights_sha256")}
+
+    step("camera motion")
+    try:
+        h, _ = body_height(raw)
+        report.camera = measure_camera_motion(video, _bbox_per_frame(raw), h)
+    except (ValueError, VideoReadError) as exc:
+        report.reasons.append(_CAMERA_UNVERIFIED.with_detail(str(exc)))
+    else:
+        if report.camera.moved:  # every event assumes a fixed camera: nothing below is valid
+            reason = _CAMERA_MOVED.with_detail(report.camera.describe())
+            return _inconclusive(report, out_dir, lang, [reason])
+        if not report.camera.verified:
+            report.reasons.append(_CAMERA_UNVERIFIED.with_detail(report.camera.describe()))
 
     step("events")
     try:

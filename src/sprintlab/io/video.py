@@ -30,6 +30,17 @@ class VideoReadError(ValueError):
     """The file cannot be decoded as a usable video (no stream, corrupt, single frame...)."""
 
 
+def decodable_audio_index(container: InputContainer) -> int | None:
+    """Index of the first audio stream FFmpeg can decode, or None.
+
+    iPhones write a spatial-audio track (no FFmpeg decoder) before the standard AAC one.
+    """
+    for i, stream in enumerate(container.streams.audio):
+        if stream.codec_context is not None:
+            return i
+    return None
+
+
 class VideoProbe(BaseModel):
     """Container-level and timing information about a video file."""
 
@@ -156,7 +167,7 @@ def probe_video(path: Path) -> VideoProbe:
     stats = timing_stats(timestamps)
     with _open_video(path) as (container, stream):
         nominal = float(stream.average_rate) if stream.average_rate else None
-        has_audio = len(container.streams.audio) > 0
+        has_audio = decodable_audio_index(container) is not None
         codec = stream.codec_context.name
         width, height = stream.codec_context.width, stream.codec_context.height
     duration = float(timestamps[-1]) + 1.0 / stats.measured_fps
@@ -218,7 +229,7 @@ def read_audio(path: Path) -> tuple[FloatArray, FloatArray, int] | None:
     keypoint and event, so a clap can be compared directly with the first movement.
     """
     with _open_video(path) as (container, _):
-        if not container.streams.audio:
+        if decodable_audio_index(container) is None:
             return None
     t0 = None
     for _, _, vframe in _decoded_frames(path):
@@ -230,9 +241,11 @@ def read_audio(path: Path) -> tuple[FloatArray, FloatArray, int] | None:
     chunks: list[FloatArray] = []
     starts: list[float] = []
     rate = 0
-    with av.open(str(path)) as container:
-        stream = container.streams.audio[0]
-        for aframe in container.decode(stream):
+    with _open_video(path) as (container, _):
+        index = decodable_audio_index(container)
+        if index is None:
+            return None
+        for aframe in container.decode(container.streams.audio[index]):
             data = aframe.to_ndarray().astype(np.float64)
             channels = len(aframe.layout.channels)
             if aframe.format.is_planar:  # (channels, samples)

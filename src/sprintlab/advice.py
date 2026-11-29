@@ -109,6 +109,7 @@ class Advice(BaseModel):
     priority: float
     why: str
     sources: tuple[str, ...]
+    reference_start_types: tuple[str, ...] = ("blocks",)
     cue: Cue
     cue_source: str
     cue_source_fr: str
@@ -153,6 +154,7 @@ def rank_advice(comparisons: Sequence[Comparison], cues: CueLibrary) -> list[Adv
                 priority=z_capped * ref.importance * conf,
                 why=ref.importance_rationale,
                 sources=ref.sources,
+                reference_start_types=ref.start_types,
                 cue=getattr(cue_set, c.deviation),
                 cue_source=cues.source[c.metric.metric_id],
                 cue_source_fr=cues.source_fr[c.metric.metric_id],

@@ -30,6 +30,11 @@ associated with first-stance performance (Walker 2021). It does not say which cu
    In the last case the metric values are kept but no elite comparison is shown. Stale keypoints
    (a re-filmed or trimmed clip) are recomputed, never silently used.
 
+6. **Start type.** Every norm records the start its athletes performed (`start_type`). A clip
+   analysed as a three-point start is never compared with block-start set-position or push
+   references (posture without pedals and with one hand down is different); block-start first-step
+   references are kept with an explicit "block-start reference" flag.
+
 ## Alternatives considered
 - **Raw z ranking** (no importance): would put descriptive variables of n = 8 studies (e.g. rear
   shank angle, SD 2°) on top of the two variables with a performance link.

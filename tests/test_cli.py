@@ -149,8 +149,30 @@ def test_analyze_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     assert (tmp_path / "data/derived/start/report.html").exists()
 
     assert runner.invoke(app, ["analyze", str(video), "--lang", "de"]).exit_code != 0
+    assert runner.invoke(app, ["analyze", str(video), "--start", "crouch"]).exit_code != 0
+    result = runner.invoke(
+        app, ["analyze", str(video), "--no-video", "--start", "three-point", "--out", "tp"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "Départ trois appuis" in result.output
 
     bad = write_video(tmp_path / "bad.mp4", constant(15, 20))
     result = runner.invoke(app, ["analyze", str(bad), "--no-reuse"], catch_exceptions=False)
     assert result.exit_code == 2, result.output
     assert "inconclusive" in result.output
+
+
+def test_events_then_metrics_commands(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from sprintlab.events.synthetic import synthetic_start
+
+    monkeypatch.chdir(tmp_path)
+    seq = synthetic_start()
+    video = write_video(tmp_path / "s.mp4", constant(60, len(seq)))
+    seq.to_parquet(tmp_path / "data/derived/s.keypoints.parquet")
+    assert runner.invoke(app, ["metrics", str(video)]).exit_code == 1  # events first
+    result = runner.invoke(app, ["events", str(video)])
+    assert result.exit_code == 0, result.output
+    result = runner.invoke(app, ["metrics", str(video), "--start", "three-point"])
+    assert result.exit_code == 0, result.output
+    assert "three-point start" in result.output
+    assert (tmp_path / "data/derived/s.metrics.json").exists()

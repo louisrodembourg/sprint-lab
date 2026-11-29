@@ -8,6 +8,7 @@ from sprintlab.norms import load_norms
 GOOD = """
 _c: &c
   population: {level: elite, sex: M, n: 8, cohort: X}
+  start_type: blocks
   method: video
   source: {citation: A, doi: "10.1/x", location: "Table 1", accessed_via: pdf}
   definition_match: same

@@ -42,7 +42,8 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   (`sprintlab docs-metrics`) and a test fails if it is stale. Angle conventions = Bezodis 2019 /
   Walker 2021 (segments anticlockwise from forward horizontal, distal→proximal; joints 180° = straight).
 - Norm YAML: top-level `_`-prefixed keys are anchors only; `population.cohort` identifies athletes so
-  overlapping samples are never averaged as independent.
+  overlapping samples are never averaged as independent; `start_type` (blocks / three_point) is
+  required — the user currently trains with three-point starts (`--start three-point`).
 - Coaching cues: `cues/*.yaml`, FR/EN per metric and direction (above/below), evidence level C;
   a test fails if a metric with a norm has no cue. `sprintlab analyze` writes `data/derived/<clip>/`
   (report.json, report.html, annotated.mp4) and exits 2 when inconclusive.

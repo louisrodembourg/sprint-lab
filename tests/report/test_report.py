@@ -207,3 +207,20 @@ def test_french_report_has_no_english_labels(report: Report) -> None:
     assert "premier mouvement" in html
     assert " ET" in html
     assert "fiabilité de la norme" in html
+
+
+def test_three_point_start_is_not_compared_with_block_set_positions(
+    clip: tuple[Path, Path], tmp_path: Path
+) -> None:
+    video, keypoints = clip
+    report = analyze(video, tmp_path, keypoints=keypoints, start_type="three_point", render=False)
+    assert report.start_type == "three_point"
+    assert any(r.code == "block_references" for r in report.reasons)
+    compared = {c.metric.metric_id for c in report.comparisons}
+    assert compared
+    assert all(m.startswith(("gc1_", "contact_time", "flight_time")) for m in compared)
+    assert not any(a.metric_id.startswith("set_") for a in report.advice)
+    assert any(m.metric_id.startswith("set_") and m.value is not None for m in report.metrics)
+    html = (tmp_path / "report.html").read_text()
+    assert "départ trois appuis" in html
+    assert "réf. départs en blocs" in html

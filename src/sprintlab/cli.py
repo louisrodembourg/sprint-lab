@@ -11,6 +11,7 @@ from rich.table import Table
 
 from sprintlab.io.athlete import load_athlete
 from sprintlab.io.video import VideoReadError
+from sprintlab.norms import StartType
 from sprintlab.quality.video_qc import Status, assess_video
 
 app = typer.Typer(help="Sprint Lab: biomechanical analysis of sprint starts.", no_args_is_help=True)
@@ -251,24 +252,35 @@ def bench_events(
     console.print(f"[green]saved[/] {out}")
 
 
+def _start_type(value: str) -> StartType:
+    if value == "blocks":
+        return "blocks"
+    if value in ("three-point", "three_point"):
+        return "three_point"
+    raise typer.BadParameter("start must be blocks or three-point")
+
+
 @app.command()
 def metrics(
     video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    start: Annotated[str, typer.Option(help="Start type: blocks or three-point")] = "blocks",
 ) -> None:
     """Compute block-start metrics and show them next to the elite literature norms."""
+    from sprintlab.compare import applicable_norms
     from sprintlab.events.model import StartEvents
     from sprintlab.io.keypoints import PoseSequence
     from sprintlab.metrics.core import REGISTRY
     from sprintlab.metrics.pipeline import compute_metrics
     from sprintlab.norms import load_norms
 
+    start_type = _start_type(start)
     raw = PoseSequence.from_parquet(_keypoints_path(video))
     events_file = DERIVED / f"{video.stem}.events.json"
     if not events_file.exists():
         console.print("[red]run `sprintlab events` first[/]")
         raise typer.Exit(code=1)
     values, noise = compute_metrics(raw, StartEvents.load(events_file))
-    norms = load_norms()
+    norms, transferred = applicable_norms(load_norms(), start_type)
     table = Table(
         "metric", "value ± unc.", "conf", "elite mean ± sd", "vs elite", "source / reliability"
     )
@@ -288,6 +300,8 @@ def metrics(
                     else (f"{score:.1f} SD {verdict}")
                 )
             flag = " [yellow](low)[/]" if n.reliability == "low" else ""
+            if v.metric_id in transferred:
+                flag += " [yellow](block start)[/]"
             table.add_row(
                 spec.name_en if i == 0 else "",
                 shown if i == 0 else "",
@@ -297,6 +311,11 @@ def metrics(
                 f"{n.source.citation.split('(')[0].strip()} {n.source.location}{flag}",
             )
     console.print(table)
+    if transferred:
+        console.print(
+            "[yellow]three-point start[/]: set position and push shown without elite reference; "
+            "first-step references come from block starts"
+        )
     console.print(f"keypoint noise estimate: {noise:.2f} px")
     out = DERIVED / f"{video.stem}.metrics.json"
     import json
@@ -317,6 +336,9 @@ def analyze(
     ] = True,
     size: Annotated[str, typer.Option(help="RTMPose size: m (fast) or x (accurate)")] = "m",
     no_video: Annotated[bool, typer.Option("--no-video", help="Skip the annotated video")] = False,
+    start: Annotated[
+        str, typer.Option(help="Start type: blocks or three-point (no blocks, one hand down)")
+    ] = "blocks",
 ) -> None:
     """Full analysis: QC, pose, events, metrics, ranked advice, HTML report and annotated video.
 
@@ -329,6 +351,7 @@ def analyze(
         raise typer.BadParameter("lang must be fr or en")
     if size not in ("m", "x"):
         raise typer.BadParameter("size must be m or x")
+    start_type = _start_type(start)
     out_dir = out or DERIVED / video.stem
     keypoints = None
     if reuse:  # keypoints saved by a previous `analyze`, else by `sprintlab pose`
@@ -342,6 +365,7 @@ def analyze(
             keypoints=keypoints,
             lang=language,
             pose_size="m" if size == "m" else "x",
+            start_type=start_type,
             render=not no_video,
             progress=lambda msg: status.update(msg),
         )

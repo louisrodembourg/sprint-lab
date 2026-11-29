@@ -1,8 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { keys } from "../api/queries";
 import { renderApp } from "../test/render";
 import { server, url } from "../test/server";
 
@@ -31,20 +32,52 @@ describe("sessions page", () => {
     );
     renderApp();
     const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Serveur d'analyse injoignable");
     expect(alert).toHaveTextContent("uv run sprintlab serve");
     expect(await screen.findByTitle("Serveur d'analyse injoignable")).toBeInTheDocument();
+    server.use(
+      http.get(url("/api/sessions"), async () => {
+        await delay(50);
+        return HttpResponse.json([]);
+      }),
+    );
     await userEvent.click(within(alert).getByRole("button", { name: "Réessayer" }));
-    expect(await screen.findByText("Stade Charléty")).toBeInTheDocument();
+    // Nothing loaded yet: the retry is shown as loading again (no button to click twice).
+    expect(await screen.findByText("Chargement des séances…")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(await screen.findByText("Aucune séance pour l'instant.")).toBeInTheDocument();
   });
 
-  it("shows the API's own message for a client error", async () => {
+  it("shows the API's own message for a refused request", async () => {
     server.use(
       http.get(url("/api/sessions"), () =>
         HttpResponse.json({ detail: "bad request" }, { status: 400 }),
       ),
     );
     renderApp();
-    expect(await screen.findByRole("alert")).toHaveTextContent("bad request");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Le serveur a refusé la requête");
+    expect(alert).toHaveTextContent("bad request");
+    expect(alert).not.toHaveTextContent("injoignable");
+  });
+
+  it("keeps the loaded sessions when a refresh fails", async () => {
+    const { client } = renderApp();
+    await screen.findByText("Stade Charléty");
+    server.use(http.get(url("/api/sessions"), () => HttpResponse.error()));
+    await act(() => client.refetchQueries({ queryKey: keys.sessions }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("injoignable");
+    expect(screen.getByText("Stade Charléty")).toBeInTheDocument();
+    server.use(
+      http.get(url("/api/sessions"), async () => {
+        await delay(100);
+        return HttpResponse.json([]);
+      }),
+    );
+    await userEvent.click(within(alert).getByRole("button", { name: "Réessayer" }));
+    expect(await within(alert).findByRole("button", { name: "Nouvelle tentative…" })).toBeDisabled();
+    expect(await screen.findByText("Aucune séance pour l'instant.")).toBeInTheDocument();
   });
 
   it("has a not-found page", async () => {

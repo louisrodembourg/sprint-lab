@@ -16,6 +16,8 @@ export const fr = {
     offline: "Serveur d'analyse injoignable",
     hint: "Lancez « uv run sprintlab serve » puis réessayez.",
     retry: "Réessayer",
+    retrying: "Nouvelle tentative…",
+    error: "Le serveur a refusé la requête",
   },
   sessions: {
     title: "Séances",

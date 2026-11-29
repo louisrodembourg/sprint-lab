@@ -17,6 +17,8 @@ export const en: Messages = {
     offline: "Analysis server unreachable",
     hint: "Run “uv run sprintlab serve”, then try again.",
     retry: "Try again",
+    retrying: "Trying again…",
+    error: "The server refused the request",
   },
   sessions: {
     title: "Sessions",

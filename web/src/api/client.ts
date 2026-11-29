@@ -7,7 +7,7 @@ export type SessionRead = Schemas["SessionRead"];
 export type ClipRead = Schemas["ClipRead"];
 export type ClipStatus = ClipRead["status"];
 
-/** Same origin: the Vite dev server forwards /api to FastAPI, production serves both. */
+/** Same origin: the Vite dev and preview servers forward /api to FastAPI (`sprintlab serve`). */
 export const api = createClient<paths>({
   baseUrl: globalThis.location.origin,
   // Resolved on each call so test interceptors (MSW) installed after import are used.
@@ -38,11 +38,16 @@ function detail(error: unknown): string | undefined {
   return undefined;
 }
 
-/** The response data, or an ApiError carrying FastAPI's `detail` message. */
+/** The response data (``undefined`` for a 204), or an ApiError carrying FastAPI's `detail`. */
 export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
   const { data, error, response } = await call;
-  if (error !== undefined || data === undefined) {
+  if (!response.ok || error !== undefined) {
     throw new ApiError(response.status, detail(error) ?? `HTTP ${response.status}`);
   }
-  return data;
+  return data as T;
+}
+
+/** The server answered with a refusal (4xx), as opposed to being down or failing (network, 5xx). */
+export function isClientError(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
 }

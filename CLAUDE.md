@@ -87,6 +87,7 @@ cd web && npm run typecheck && npm run lint && npm test
 - [0007](docs/adr/0007-comparison-and-advice.md) Same-cohort norms never pooled; advice only for significant unfavourable deviations, ranked `min(|z|,3) × importance × confidence`; inconclusive gates.
 - [0008](docs/adr/0008-camera-motion-gate.md) Fixed-camera check: background KLT flow (athlete masked), drift > 0.03 body height → inconclusive `camera_moved`.
 - [0009](docs/adr/0009-web-api-jobs-and-storage.md) Web API `sprintlab_api` (`api` extra): one in-process worker thread, clip status in SQLite, SSE progress, files in `data/app/`.
+- [0010](docs/adr/0010-web-frontend-stack.md) Web: Tailwind 4 + own components, TanStack Query, React Router, i18next (FR reference), openapi-typescript/openapi-fetch, Vitest + MSW, TypeScript 5.9.
 
 ## Capture constraints (user's setup)
 Phone HD, **60 fps max** (16.7 ms/frame → contact times ±1 frame, confidence "medium"), single fixed tripod,

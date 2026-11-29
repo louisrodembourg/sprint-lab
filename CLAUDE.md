@@ -30,6 +30,13 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   API tests use `fastapi.testclient` (httpx2) and `FakePoseModel` via `create_app(model_factory=...)`.
   `docs/api/openapi.json` is generated (`sprintlab openapi`); a test fails if it is stale.
   The web player gets `proxy.mp4` (H.264, upright, ≤ 1080 p, same frame times as the source).
+- Web (`web/`): Vite + React 19 + TypeScript **5.9** (TS 7 not yet supported by typescript-eslint /
+  openapi-typescript), Tailwind 4 (dark mode = `dark` class on `<html>`), React Router, React Query,
+  i18next (FR reference locale `src/locales/fr.ts`; `en.ts` is type-checked against it, default FR).
+  `src/api/schema.d.ts` is generated from `docs/api/openapi.json` (`npm run gen:api`, CI fails if stale);
+  calls go through `api` / `unwrap` in `src/api/client.ts`. Tests: Vitest + Testing Library + MSW 3
+  (`src/test/server.ts`, `renderApp`). Node ≥ 22.22; regenerate the lockfile with npm 11
+  (`npx npm@11 install`: npm 10.9 crashes resolving vitest's optional peers), CI uses `npm ci`.
 - Lint/format: ruff (line length 100). Types: mypy `--strict`. Tests: pytest (+ pytest-cov).
 - Angles in degrees, times in seconds, distances in metres **and** normalised ratios (leg length / height).
 - Image coordinates: pixels, origin top-left, y down; convert to a right-handed sagittal frame
@@ -65,6 +72,9 @@ uv sync                      # install
 uv run pytest --cov          # tests + coverage
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 uv run pre-commit run --all-files
+uv run sprintlab serve       # API on :8000
+cd web && npm ci && npm run dev   # UI on :5173, /api proxied to :8000 (SPRINTLAB_API to change)
+cd web && npm run typecheck && npm run lint && npm test
 ```
 
 ## Decisions (ADRs in docs/adr/)
@@ -77,6 +87,7 @@ uv run pre-commit run --all-files
 - [0007](docs/adr/0007-comparison-and-advice.md) Same-cohort norms never pooled; advice only for significant unfavourable deviations, ranked `min(|z|,3) × importance × confidence`; inconclusive gates.
 - [0008](docs/adr/0008-camera-motion-gate.md) Fixed-camera check: background KLT flow (athlete masked), drift > 0.03 body height → inconclusive `camera_moved`.
 - [0009](docs/adr/0009-web-api-jobs-and-storage.md) Web API `sprintlab_api` (`api` extra): one in-process worker thread, clip status in SQLite, SSE progress, files in `data/app/`.
+- [0010](docs/adr/0010-web-frontend-stack.md) Web: Tailwind 4 + own components, TanStack Query, React Router, i18next (FR reference), openapi-typescript/openapi-fetch, Vitest + MSW, TypeScript 5.9.
 
 ## Capture constraints (user's setup)
 Phone HD, **60 fps max** (16.7 ms/frame → contact times ±1 frame, confidence "medium"), single fixed tripod,

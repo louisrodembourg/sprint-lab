@@ -84,6 +84,11 @@ Pose model weights are downloaded on first use to `~/.cache/sprintlab/models`.
 uv run pre-commit install
 uv run pytest --cov
 uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+# Web app (work in progress, Phase 2): API + UI with hot reload
+uv run sprintlab serve                 # http://127.0.0.1:8000/api
+cd web && npm ci && npm run dev        # http://localhost:5173 (FR/EN, light/dark)
+npm run typecheck && npm run lint && npm test
 ```
 
 ## License

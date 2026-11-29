@@ -14,3 +14,4 @@ Short records of structural choices (context, options, decision, consequences). 
 | [0007](0007-comparison-and-advice.md) | Comparison with norms and advice ranking | Accepted |
 | [0008](0008-camera-motion-gate.md) | Fixed-camera check | Accepted |
 | [0009](0009-web-api-jobs-and-storage.md) | Web API: in-process analysis worker, SQLite, local storage | Accepted |
+| [0010](0010-web-frontend-stack.md) | Web front-end stack and tooling | Accepted |

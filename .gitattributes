@@ -1,0 +1,4 @@
+# Generated files: collapsed in GitHub diffs, excluded from language stats.
+docs/api/openapi.json linguist-generated=true
+web/src/api/schema.d.ts linguist-generated=true
+web/package-lock.json linguist-generated=true

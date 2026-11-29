@@ -1,0 +1,135 @@
+# Walker J, Bissas A, Paradisis GP, et al. (2021). Kinematic factors associated with start
+# performance in World-class male sprinters. Journal of Biomechanics 124:110554.
+# Read in the accepted manuscript (University of Gloucestershire eprint 9874, CC BY-NC-ND), text
+# extracted from the PDF. Tables 1-2 report mean ± SD and Pearson r with first-stance NAHEP
+# (normalised average horizontal external power, Bezodis et al. 2010); "clear" correlations are
+# those whose 90% CI does not cross the trivial zone (|r| < 0.1).
+# Cohort: the 8 men's 60 m finalists of the 2018 World Indoor Championships (PB 6.51 ± 0.10 s) —
+# the SAME athletes as Bezodis et al. (2019).
+# Conventions (Fig. 1): segment angles anticlockwise positive from the global forward horizontal;
+# joint angles extension positive; thigh separation = swing-thigh minus contact-thigh segment angle.
+
+_common: &common
+  population:
+    level: "World-class, 2018 World Indoor 60 m finalists (PB 6.51 ± 0.10 s)"
+    sex: M
+    n: 8
+    cohort: "WIC2018-60m-men-final"
+  method: "3D DLT (4 x 150 Hz cameras) projected on the sagittal plane, manual digitising, de Leva (1996) CM"
+  evidence_level: B
+  reliability: medium
+
+_t1: &t1
+  citation: "Walker J et al. (2021) J Biomech 124:110554"
+  doi: "10.1016/j.jbiomech.2021.110554"
+  location: "Table 1"
+  accessed_via: "accepted manuscript PDF (eprints.glos.ac.uk/9874), text extracted"
+
+_t2: &t2
+  citation: "Walker J et al. (2021) J Biomech 124:110554"
+  doi: "10.1016/j.jbiomech.2021.110554"
+  location: "Table 2"
+  accessed_via: "accepted manuscript PDF (eprints.glos.ac.uk/9874), text extracted"
+
+_unclear: &unclear
+  better: target
+  importance: 0.3
+  importance_rationale: >-
+    No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8);
+    descriptive reference only. Judgement-based weight, kept low.
+
+norms:
+  - <<: [*common]
+    norm_id: block_time__walker2021
+    metric_id: block_time
+    mean: 0.34
+    sd: 0.02
+    unit: s
+    source: *t1
+    definition_match: "From first visible movement to block exit (front foot), as defined in section 2.2."
+    better: target
+    importance: 0.3
+    importance_rationale: >-
+      Correlation with NAHEP not computed for block time (N/A in Table 1); descriptive reference.
+
+  - <<: [*common]
+    norm_id: contact_time_1__walker2021
+    metric_id: contact_time_1
+    mean: 0.175
+    sd: 0.014
+    unit: s
+    source: *t1
+    definition_match: "First ground contact after block exit, first to last visible frame of contact."
+    better: target
+    importance: 0.4
+    importance_rationale: >-
+      Clear, large negative correlation with GC1 NAHEP (r = -0.56) within this group, but the
+      authors cite Ciacci et al. (2017) where faster sprinters had LONGER contacts: no direction is
+      asserted, moderate weight.
+
+  - <<: [*common, *unclear]
+    norm_id: gc1_trunk_angle_td__walker2021
+    metric_id: gc1_trunk_angle_td
+    mean: 39
+    sd: 3
+    unit: deg
+    source: *t2
+    definition_match: "Trunk segment angle at first touchdown (r = -0.28, unclear)."
+
+  - <<: [*common]
+    norm_id: gc1_trunk_angle_to__walker2021
+    metric_id: gc1_trunk_angle_to
+    mean: 43
+    sd: 3
+    unit: deg
+    source: *t2
+    definition_match: "Trunk segment angle at first toe-off."
+    better: lower
+    importance: 0.6
+    importance_rationale: >-
+      Clear large correlation with GC1 NAHEP (r = -0.59): more forward lean (smaller angle) at
+      take-off goes with better first-stance performance; with thigh separation it explained 89% of
+      NAHEP variance (Table 3). Authors note it is likely an effect of a good stance, used as a
+      visual marker.
+
+  - <<: [*common, *unclear]
+    norm_id: gc1_shank_angle_td__walker2021
+    metric_id: gc1_shank_angle_td
+    mean: 35
+    sd: 3
+    unit: deg
+    source: *t2
+    definition_match: "Contact-leg shank segment angle at first touchdown (r = -0.24, unclear)."
+
+  - <<: [*common, *unclear]
+    norm_id: gc1_shank_angle_to__walker2021
+    metric_id: gc1_shank_angle_to
+    mean: 26
+    sd: 3
+    unit: deg
+    source: *t2
+    definition_match: "Contact-leg shank segment angle at first toe-off (r = 0.45, unclear)."
+
+  - <<: [*common, *unclear]
+    norm_id: gc1_thigh_separation_td__walker2021
+    metric_id: gc1_thigh_separation_td
+    mean: -70
+    sd: 15
+    unit: deg
+    source: *t2
+    definition_match: "Swing-thigh minus contact-thigh segment angle at first touchdown (r = -0.02)."
+
+  - <<: [*common]
+    norm_id: gc1_thigh_separation_to__walker2021
+    metric_id: gc1_thigh_separation_to
+    mean: 102
+    sd: 7
+    unit: deg
+    source: *t2
+    definition_match: "Swing-thigh minus contact-thigh segment angle at first toe-off."
+    better: higher
+    importance: 0.6
+    importance_rationale: >-
+      Clear large correlation with GC1 NAHEP (r = 0.62); first variable of the regression model
+      (Table 3, R² = 0.89 with trunk angle at take-off). Likely an effect of a good stance; used as
+      a visual marker.

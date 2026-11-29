@@ -272,5 +272,56 @@ def bench_events(
     console.print(f"[green]saved[/] {out}")
 
 
+@app.command()
+def metrics(
+    video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+) -> None:
+    """Compute block-start metrics and show them next to the elite literature norms."""
+    from sprintlab.events.model import StartEvents
+    from sprintlab.io.keypoints import PoseSequence
+    from sprintlab.metrics.core import REGISTRY
+    from sprintlab.metrics.pipeline import compute_metrics
+    from sprintlab.norms import load_norms
+
+    raw = PoseSequence.from_parquet(_keypoints_path(video))
+    events_file = DERIVED / f"{video.stem}.events.json"
+    if not events_file.exists():
+        console.print("[red]run `sprintlab events` first[/]")
+        raise typer.Exit(code=1)
+    values, noise = compute_metrics(raw, StartEvents.load(events_file))
+    norms = load_norms()
+    table = Table("metric", "value", "±", "conf", "elite (mean ± sd)", "z")
+    for v in values:
+        spec = REGISTRY[v.metric_id]
+        ref = norms.get(v.metric_id, [])
+        z = ""
+        if ref and v.value is not None:
+            z = f"{(v.value - ref[0].mean) / ref[0].sd:+.1f}"
+        table.add_row(
+            spec.name_en,
+            "—" if v.value is None else f"{v.value:g} {v.unit}",
+            "" if v.uncertainty is None else f"{v.uncertainty:g}",
+            f"{v.confidence:.2f}",
+            f"{ref[0].mean:g} ± {ref[0].sd:g}" if ref else "no norm",
+            z,
+        )
+    console.print(table)
+    console.print(f"keypoint noise estimate: {noise:.2f} px")
+    out = DERIVED / f"{video.stem}.metrics.json"
+    import json
+
+    out.write_text(json.dumps([v.model_dump() for v in values], indent=2) + "\n")
+    console.print(f"[green]saved[/] {out}")
+
+
+@app.command("docs-metrics")
+def docs_metrics() -> None:
+    """Regenerate docs/metrics from the metric registry and the norms."""
+    from sprintlab.metrics.docs import write_all
+
+    paths = write_all()
+    console.print(f"[green]wrote[/] {len(paths)} files in {paths[0].parent}")
+
+
 if __name__ == "__main__":
     app()

@@ -108,3 +108,20 @@ def test_iter_gray_frames_subsamples(tmp_path: Path) -> None:
     assert frames[0][2].dtype == np.uint8
     with pytest.raises(ValueError, match="every"):
         list(iter_gray_frames(path, every=0))
+
+
+def test_undecodable_first_audio_track_is_skipped() -> None:
+    """iPhone clips put a spatial-audio track (no FFmpeg decoder) before the AAC one."""
+    from types import SimpleNamespace
+    from typing import Any, cast
+
+    from sprintlab.io.video import decodable_audio_index
+
+    def container(*codecs: str | None) -> Any:
+        tracks = [SimpleNamespace(codec_context=c) for c in codecs]
+        return cast(Any, SimpleNamespace(streams=SimpleNamespace(audio=tracks)))
+
+    assert decodable_audio_index(container(None, "aac")) == 1
+    assert decodable_audio_index(container("aac")) == 0
+    assert decodable_audio_index(container(None)) is None
+    assert decodable_audio_index(container()) is None

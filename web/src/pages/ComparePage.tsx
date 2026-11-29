@@ -1,8 +1,8 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 
-import type { ClipRead } from "../api/client";
+import type { ClipRead, Report } from "../api/client";
 import { useCatalog, useClip, useReport, useSessions, useTrack } from "../api/queries";
 import { card, input, label } from "../components/ui";
 import { DeltaTable } from "../compare/DeltaTable";
@@ -37,6 +37,21 @@ function useDoneClips(): { clip: ClipRead; label: string }[] {
   );
 }
 
+function useClipLike(
+  id: number | undefined,
+  report: Report | undefined,
+  choices: { clip: ClipRead; label: string }[],
+): ClipLike | undefined {
+  const label = choices.find((c) => c.clip.id === id)?.label ?? "";
+  return useMemo(
+    () =>
+      report && id !== undefined
+        ? { id: String(id), label, anchors: anchorsOf(report.events), curves: report.curves ?? [] }
+        : undefined,
+    [id, report, label],
+  );
+}
+
 export function ComparePage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
@@ -57,17 +72,12 @@ export function ComparePage() {
     setParams(next, { replace: true });
   };
 
-  const labelOf = (id: number | undefined) => choices.find((c) => c.clip.id === id)?.label ?? "";
-  const like = (side: "a" | "b"): ClipLike | undefined => {
-    const r = (side === "a" ? a : b).report;
-    const id = ids[side];
-    return r && id !== undefined
-      ? { id: String(id), label: labelOf(id), anchors: anchorsOf(r.events), curves: r.curves ?? [] }
-      : undefined;
-  };
-  const la = like("a");
-  const lb = like("b");
-  const pairs = la && lb ? commonAnchors(la.anchors, lb.anchors) : [];
+  // Memoised: the page re-renders on every video frame (time cursor).
+  const la = useClipLike(ids.a, a.report, choices);
+  const lb = useClipLike(ids.b, b.report, choices);
+  const pairs = useMemo(() => (la && lb ? commonAnchors(la.anchors, lb.anchors) : []), [la, lb]);
+  const shared = useMemo(() => (la && lb ? sharedAnchors(la, lb) : undefined), [la, lb]);
+  const sameNorms = a.clip?.start_type === b.clip?.start_type;
 
   return (
     <div className="space-y-6">
@@ -124,11 +134,14 @@ export function ComparePage() {
             />
           )}
           <div className={card}>
-            <PhaseChart a={la} b={lb} anchors={sharedAnchors(la, lb)} time={time} />
+            {shared && <PhaseChart a={la} b={lb} anchors={shared} time={time} />}
           </div>
           {a.report && b.report && catalog.data && (
             <div className={card}>
-              <DeltaTable a={a.report} b={b.report} catalog={catalog.data} />
+              {!sameNorms && (
+                <p className="mb-2 text-xs text-amber-700 dark:text-amber-400">{t("compare.mixedStarts")}</p>
+              )}
+              <DeltaTable a={a.report} b={b.report} catalog={catalog.data} sameNorms={sameNorms} />
             </div>
           )}
         </>

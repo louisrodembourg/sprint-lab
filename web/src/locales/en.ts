@@ -200,6 +200,7 @@ export const en: Messages = {
     closer: "Closer to the elite",
     same: "same",
     noShared: "No shared measurement.",
+    mixedStarts: "Different start types: the elite references differ, so the “closer to the elite” column is left empty.",
     notReady: "{{side}}: this start is not analysed yet.",
   },
   status: {

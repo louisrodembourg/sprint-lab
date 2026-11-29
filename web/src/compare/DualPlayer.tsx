@@ -22,6 +22,7 @@ interface Props {
 }
 
 type Mode = "side" | "overlay";
+const SPEEDS = ["0.25", "0.5", "1"] as const;
 
 /**
  * Two videos, B following A: A plays or steps, and every frame A shows moves B (always paused)
@@ -38,24 +39,28 @@ export function DualPlayer({ a, b, pairs, onTime }: Props) {
   const [skeleton, setSkeleton] = useState(true);
   const [playing, setPlaying] = useState(false);
 
-  const follow = useCallback(
-    (ta: number) => {
-      onTime(ta);
-      const video = refB.current;
-      if (video === null) return;
-      const target = seekTime(b.track.t, frameAt(b.track.t, mapTime(pairs, ta)));
-      if (Math.abs(video.currentTime - target) > 0.004) video.currentTime = target;
-    },
-    [b.track.t, pairs, onTime],
-  );
+  // Latest props in a ref: `follow` stays the same function, so the frame clock never re-subscribes.
+  const latest = useRef({ pairs, onTime, times: b.track.t });
+  useEffect(() => {
+    latest.current = { pairs, onTime, times: b.track.t };
+  });
+  const follow = useCallback((ta: number) => {
+    const { pairs: p, onTime: report, times } = latest.current;
+    report(ta);
+    const video = refB.current;
+    if (video === null) return;
+    const target = seekTime(times, frameAt(times, mapTime(p, ta)));
+    if (Math.abs(video.currentTime - target) > 0.004) video.currentTime = target;
+  }, []);
   const indexA = useFrameClock(refA, a.track.t, follow);
   const indexB = useFrameClock(refB, b.track.t);
   useSkeletonCanvas(canvasA, a.track, indexA, skeleton);
   useSkeletonCanvas(canvasB, b.track, indexB, skeleton);
 
+  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>("0.25");
   useEffect(() => {
-    if (refA.current) refA.current.playbackRate = 0.25;
-  }, []);
+    if (refA.current) refA.current.playbackRate = Number(speed);
+  }, [speed]);
 
   const step = (delta: number) => {
     const video = refA.current;
@@ -79,9 +84,12 @@ export function DualPlayer({ a, b, pairs, onTime }: Props) {
     }
   };
 
-  const surface = (side: "a" | "b", s: Side, extra = "") => (
+  const overlay = mode === "overlay";
+  const surface = (side: "a" | "b", s: Side) => (
     <div
-      className={"relative overflow-hidden rounded-xl bg-black " + extra}
+      className={
+        "relative overflow-hidden rounded-xl " + (overlay && side === "b" ? "size-full" : "bg-black")
+      }
       style={{ aspectRatio: `${String(s.track.width)} / ${String(s.track.height)}` }}
     >
       <video
@@ -93,13 +101,16 @@ export function DualPlayer({ a, b, pairs, onTime }: Props) {
         aria-label={`${side.toUpperCase()} · ${s.label}`}
         onPlay={side === "a" ? () => { setPlaying(true); } : undefined}
         onPause={side === "a" ? () => { setPlaying(false); } : undefined}
+        onLoadedMetadata={(e) => {
+          if (side === "a") e.currentTarget.playbackRate = Number(speed);
+        }}
         className="absolute inset-0 size-full object-contain"
       />
       <canvas
         ref={side === "a" ? canvasA : canvasB}
         className="pointer-events-none absolute inset-0 size-full"
       />
-      {mode === "side" && (
+      {!overlay && (
         <span
           className="absolute left-2 top-2 rounded px-1.5 py-0.5 text-xs font-semibold text-white"
           style={{ background: side === "a" ? "var(--series-1)" : "var(--series-2)" }}
@@ -111,20 +122,23 @@ export function DualPlayer({ a, b, pairs, onTime }: Props) {
   );
 
   return (
-    <div className="space-y-2" tabIndex={0} onKeyDown={onKey} aria-label={t("analysis.video")}>
-      {mode === "side" ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          {surface("a", a)}
+    <div className="space-y-2">
+      {/* Same element tree in both modes: switching never re-creates the videos. */}
+      <div
+        tabIndex={0}
+        onKeyDown={onKey}
+        aria-label={t("analysis.video")}
+        className={overlay ? "relative" : "grid gap-3 md:grid-cols-2"}
+      >
+        {surface("a", a)}
+        <div
+          data-testid="overlay-b"
+          className={overlay ? "absolute inset-0" : ""}
+          style={overlay ? { opacity: opacity / 100 } : undefined}
+        >
           {surface("b", b)}
         </div>
-      ) : (
-        <div className="relative">
-          {surface("a", a)}
-          <div className="absolute inset-0" style={{ opacity: opacity / 100 }} data-testid="overlay-b">
-            {surface("b", b, "bg-transparent")}
-          </div>
-        </div>
-      )}
+      </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" className={subtle} onClick={() => { step(-1); }}>
           <span aria-hidden>⏮</span>
@@ -141,7 +155,7 @@ export function DualPlayer({ a, b, pairs, onTime }: Props) {
           {t("compare.frames", { a: a.track.frame[indexA] ?? 0, b: b.track.frame[indexB] ?? 0 })}
         </span>
         <span className="ml-auto flex flex-wrap items-center gap-3">
-          {mode === "overlay" && (
+          {overlay && (
             <label className="flex items-center gap-1.5 text-xs">
               {t("compare.opacity")}
               <input
@@ -167,6 +181,12 @@ export function DualPlayer({ a, b, pairs, onTime }: Props) {
             />
             {t("analysis.skeleton")}
           </label>
+          <Segmented
+            label={t("analysis.speed")}
+            value={speed}
+            options={SPEEDS.map((v) => ({ value: v, label: `×${v}` }))}
+            onChange={setSpeed}
+          />
           <Segmented
             label={t("compare.mode")}
             value={mode}

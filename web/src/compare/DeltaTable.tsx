@@ -7,15 +7,18 @@ interface Props {
   a: Report;
   b: Report;
   catalog: CatalogEntry[];
+  /** Both starts are compared with the same norms (same start type): "closer" is meaningful. */
+  sameNorms: boolean;
 }
 
 /** Measurements of both starts, B − A, and which one is closer to the elite mean (by |z|). */
-export function DeltaTable({ a, b, catalog }: Props) {
+export function DeltaTable({ a, b, catalog, sameNorms }: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === "en" ? "en" : "fr";
   const names = new Map(catalog.map((c) => [c.metric_id, c[`name_${lang}`]]));
   const key = (m: { metric_id: string; side?: string | null }) => `${m.metric_id}|${m.side ?? ""}`;
   const inB = new Map((b.metrics ?? []).filter((m) => m.value !== null).map((m) => [key(m), m]));
+  // One comparison per measured metric (and side): compare_all aggregates the norms of a metric.
   const zA = new Map((a.comparisons ?? []).map((c) => [key(c.metric), c.z]));
   const zB = new Map((b.comparisons ?? []).map((c) => [key(c.metric), c.z]));
   const order = new Map(catalog.map((c, i) => [c.metric_id, i]));
@@ -51,7 +54,7 @@ export function DeltaTable({ a, b, catalog }: Props) {
                 const za = zA.get(key(m));
                 const zb = zB.get(key(m));
                 const closer =
-                  za === undefined || zb === undefined
+                  !sameNorms || za === undefined || zb === undefined
                     ? null
                     : Math.abs(Math.abs(za) - Math.abs(zb)) < 0.1
                       ? t("compare.same")

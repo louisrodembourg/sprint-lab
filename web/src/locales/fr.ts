@@ -199,6 +199,7 @@ export const fr = {
     closer: "Plus proche de l'élite",
     same: "équivalent",
     noShared: "Aucune mesure commune.",
+    mixedStarts: "Types de départ différents : les références élites ne sont pas les mêmes, la colonne « plus proche de l'élite » est laissée vide.",
     notReady: "{{side}} : ce départ n'est pas encore analysé.",
   },
   status: {

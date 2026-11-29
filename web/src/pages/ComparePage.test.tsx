@@ -78,6 +78,37 @@ describe("compare page", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Superposition" }));
     fireEvent.change(screen.getByLabelText("Opacité de B"), { target: { value: "30" } });
     expect(screen.getByTestId("overlay-b").style.opacity).toBe("0.3");
+    // Switching mode keeps the same videos, so B's frame counter keeps following.
+    const [a2, b2] = videos();
+    expect(a2).toBe(a);
+    expect(b2).toBe(b);
+    act(() => {
+      if (!a || !b) return;
+      a.currentTime = 1.2;
+      a.dispatchEvent(new Event("seeked"));
+      b.dispatchEvent(new Event("seeked"));
+    });
+    const expected = TRACK.frame[frameAt(TRACK.t, shift(1.2))];
+    expect(screen.getByText(new RegExp(`B : image ${String(expected)}$`))).toBeInTheDocument();
+    // Arrow keys on a control belong to the control, not to frame stepping.
+    const before = a?.currentTime;
+    fireEvent.keyDown(screen.getByLabelText("Opacité de B"), { key: "ArrowRight" });
+    expect(a?.currentTime).toBe(before);
+    fireEvent.keyDown(screen.getByLabelText("Vidéo"), { key: "ArrowRight" });
+    expect(frameAt(TRACK.t, a?.currentTime ?? 0)).toBe(frameAt(TRACK.t, 1.2) + 1);
+  });
+
+  it("does not say which start is closer to the elite across start types", async () => {
+    serve();
+    server.use(
+      http.get(url("/api/clips/3"), () => HttpResponse.json({ ...SECOND, start_type: "three_point" })),
+    );
+    renderApp("/compare?a=1&b=3");
+    expect(await screen.findByText(/Types de départ différents/)).toBeInTheDocument();
+    const row = within(await screen.findByRole("table"))
+      .getByText("Angle du genou avant en position « prêts »")
+      .closest("tr");
+    expect(row?.lastElementChild).toHaveTextContent("–");
   });
 
   it("says when a chosen start is not analysed", async () => {

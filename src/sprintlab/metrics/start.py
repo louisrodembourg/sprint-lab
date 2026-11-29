@@ -51,9 +51,20 @@ def _set_times(ctx: MetricContext) -> np.ndarray:
     return times
 
 
+_MID = {
+    "mid_hip": ("left_hip", "right_hip"),
+    "mid_shoulder": ("left_shoulder", "right_shoulder"),
+}
+
+
+def _expand(keypoints: tuple[str, ...]) -> tuple[str, ...]:
+    """Replace virtual mid points by the keypoints that define them."""
+    return tuple(k2 for k in keypoints for k2 in _MID.get(k, (k,)))
+
+
 def _confidence(ctx: MetricContext, keypoints: tuple[str, ...], times: np.ndarray) -> float:
     names = ctx.seq.keypoint_names
-    idx = [names.index(k) for k in keypoints if k in names]
+    idx = [names.index(k) for k in _expand(keypoints) if k in names]
     rows = np.searchsorted(ctx.seq.t, times).clip(0, len(ctx.seq) - 1)
     conf = ctx.seq.conf[np.ix_(rows, idx)]
     return float(np.clip(np.nanmean(conf), 0.0, 1.0)) if conf.size else 0.0
@@ -61,21 +72,36 @@ def _confidence(ctx: MetricContext, keypoints: tuple[str, ...], times: np.ndarra
 
 def _series(
     ctx: MetricContext, times: np.ndarray, fn: Callable[[float], float]
-) -> tuple[float, int]:
-    values = []
+) -> tuple[float, np.ndarray]:
+    """Median of ``fn`` over the frames where it can be computed, and those frame times."""
+    values, used = [], []
     for t in times:
         try:
             values.append(fn(float(t)))
+            used.append(float(t))
         except ValueError:
             continue
     if not values:
         raise ValueError("keypoints missing during the whole set position")
-    return float(np.median(values)), len(values)
+    return float(np.median(values)), np.array(used)
 
 
 def _seg_len(ctx: MetricContext, a: str, b: str, t: float) -> float:
     d = ctx.events.direction
     return float(np.linalg.norm(point_at(ctx.seq, a, t, d) - point_at(ctx.seq, b, t, d)))
+
+
+def _median_len(ctx: MetricContext, a: str, b: str, times: np.ndarray) -> float:
+    """Median segment length over frames (robust to frames where a keypoint is missing)."""
+    lengths = []
+    for t in times:
+        try:
+            lengths.append(_seg_len(ctx, a, b, float(t)))
+        except ValueError:
+            continue
+    if not lengths:
+        raise ValueError(f"segment {a}-{b} never visible")
+    return float(np.median(lengths))
 
 
 # --- set position ---------------------------------------------------------------------------
@@ -91,22 +117,22 @@ def _set_joint(leg: str, joint: str) -> Callable[[MetricContext], MetricValue]:
             "hip": ("mid_shoulder", f"{side}_hip", f"{side}_knee"),
         }[joint]
         times = _set_times(ctx)
-        value, n = _series(
+        value, used = _series(
             ctx, times, lambda t: joint_angle(*(point_at(ctx.seq, k, t, d) for k in chain))
         )
-        mid = float(times[len(times) // 2])
+        n = used.size
         unc = angle_uncertainty(
             ctx.noise_px,
-            _seg_len(ctx, chain[0], chain[1], mid),
-            _seg_len(ctx, chain[1], chain[2], mid),
+            _median_len(ctx, chain[0], chain[1], used),
+            _median_len(ctx, chain[1], chain[2], used),
         )
-        kps = tuple(k for k in chain if not k.startswith("mid_"))
+        kps = chain
         return MetricValue(
             metric_id=f"set_{leg}_{joint}_angle",
             value=round(value, 1),
             unit="deg",
             uncertainty=round(unc, 1),
-            confidence=round(_confidence(ctx, kps, times), 2),
+            confidence=round(_confidence(ctx, kps, used), 2),
             side=str(side),  # type: ignore[arg-type]
             note=f"median over {n} frames of the set position",
         )
@@ -124,31 +150,23 @@ def _set_segment(segment: str, leg: str | None) -> Callable[[MetricContext], Met
             s = front if leg == "front" else rear
             distal, proximal, side = f"{s}_ankle", f"{s}_knee", str(s)
         times = _set_times(ctx)
-        value, n = _series(
+        value, used = _series(
             ctx,
             times,
             lambda t: segment_angle(
                 point_at(ctx.seq, distal, t, d), point_at(ctx.seq, proximal, t, d)
             ),
         )
-        mid = float(times[len(times) // 2])
-        kps = tuple(k for k in (distal, proximal) if not k.startswith("mid_")) or (
-            "left_hip",
-            "right_hip",
-            "left_shoulder",
-            "right_shoulder",
-        )
         metric_id = "set_trunk_angle" if segment == "trunk" else f"set_{leg}_shank_angle"
+        length = _median_len(ctx, distal, proximal, used)
         return MetricValue(
             metric_id=metric_id,
             value=round(value, 1),
             unit="deg",
-            uncertainty=round(
-                angle_uncertainty(ctx.noise_px, _seg_len(ctx, distal, proximal, mid)), 1
-            ),
-            confidence=round(_confidence(ctx, kps, times), 2),
+            uncertainty=round(angle_uncertainty(ctx.noise_px, length), 1),
+            confidence=round(_confidence(ctx, (distal, proximal), used), 2),
             side=side,  # type: ignore[arg-type]
-            note=f"median over {n} frames of the set position",
+            note=f"median over {used.size} frames of the set position",
         )
 
     return compute
@@ -310,7 +328,18 @@ for _k in range(1, 5):
 # --- first stance (GC1) kinematics ----------------------------------------------------------
 
 
+#: Timing term dominating the noise term by this factor lowers the confidence.
+TIMING_DOMINANCE = 2.0
+
+
 def _gc1(quantity: str, instant: str) -> Callable[[MetricContext], MetricValue]:
+    """First-stance angle at touchdown/toe-off.
+
+    Its uncertainty combines keypoint noise with the event timing error: the limbs rotate fast at
+    touchdown and toe-off (thigh separation ~1000°/s), so ±12 ms of toe-off timing alone can mean
+    ±10°. The angular rate is taken by central difference around the event.
+    """
+
     def compute(ctx: MetricContext) -> MetricValue:
         c = next((c for c in ctx.events.contacts if c.step == 1), None)
         if c is None:
@@ -319,40 +348,53 @@ def _gc1(quantity: str, instant: str) -> Callable[[MetricContext], MetricValue]:
         t, d = ev.t, ctx.events.direction
         stance, swing = Side(c.side), Side(c.side).other
 
-        def p(name: str) -> FloatArray:
-            return point_at(ctx.seq, name, t, d)
+        def p(name: str, at: float) -> FloatArray:
+            return point_at(ctx.seq, name, at, d)
 
+        segments: list[tuple[str, str]]
         if quantity == "trunk":
-            value = segment_angle(p("mid_hip"), p("mid_shoulder"))
-            unc = angle_uncertainty(ctx.noise_px, _seg_len(ctx, "mid_hip", "mid_shoulder", t))
-            kps: tuple[str, ...] = ("left_hip", "right_hip", "left_shoulder", "right_shoulder")
+            segments = [("mid_hip", "mid_shoulder")]
             side = None
+
+            def angle(at: float) -> float:
+                return segment_angle(p("mid_hip", at), p("mid_shoulder", at))
         elif quantity == "shank":
-            value = segment_angle(p(f"{stance}_ankle"), p(f"{stance}_knee"))
-            unc = angle_uncertainty(
-                ctx.noise_px, _seg_len(ctx, f"{stance}_ankle", f"{stance}_knee", t)
-            )
-            kps, side = (f"{stance}_ankle", f"{stance}_knee"), str(stance)
-        else:  # thigh separation: swing thigh minus contact thigh segment angle
-            swing_angle = segment_angle(p(f"{swing}_knee"), p(f"{swing}_hip"))
-            contact_angle = segment_angle(p(f"{stance}_knee"), p(f"{stance}_hip"))
-            value = wrap_deg(swing_angle - contact_angle)
-            unc = angle_uncertainty(
-                ctx.noise_px,
-                _seg_len(ctx, f"{swing}_knee", f"{swing}_hip", t),
-                _seg_len(ctx, f"{stance}_knee", f"{stance}_hip", t),
-            )
-            kps = (f"{swing}_knee", f"{swing}_hip", f"{stance}_knee", f"{stance}_hip")
+            segments = [(f"{stance}_ankle", f"{stance}_knee")]
             side = str(stance)
+
+            def angle(at: float) -> float:
+                return segment_angle(p(f"{stance}_ankle", at), p(f"{stance}_knee", at))
+        else:  # thigh separation: swing thigh minus contact thigh segment angle
+            segments = [(f"{swing}_knee", f"{swing}_hip"), (f"{stance}_knee", f"{stance}_hip")]
+            side = str(stance)
+
+            def angle(at: float) -> float:
+                swing_angle = segment_angle(p(f"{swing}_knee", at), p(f"{swing}_hip", at))
+                contact_angle = segment_angle(p(f"{stance}_knee", at), p(f"{stance}_hip", at))
+                return wrap_deg(swing_angle - contact_angle)
+
+        value = angle(t)
+        noise_unc = angle_uncertainty(ctx.noise_px, *(_seg_len(ctx, a, b, t) for a, b in segments))
+        dt = float(np.median(np.diff(ctx.seq.t)))
+        try:
+            rate = wrap_deg(angle(t + dt) - angle(t - dt)) / (2 * dt)
+        except ValueError:  # at the edge of the visible interval: one-sided difference
+            rate = wrap_deg(angle(t) - angle(t - dt)) / dt
+        timing_unc = abs(rate) * ev.uncertainty_s
+        unc = float(np.hypot(noise_unc, timing_unc))
+        keypoints = tuple(k for seg in segments for k in seg)
+        conf = _confidence(ctx, keypoints, np.array([t]))
+        if timing_unc > TIMING_DOMINANCE * noise_unc:
+            conf = min(conf, 0.7)
+        quantity_id = "thigh_separation" if quantity == "thigh" else f"{quantity}_angle"
         return MetricValue(
-            metric_id=f"gc1_{quantity if quantity != 'thigh' else 'thigh_separation'}"
-            + ("" if quantity == "thigh" else "_angle")
-            + f"_{instant}",
+            metric_id=f"gc1_{quantity_id}_{instant}",
             value=round(value, 1),
             unit="deg",
             uncertainty=round(unc, 1),
-            confidence=round(_confidence(ctx, kps, np.array([t])), 2),
+            confidence=round(conf, 2),
             side=side,  # type: ignore[arg-type]
+            note=f"±{timing_unc:.1f}° from event timing (rate {rate:.0f}°/s)",
         )
 
     return compute

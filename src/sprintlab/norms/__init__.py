@@ -52,6 +52,23 @@ class Norm(BaseModel):
     reliability: Literal["high", "medium", "low"]
     notes: str = ""
 
+    def z(self, value: float) -> float:
+        """Signed deviation from the elite mean in elite standard deviations."""
+        return (value - self.mean) / self.sd
+
+    def assess(self, value: float) -> tuple[float, str]:
+        """Performance-oriented deviation and its reading.
+
+        For ``better`` = higher/lower the score is positive when the value is on the better side
+        ("better") and negative otherwise ("worse"); for ``target`` it is ``|z|`` ("off target"
+        beyond 1 SD, "within" otherwise).
+        """
+        z = self.z(value)
+        if self.better == "target":
+            return abs(z), "within" if abs(z) <= 1 else "off target"
+        oriented = z if self.better == "higher" else -z
+        return oriented, "better" if oriented >= 0 else "worse"
+
     @model_validator(mode="after")
     def _direction_needs_evidence(self) -> Norm:
         if self.better != "target" and self.importance < 0.4:

@@ -29,7 +29,11 @@ def point_at(seq: PoseSequence, name: str, t: float, direction: int) -> FloatArr
     valid = ~np.isnan(xy[:, 0])
     if valid.sum() < 2 or not seq.t[valid][0] <= t <= seq.t[valid][-1]:
         raise ValueError(f"{name} not available at t={t:.3f}s")
-    i = int(np.searchsorted(seq.t, t))
+    i = int(np.searchsorted(seq.t, t, side="left"))
+    if i < len(seq) and np.isclose(seq.t[i], t, rtol=0.0, atol=1e-9):
+        if not valid[i]:
+            raise ValueError(f"{name} missing at t={t:.3f}s")
+        return to_sagittal(xy[i].astype(np.float64), direction)  # exactly on a frame
     lo, hi = max(i - 1, 0), min(i, len(seq) - 1)
     if not (valid[lo] and valid[hi]):
         raise ValueError(f"{name} missing around t={t:.3f}s")
@@ -52,7 +56,8 @@ def joint_angle(proximal: FloatArray, joint: FloatArray, distal: FloatArray) -> 
 
 def wrap_deg(angle: float) -> float:
     """Wrap to (-180, 180]."""
-    return float((angle + 180.0) % 360.0 - 180.0) if angle != 180.0 else 180.0
+    wrapped = float((angle + 180.0) % 360.0 - 180.0)
+    return 180.0 if wrapped == -180.0 else wrapped
 
 
 def angle_uncertainty(noise_px: float, *lengths_px: float) -> float:

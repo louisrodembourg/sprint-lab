@@ -76,7 +76,7 @@ def render_all() -> dict[str, str]:
     ]
     for mid, spec in REGISTRY.items():
         ns = norms.get(mid, [])
-        ref = f"{ns[0].mean:g} ± {ns[0].sd:g}" if ns else "none"
+        ref = "; ".join(f"{n.mean:g} ± {n.sd:g} ({n.better})" for n in ns) if ns else "none"
         index.append(f"| [{spec.name_en}]({mid}.md) | {spec.phase} | {spec.unit} | {ref} |")
     files["README.md"] = "\n".join([*index, ""])
     return files

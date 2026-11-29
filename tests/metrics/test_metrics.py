@@ -125,18 +125,21 @@ def test_set_position_metrics_recover_known_angles(direction: int) -> None:
     assert values["set_rear_knee_angle"].value == pytest.approx(180 - (82 - 22), abs=0.1)
     # Hip included angle between trunk (-19°) and thigh pointing hip→knee (thigh + 180°).
     assert values["set_front_hip_angle"].value == pytest.approx(180 - (118 - (-19)), abs=0.1)
+    # Published rear hip 80 ± 9 from rear thigh 82° and trunk -19°: 180 - (82 + 19) = 79.
+    assert values["set_rear_hip_angle"].value == pytest.approx(79, abs=0.1)
     assert values["set_front_knee_angle"].side == "left"
 
 
-def test_first_stance_metrics_and_published_thigh_separation_sign() -> None:
+@pytest.mark.parametrize("direction", [1, -1])
+def test_first_stance_metrics_and_published_thigh_separation_sign(direction: int) -> None:
     # Toe-off of the right (contact) leg: contact thigh 60°, swing thigh 162° -> separation +102°
     # like the elite mean (Walker 2021); trunk 43°, contact shank 26°.
-    still = pose(1, -19, {"left": 118, "right": 82}, {"left": 31, "right": 22})
-    toe_off = pose(1, 43, {"left": 162, "right": 60}, {"left": 100, "right": 26})
-    touchdown = pose(1, 39, {"left": 50, "right": 130}, {"left": 20, "right": 35})
+    still = pose(direction, -19, {"left": 118, "right": 82}, {"left": 31, "right": 22})
+    toe_off = pose(direction, 43, {"left": 162, "right": 60}, {"left": 100, "right": 26})
+    touchdown = pose(direction, 39, {"left": 50, "right": 130}, {"left": 20, "right": 35})
     frames = [still] * 55 + [touchdown] * 12 + [toe_off] * 20
     seq = sequence(frames)
-    ev = events(1)
+    ev = events(direction)
     ev.contacts[0] = ev.contacts[0].model_copy(
         update={
             "touchdown": _ev("touchdown", 60 / 60, "right", 1),
@@ -193,3 +196,56 @@ def test_metric_docs_are_up_to_date() -> None:
         assert (docs / name).read_text(encoding="utf-8") == content, (
             f"{name} is stale: run `uv run sprintlab docs-metrics`"
         )
+
+
+def test_missing_frames_do_not_drop_set_metrics() -> None:
+    # Review finding: one NaN frame at the window centre made the whole metric None.
+    frame = pose(1, -19.0, {"left": 118.0, "right": 82.0}, {"left": 31.0, "right": 22.0})
+    seq = sequence([frame] * 90)
+    seq.xy[10:25, INDEX["right_ankle"]] = np.nan  # far-side ankle occluded (incl. window centre)
+    values = {v.metric_id: v for v in compute_all(MetricContext(seq, events(1), 1.0))}
+    assert values["set_rear_knee_angle"].value == pytest.approx(120, abs=0.1)
+    assert values["set_rear_shank_angle"].value == pytest.approx(22, abs=0.1)
+    # 30 set frames, 15 masked: all 15 others are used, including frame 25 right after the gap,
+    # which sits exactly on a frame time (review finding: such frames were dropped).
+    assert values["set_rear_knee_angle"].note == "median over 15 frames of the set position"
+
+
+def test_first_stance_uncertainty_includes_event_timing() -> None:
+    # Thigh separation rotating at ~1200 deg/s around toe-off: a ±12 ms event uncertainty must
+    # dominate the keypoint-noise term (review finding: it used to be ignored).
+    frames = []
+    for i in range(90):
+        swing = 100 + 20 * (i - 75) / 1.0  # +20 deg per frame on the swing thigh
+        frames.append(pose(1, 43, {"left": swing, "right": 60}, {"left": 100, "right": 26}))
+    seq = sequence(frames)
+    ev = events(1)
+    toe_off = Event(name="toe_off", t=75 / 60, frame=75, uncertainty_s=0.012, side="right", step=1)
+    ev.contacts[0] = ev.contacts[0].model_copy(update={"toe_off": toe_off})
+    values = {v.metric_id: v for v in compute_all(MetricContext(seq, ev, 1.0))}
+    sep = values["gc1_thigh_separation_to"]
+    assert sep.uncertainty is not None
+    assert sep.uncertainty == pytest.approx(1200 * 0.012, rel=0.1)
+    assert sep.confidence <= 0.7
+    assert "event timing" in sep.note
+
+
+def test_hip_confidence_includes_the_shoulders() -> None:
+    frame = pose(1, -19.0, {"left": 118.0, "right": 82.0}, {"left": 31.0, "right": 22.0})
+    seq = sequence([frame] * 90)
+    for k in ("left_shoulder", "right_shoulder"):
+        seq.conf[:, INDEX[k]] = 0.1
+    values = {v.metric_id: v for v in compute_all(MetricContext(seq, events(1), 1.0))}
+    assert values["set_front_hip_angle"].confidence < values["set_front_knee_angle"].confidence
+
+
+def test_norm_assessment_is_oriented() -> None:
+    norms = load_norms()
+    trunk = norms["gc1_trunk_angle_to"][0]  # better: lower (r = -0.59)
+    assert trunk.assess(46.0) == pytest.approx((-1.0, "worse"))
+    assert trunk.assess(40.0)[1] == "better"
+    sep = norms["gc1_thigh_separation_to"][0]  # better: higher
+    assert sep.assess(95.0) == pytest.approx((-1.0, "worse"))
+    knee = norms["set_front_knee_angle"][0]  # descriptive target
+    assert knee.assess(103.0) == pytest.approx((2.0, "off target"))
+    assert knee.assess(95.0)[1] == "within"

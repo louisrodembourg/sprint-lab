@@ -290,21 +290,33 @@ def metrics(
         raise typer.Exit(code=1)
     values, noise = compute_metrics(raw, StartEvents.load(events_file))
     norms = load_norms()
-    table = Table("metric", "value", "±", "conf", "elite (mean ± sd)", "z")
+    table = Table(
+        "metric", "value ± unc.", "conf", "elite mean ± sd", "vs elite", "source / reliability"
+    )
     for v in values:
         spec = REGISTRY[v.metric_id]
-        ref = norms.get(v.metric_id, [])
-        z = ""
-        if ref and v.value is not None:
-            z = f"{(v.value - ref[0].mean) / ref[0].sd:+.1f}"
-        table.add_row(
-            spec.name_en,
-            "—" if v.value is None else f"{v.value:g} {v.unit}",
-            "" if v.uncertainty is None else f"{v.uncertainty:g}",
-            f"{v.confidence:.2f}",
-            f"{ref[0].mean:g} ± {ref[0].sd:g}" if ref else "no norm",
-            z,
-        )
+        shown = "—" if v.value is None else f"{v.value:g} ± {v.uncertainty or 0:g} {v.unit}"
+        refs = norms.get(v.metric_id, [])
+        if not refs:
+            table.add_row(spec.name_en, shown, f"{v.confidence:.2f}", "no norm", "", "")
+        for i, n in enumerate(refs):  # every norm is shown, never only the first file's
+            reading = ""
+            if v.value is not None:
+                score, verdict = n.assess(v.value)
+                reading = (
+                    f"{score:+.1f} SD {verdict}"
+                    if n.better != "target"
+                    else (f"{score:.1f} SD {verdict}")
+                )
+            flag = " [yellow](low)[/]" if n.reliability == "low" else ""
+            table.add_row(
+                spec.name_en if i == 0 else "",
+                shown if i == 0 else "",
+                f"{v.confidence:.2f}" if i == 0 else "",
+                f"{n.mean:g} ± {n.sd:g}",
+                reading,
+                f"{n.source.citation.split('(')[0].strip()} {n.source.location}{flag}",
+            )
     console.print(table)
     console.print(f"keypoint noise estimate: {noise:.2f} px")
     out = DERIVED / f"{video.stem}.metrics.json"

@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -77,6 +78,27 @@ def test_unreadable_upload_has_no_video_but_a_report(client: TestClient) -> None
     assert client.get(f"/api/clips/{clip['id']}/video").status_code == 404
     reasons = client.get(f"/api/clips/{clip['id']}/report").json()["reasons"]
     assert reasons[0]["code"] == "unreadable_video"
+
+
+def test_unreadable_encode_leaves_no_partial_file(tmp_path: Path) -> None:
+    from sprintlab.io.video import VideoReadError
+    from sprintlab.render import make_proxy
+
+    bad = tmp_path / "bad.mp4"
+    bad.write_bytes(b"not a video")
+    with pytest.raises(VideoReadError):
+        make_proxy(bad, tmp_path / "proxy.mp4")
+    assert list(tmp_path.iterdir()) == [bad]
+
+
+def test_openapi_command_writes_the_schema(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from sprintlab.cli import app
+
+    out = tmp_path / "openapi.json"
+    assert CliRunner().invoke(app, ["openapi", "--out", str(out)]).exit_code == 0
+    assert out.read_text(encoding="utf-8") == openapi_json()
 
 
 def test_openapi_file_is_up_to_date() -> None:

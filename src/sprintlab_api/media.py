@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 
 from sprintlab.compare import aggregate, applicable_norms
 from sprintlab.io.keypoints import PoseSequence
-from sprintlab.io.video import probe_video
+from sprintlab.io.video import VideoReadError, probe_video
 from sprintlab.metrics.core import REGISTRY
 from sprintlab.norms import load_norms
 from sprintlab.pose.skeleton import LINKS, side_of
@@ -90,8 +90,15 @@ def _track(path: Path, mtime_ns: int, video: Path | None) -> PoseTrack:
 @router.get("/clips/{clip_id}/keypoints")
 def clip_keypoints(clip_id: int, settings: Config) -> PoseTrack:
     """The athlete's filtered keypoints, frame by frame, for the skeleton overlay."""
+    # report.json is written last: before it exists, keypoints.parquet may be half written.
+    _file(settings, clip_id, "report.json")
     path = _file(settings, clip_id, "keypoints.parquet")
-    return _track(path, path.stat().st_mtime_ns, source_video(settings.clip_dir(clip_id)))
+    try:
+        return _track(path, path.stat().st_mtime_ns, source_video(settings.clip_dir(clip_id)))
+    except (ValueError, VideoReadError) as exc:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, f"no usable keypoints for clip {clip_id}: {exc}"
+        ) from exc
 
 
 @router.get("/catalog")

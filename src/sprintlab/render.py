@@ -17,7 +17,7 @@ import numpy as np
 
 from sprintlab.events.model import StartEvents
 from sprintlab.io.keypoints import PoseSequence, check_alignment
-from sprintlab.io.video import UInt8Array, iter_bgr_frames
+from sprintlab.io.video import UInt8Array, VideoReadError, iter_bgr_frames
 from sprintlab.pose.skeleton import LINKS, side_of
 
 #: BGR colours per body side.
@@ -62,31 +62,37 @@ def encode_h264(
     each frame at its original timestamp; ``draw`` edits a frame, ``max_height`` downscales."""
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".part")  # never leave a truncated file under the final name
-    with av.open(str(tmp), "w", format="mp4", options={"movflags": "+faststart"}) as container:
-        stream: av.VideoStream | None = None
-        size = (0, 0)
-        for index, t, image in iter_bgr_frames(video):
-            if draw is not None:
-                image = draw(index, t, image)
-            if stream is None:
-                h, w = image.shape[:2]
-                if max_height is not None and h > max_height:
-                    w, h = round(w * max_height / h), max_height
-                size = (w // 2) * 2, (h // 2) * 2  # yuv420p needs even sizes
-                new = container.add_stream("libx264", rate=60)
-                new.width, new.height, new.pix_fmt = size[0], size[1], "yuv420p"
-                new.time_base = _TIME_BASE
-                new.codec_context.time_base = _TIME_BASE
-                stream = new
-            if image.shape[1::-1] != size:
-                image = cv2.resize(image, size, interpolation=cv2.INTER_AREA).astype(np.uint8)
-            frame = av.VideoFrame.from_ndarray(np.ascontiguousarray(image), format="bgr24")
-            frame.pts, frame.time_base = round(t / _TIME_BASE), _TIME_BASE
-            for packet in stream.encode(frame):
-                container.mux(packet)
-        if stream is not None:
-            for packet in stream.encode():
-                container.mux(packet)
+    try:
+        with av.open(str(tmp), "w", format="mp4", options={"movflags": "+faststart"}) as container:
+            stream: av.VideoStream | None = None
+            size = (0, 0)
+            for index, t, image in iter_bgr_frames(video):
+                if draw is not None:
+                    image = draw(index, t, image)
+                if stream is None:
+                    h, w = image.shape[:2]
+                    if max_height is not None and h > max_height:
+                        w, h = round(w * max_height / h), max_height
+                    size = (w // 2) * 2, (h // 2) * 2  # yuv420p needs even sizes
+                    new = container.add_stream("libx264", rate=60)
+                    new.width, new.height, new.pix_fmt = size[0], size[1], "yuv420p"
+                    new.time_base = _TIME_BASE
+                    new.codec_context.time_base = _TIME_BASE
+                    stream = new
+                if image.shape[1::-1] != size:
+                    image = cv2.resize(image, size, interpolation=cv2.INTER_AREA).astype(np.uint8)
+                frame = av.VideoFrame.from_ndarray(np.ascontiguousarray(image), format="bgr24")
+                frame.pts, frame.time_base = round(t / _TIME_BASE), _TIME_BASE
+                for packet in stream.encode(frame):
+                    container.mux(packet)
+            if stream is not None:
+                for packet in stream.encode():
+                    container.mux(packet)
+        if stream is None:
+            raise VideoReadError(f"no decodable video frames in {video}")
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     tmp.replace(out)
     return out
 

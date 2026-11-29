@@ -422,11 +422,13 @@ def serve(
 
 
 @app.command()
-def openapi() -> None:
-    """Regenerate docs/api/openapi.json (source of the web client types)."""
+def openapi(
+    out: Annotated[Path, typer.Option(help="Output file")] = Path("docs/api/openapi.json"),
+) -> None:
+    """Regenerate docs/api/openapi.json (source of the web client types); run from the repo."""
     from sprintlab_api.openapi import write_openapi
 
-    console.print(f"[green]wrote[/] {write_openapi()}")
+    console.print(f"[green]wrote[/] {write_openapi(out)}")
 
 
 if __name__ == "__main__":

@@ -131,6 +131,8 @@ class Worker:
             make_proxy(video, folder / PROXY)
         except VideoReadError as exc:  # the analysis below reports the unreadable video
             log.warning("no browser video for clip %s: %s", clip_id, exc)
+        except Exception:  # the player needs it, the analysis does not: never stop the queue here
+            log.exception("browser video of clip %s failed", clip_id)
         try:
             report = analyze(
                 video,

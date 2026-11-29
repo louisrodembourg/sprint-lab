@@ -8,7 +8,8 @@ from pathlib import Path
 
 from sprintlab_api.app import create_app
 
-OPENAPI_PATH = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.json"
+#: Committed location, relative to the repository root (the freshness test runs from there).
+OPENAPI_PATH = Path("docs/api/openapi.json")
 
 
 def openapi_json() -> str:

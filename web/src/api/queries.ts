@@ -50,11 +50,18 @@ export function useReport(clipId: number, enabled: boolean) {
   });
 }
 
+/** POLL_MS: how often a clip page re-reads an unfinished clip (opened while it is analysed). */
+export const POLL_MS = 2_000;
+
 export function useClip(clipId: number) {
   return useQuery({
     queryKey: keys.clip(clipId),
     queryFn: ({ signal }) =>
       unwrap(api.GET("/api/clips/{clip_id}", { params: { path: { clip_id: clipId } }, signal })),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === undefined || status === "done" || status === "failed" ? false : POLL_MS;
+    },
   });
 }
 

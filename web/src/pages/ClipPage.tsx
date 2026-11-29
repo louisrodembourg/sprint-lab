@@ -44,6 +44,13 @@ function Analysis({ id }: { id: number }) {
     const missing = isClientError(clip.error) && clip.error.status === 404;
     return <Problem>{missing ? t("analysis.notFound") : errorText(clip.error, t)}</Problem>;
   }
+  if (clip.data.status === "failed") {
+    return (
+      <Problem sessionId={clip.data.session_id}>
+        {t("analysis.failed", { error: clip.data.error ?? "" })}
+      </Problem>
+    );
+  }
   if (clip.data.status !== "done") {
     return <Problem sessionId={clip.data.session_id}>{t("analysis.notReady")}</Problem>;
   }
@@ -78,7 +85,7 @@ function Done({ clip }: { clip: ClipRead }) {
     return <Problem sessionId={clip.session_id}>{errorText(report.error, t)}</Problem>;
   }
   const r = report.data;
-  const entries = catalog.data ?? [];
+  const entries = catalog.data;
   const lang = i18n.language === "en" ? "en" : "fr";
   const duration = times?.at(-1) ?? r.qc?.probe.duration_s ?? 1;
   const ok = r.verdict === "ok";
@@ -125,15 +132,26 @@ function Done({ clip }: { clip: ClipRead }) {
               onTime={onTime}
             />
           ) : (
-            <video
-              ref={videoRef}
-              src={`/api/clips/${String(clip.id)}/video`}
-              controls
-              muted
-              playsInline
-              aria-label={t("analysis.video")}
-              className="w-full rounded-xl bg-black"
-            />
+            <>
+              <video
+                ref={videoRef}
+                src={`/api/clips/${String(clip.id)}/video`}
+                controls
+                muted
+                playsInline
+                aria-label={t("analysis.video")}
+                onTimeUpdate={(e) => {
+                  onTime(e.currentTarget.currentTime);
+                }}
+                onSeeked={(e) => {
+                  onTime(e.currentTarget.currentTime);
+                }}
+                className="w-full rounded-xl bg-black"
+              />
+              {track.isError && (
+                <p className="text-xs text-stone-500 dark:text-stone-400">{t("analysis.noSkeleton")}</p>
+              )}
+            </>
           )}
           {r.events && <Timeline events={r.events} duration={duration} time={time} onSeek={seek} />}
         </div>
@@ -147,8 +165,13 @@ function Done({ clip }: { clip: ClipRead }) {
           <CurvesChart curves={r.curves ?? []} events={r.events} time={time} onSeek={seek} />
         </div>
       )}
-      {ok && <AdviceCards advice={r.advice ?? []} catalog={entries} />}
-      {(r.metrics ?? []).length > 0 && (
+      {catalog.isError && (
+        <p role="alert" className="text-sm text-track-700 dark:text-track-500">
+          {t("analysis.catalogError")}
+        </p>
+      )}
+      {entries && ok && <AdviceCards advice={r.advice ?? []} catalog={entries} />}
+      {entries && (r.metrics ?? []).length > 0 && (
         <div className={card}>
           <MetricsTable report={r} catalog={entries} />
         </div>

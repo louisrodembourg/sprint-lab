@@ -2,7 +2,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { CatalogEntry, Schemas } from "../../api/client";
-import { formatValue } from "./format";
+import { formatNumber, formatValue } from "./format";
 
 type Advice = Schemas["Advice"];
 
@@ -13,7 +13,7 @@ function AdviceCard({ advice: a, name }: { advice: Advice; name: string }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === "en" ? "en" : "fr";
   const fmt = (v: number) => formatValue(v, a.unit as "deg", i18n.language, t);
-  const num = (v: number, d = 2) => v.toFixed(d);
+  const num = (v: number, d = 2) => formatNumber(v, d, i18n.language);
   return (
     <article className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
       <header className="flex items-start gap-3">
@@ -27,9 +27,7 @@ function AdviceCard({ advice: a, name }: { advice: Advice; name: string }) {
           </h3>
           <p className="font-mono text-xs tabular-nums text-stone-600 dark:text-stone-400">
             {t("analysis.youVsElite", { value: fmt(a.value), mean: fmt(a.elite_mean), sd: fmt(a.elite_sd) })}{" "}
-            · z ={" "}
-            {a.z >= 0 ? "+" : ""}
-            {num(a.z, 1)} · {t("analysis.confidence", { percent: Math.round(a.confidence * 100) })}
+            · z = {formatNumber(a.z, 1, i18n.language, true)} · {t("analysis.confidence", { percent: Math.round(a.confidence * 100) })}
           </p>
         </div>
       </header>

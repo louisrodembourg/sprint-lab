@@ -5,6 +5,7 @@ import type { PoseTrack } from "../../api/client";
 import { frameAt, seekTime } from "../../player/frames";
 import { drawSkeleton } from "../../player/skeleton";
 import { Segmented } from "../Segmented";
+import { formatNumber } from "./format";
 import { subtle } from "../ui";
 
 const SPEEDS = ["0.25", "0.5", "1"] as const;
@@ -24,7 +25,7 @@ interface Props {
  * presented (`requestVideoFrameCallback`) gives its media time, looked up in the keypoint times.
  */
 export function VideoPlayer({ src, track, videoRef, onTime }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -100,7 +101,8 @@ export function VideoPlayer({ src, track, videoRef, onTime }: Props) {
   const toggle = () => {
     const video = videoRef.current;
     if (video === null) return;
-    if (video.paused) void video.play();
+    // A play interrupted by a pause (frame step) rejects: nothing to report.
+    if (video.paused) video.play().catch(() => undefined);
     else video.pause();
   };
 
@@ -175,7 +177,7 @@ export function VideoPlayer({ src, track, videoRef, onTime }: Props) {
           <span className="sr-only">{t("analysis.nextFrame")}</span>
         </button>
         <span className="font-mono text-xs tabular-nums text-stone-600 dark:text-stone-400">
-          {t("analysis.frame", { frame })} · {time.toFixed(3)} s
+          {t("analysis.frame", { frame })} · {formatNumber(time, 3, i18n.language)} s
         </span>
         <span className="ml-auto flex items-center gap-3">
           <label className="flex items-center gap-1.5 text-xs">

@@ -2,7 +2,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { CatalogEntry, Report, Schemas } from "../../api/client";
-import { formatValue } from "./format";
+import { formatNumber, formatValue } from "./format";
 
 type Comparison = Schemas["Comparison"];
 type MetricValue = Schemas["MetricValue"];
@@ -65,7 +65,7 @@ export const MetricsTable = memo(function MetricsTable({ report, catalog }: Prop
   const entries = new Map(catalog.map((c) => [c.metric_id, c]));
   const comparisons = new Map((report.comparisons ?? []).map((c) => [c.metric.metric_id, c]));
   const metrics = (report.metrics ?? []).filter((m) => m.value !== null);
-  const phaseOf = (m: MetricValue) => entries.get(m.metric_id)?.phase ?? "set";
+  const phaseOf = (m: MetricValue) => entries.get(m.metric_id)?.phase;
   const fmt = (v: number, unit: MetricValue["unit"]) => formatValue(v, unit, i18n.language, t);
 
   return (
@@ -129,8 +129,7 @@ export const MetricsTable = memo(function MetricsTable({ report, catalog }: Prop
                           <span className="flex items-center gap-2">
                             <EliteBand metric={m} comparison={c} />
                             <span className="font-mono text-xs tabular-nums">
-                              z = {c.z >= 0 ? "+" : ""}
-                              {c.z.toFixed(1)}
+                              z = {formatNumber(c.z, 1, i18n.language, true)}
                             </span>
                             {c.significant && (
                               <span className="sr-only">{t("analysis.significant")}</span>

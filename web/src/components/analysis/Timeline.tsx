@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { StartEvents } from "../../api/client";
 import { SIDE_COLORS } from "../../player/skeleton";
 import { eventLabel } from "./eventLabels";
+import { formatNumber } from "./format";
 
 interface Props {
   events: StartEvents;
@@ -13,8 +14,10 @@ interface Props {
 
 /** Start events and ground contacts on the clip's time axis; click one to show it in the video. */
 export function Timeline({ events, duration, time, onSeek }: Props) {
-  const { t } = useTranslation();
-  const pct = (s: number) => `${(100 * Math.min(Math.max(s / duration, 0), 1)).toFixed(3)}%`;
+  const { t, i18n } = useTranslation();
+  const n = (v: number) => formatNumber(v, 3, i18n.language);
+  const span = duration > 0 ? duration : 1;
+  const pct = (s: number) => `${(100 * Math.min(Math.max(s / span, 0), 1)).toFixed(3)}%`;
   const points = events.events.filter((e) => e.name !== "touchdown" && e.name !== "toe_off");
   const [setFrom = 0, setTo = 0] = events.set_window;
 
@@ -33,7 +36,7 @@ export function Timeline({ events, duration, time, onSeek }: Props) {
           <button
             key={`${e.name}-${String(e.frame)}`}
             type="button"
-            title={`${eventLabel(e, t)} · ${e.t.toFixed(3)} s ± ${(e.uncertainty_s * 1000).toFixed(0)} ms`}
+            title={`${eventLabel(e, t)} · ${n(e.t)} s ± ${formatNumber(e.uncertainty_s * 1000, 0, i18n.language)} ms`}
             aria-label={eventLabel(e, t)}
             onClick={() => {
               onSeek(e.t);
@@ -46,7 +49,7 @@ export function Timeline({ events, duration, time, onSeek }: Props) {
           <button
             key={c.step}
             type="button"
-            title={`${t("events.contact", { step: c.step, side: t(`sides.${c.side as "left"}`) })} · ${c.touchdown.t.toFixed(3)}–${c.toe_off.t.toFixed(3)} s`}
+            title={`${t("events.contact", { step: c.step, side: t(`sides.${c.side as "left"}`) })} · ${n(c.touchdown.t)}–${n(c.toe_off.t)} s`}
             aria-label={t("events.contact", { step: c.step, side: t(`sides.${c.side as "left"}`) })}
             onClick={() => {
               onSeek(c.touchdown.t);

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { Schemas, StartEvents } from "../../api/client";
 import { frameAt } from "../../player/frames";
 import { eventLabel } from "./eventLabels";
+import { formatNumber } from "./format";
 
 type Curve = Schemas["Curve"];
 
@@ -78,7 +79,7 @@ export function CurvesChart({ curves, events, time, onSeek }: Props) {
         <h2 id="curves-title" className="text-sm font-medium">
           {t("analysis.curves")}
         </h2>
-        <ul className="flex flex-wrap gap-3 text-xs" aria-label="legend">
+        <ul className="flex flex-wrap gap-3 text-xs" aria-label={t("analysis.legend")}>
           {curves.map((c, k) => (
             <li key={c.curve_id} className="flex items-center gap-1.5">
               <span aria-hidden className="h-0.5 w-4 rounded" style={{ background: SERIES[k % 3] }} />
@@ -107,35 +108,37 @@ export function CurvesChart({ curves, events, time, onSeek }: Props) {
             <g key={v}>
               <line x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} stroke="currentColor" strokeOpacity={0.15} />
               <text x={M.left - 6} y={y(v) + 4} textAnchor="end" fontSize={11} fill="currentColor">
-                {v}°
+                {formatNumber(v, 0, i18n.language)}°
               </text>
             </g>
           ))}
           {xTicks.map((s) => (
             <text key={s} x={x(s)} y={H - 10} textAnchor="middle" fontSize={11} fill="currentColor">
-              {s.toFixed(1)} s
+              {formatNumber(s, 1, i18n.language)} s
             </text>
           ))}
           {marks.map((e, k) => (
             <g key={`${e.name}-${String(e.frame)}`}>
               <line x1={x(e.t)} x2={x(e.t)} y1={M.top} y2={M.top + PH} stroke="currentColor" strokeOpacity={0.35} strokeDasharray="3 3" />
               <text x={x(e.t)} y={M.top - 8 - (k % 2) * 11} textAnchor="middle" fontSize={10} fill="currentColor">
-                {e.name === "touchdown" ? `TD${String(e.step ?? "")}` : eventLabel(e, t)}
+                {e.name === "touchdown" ? t("events.touchdownShort", { step: e.step ?? "" }) : eventLabel(e, t)}
               </text>
             </g>
           ))}
           {curves.map((c, k) => (
             <path key={c.curve_id} d={path(c, x, y)} fill="none" stroke={SERIES[k % 3]} strokeWidth={2} strokeLinejoin="round" />
           ))}
-          <line
-            data-testid="curves-cursor"
-            x1={x(time)}
-            x2={x(time)}
-            y1={M.top}
-            y2={M.top + PH}
-            className="stroke-track-600"
-            strokeWidth={1.5}
-          />
+          {time >= t0 && time <= t1 + 0.05 && (
+            <line
+              data-testid="curves-cursor"
+              x1={x(Math.min(time, t1))}
+              x2={x(Math.min(time, t1))}
+              y1={M.top}
+              y2={M.top + PH}
+              className="stroke-track-600"
+              strokeWidth={1.5}
+            />
+          )}
           {hi !== null && (
             <g>
               <line x1={x(times[hi] ?? 0)} x2={x(times[hi] ?? 0)} y1={M.top} y2={M.top + PH} stroke="currentColor" strokeOpacity={0.5} />
@@ -154,13 +157,13 @@ export function CurvesChart({ curves, events, time, onSeek }: Props) {
             className="pointer-events-none absolute top-2 rounded-md border border-stone-200 bg-white/95 px-2 py-1 text-xs shadow-sm dark:border-stone-700 dark:bg-stone-900/95"
             style={{ left: `${String((x(times[hi] ?? 0) / W) * 100)}%`, transform: "translateX(8px)" }}
           >
-            <div className="font-mono tabular-nums">{(times[hi] ?? 0).toFixed(3)} s</div>
+            <div className="font-mono tabular-nums">{formatNumber(times[hi] ?? 0, 3, i18n.language)} s</div>
             {curves.map((c) => {
               const v = c.values[hi];
               return (
                 <div key={c.curve_id} className="flex justify-between gap-3">
                   <span>{c[`name_${lang}`]}</span>
-                  <span className="font-mono tabular-nums">{v == null ? "–" : `${v.toFixed(1)}°`}</span>
+                  <span className="font-mono tabular-nums">{v == null ? "–" : `${formatNumber(v, 1, i18n.language)}°`}</span>
                 </div>
               );
             })}

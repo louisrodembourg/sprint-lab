@@ -1,26 +1,26 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { isClientError, type ClipStatus, type SessionRead } from "../api/client";
 import { useSessions } from "../api/queries";
+import { NewSessionForm } from "../components/NewSessionForm";
 import { StatusBadge } from "../components/StatusBadge";
+import { formatDay } from "../format";
 
 const ORDER: readonly ClipStatus[] = ["uploading", "queued", "running", "done", "failed"];
-
-/** `YYYY-MM-DD` as a calendar day (no time zone shift). */
-function formatDay(day: string, lang: string): string {
-  const [y = 1970, m = 1, d = 1] = day.split("-").map(Number);
-  return new Intl.DateTimeFormat(lang, { dateStyle: "full", timeZone: "UTC" }).format(
-    new Date(Date.UTC(y, m - 1, d)),
-  );
-}
 
 function SessionCard({ session }: { session: SessionRead }) {
   const { t, i18n } = useTranslation();
   const counts = ORDER.map((s) => [s, session.clips.filter((c) => c.status === s).length] as const);
   return (
-    <li className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
+    <li className="relative rounded-xl border border-stone-200 bg-white p-4 transition-colors hover:border-track-500 dark:border-stone-800 dark:bg-stone-900">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-medium first-letter:uppercase">{formatDay(session.day, i18n.language)}</h2>
+        <h2 className="font-medium first-letter:uppercase">
+          {/* The whole card is the link (stretched over it). */}
+          <Link to={`/sessions/${session.id}`} className="after:absolute after:inset-0">
+            {formatDay(session.day, i18n.language)}
+          </Link>
+        </h2>
         <span className="text-sm text-stone-500 dark:text-stone-400">
           {t("sessions.clips", { count: session.clips.length })}
         </span>
@@ -80,6 +80,7 @@ export function SessionsPage() {
         {t("sessions.title")}
       </h1>
       <div className="mt-6 space-y-4">
+        <NewSessionForm />
         {sessions.isError && (
           // A failed background refresh keeps the sessions already loaded below the alert.
           <LoadError

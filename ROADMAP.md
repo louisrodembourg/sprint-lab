@@ -48,7 +48,7 @@ need real videos → "Pending real data" below).
 - [ ] Video player with skeleton overlay (frame-accurate)
 - [ ] Side-by-side / overlay comparison with an elite clip, synced on events
 - [ ] Phase-normalised angle curves, deviation table, advice cards with confidence
-- [ ] Session history; FR/EN UI
+- [x] Sessions and history: create / delete sessions, drag-and-drop upload (start type remembered), live analysis progress (SSE), inconclusive reasons FR/EN
 - [ ] Playwright tests; Dockerfile + docker compose
 
 ## Phase 3 — Elite library & progression

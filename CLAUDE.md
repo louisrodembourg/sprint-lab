@@ -35,7 +35,9 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   i18next (FR reference locale `src/locales/fr.ts`; `en.ts` is type-checked against it, default FR).
   `src/api/schema.d.ts` is generated from `docs/api/openapi.json` (`npm run gen:api`, CI fails if stale);
   calls go through `api` / `unwrap` in `src/api/client.ts`. Tests: Vitest + Testing Library + MSW 3
-  (`src/test/server.ts`, `renderApp`). Node ≥ 22.22; regenerate the lockfile with npm 11
+  (`src/test/server.ts`, `renderApp`); jsdom has no EventSource, tests drive `FakeEventSource`.
+  Uploads use XMLHttpRequest (upload progress), live clip state comes from SSE into the React Query
+  cache (`useClipProgress` → `storeClip`); analysis step names are translated under `steps.*`. Node ≥ 22.22; regenerate the lockfile with npm 11
   (`npx npm@11 install`: npm 10.9 crashes resolving vitest's optional peers), CI uses `npm ci`.
 - Lint/format: ruff (line length 100). Types: mypy `--strict`. Tests: pytest (+ pytest-cov).
 - Angles in degrees, times in seconds, distances in metres **and** normalised ratios (leg length / height).

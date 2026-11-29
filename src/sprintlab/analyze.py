@@ -81,6 +81,11 @@ _CAMERA_UNVERIFIED = _ReasonTemplate(
     "Camera stability could not be verified (too little background texture)",
     "Stabilité de la caméra non vérifiable (arrière-plan trop uniforme)",
 )
+_SYNTHETIC_POSE = Reason(
+    code="synthetic_pose",
+    en="Demo: the skeleton is a replayed synthetic start, not detected in this video",
+    fr="Démo : le squelette est un départ synthétique rejoué, pas détecté dans cette vidéo",
+)
 _NO_START = _ReasonTemplate("no_start", "No block start found", "Aucun départ de blocs trouvé")
 _IMPLAUSIBLE = _ReasonTemplate(
     "implausible_events", "No plausible block start", "Pas de départ de blocs plausible"
@@ -194,6 +199,8 @@ def analyze(
         raw.to_parquet(out_dir / "keypoints.parquet")
         report.files["keypoints"] = "keypoints.parquet"
     report.pose = {k: str(v) for k, v in raw.meta.items() if k in ("model", "pose_weights_sha256")}
+    if report.pose.get("model", "").startswith("synthetic"):
+        report.reasons.append(_SYNTHETIC_POSE)  # never mistaken for an analysis of the footage
 
     step("camera motion")
     try:

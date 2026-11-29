@@ -11,8 +11,11 @@ from the sprint-science literature, with ranked, sourced and confidence-scored c
 ![Skeleton overlay of a synthetic block start](docs/assets/demo.gif)
 <sub>Overlay renderer on a synthetic block start (known event times, used by the tests and benchmarks).</sub>
 
-> Phase 1 (end-to-end CLI pipeline) is done; validation on real protocol videos and the hand-labelled
-> benchmarks are pending. Phase 2 (web app) is next. See [ROADMAP.md](ROADMAP.md).
+![The web app: upload, frame-accurate skeleton player, comparison of two starts](docs/assets/ui.gif)
+<sub>The web app (French UI) on the same synthetic start, recorded by the end-to-end test.</sub>
+
+> Phase 1 (CLI pipeline) and Phase 2 (web app) are built; validation on real protocol videos and the
+> hand-labelled benchmarks are pending. See [ROADMAP.md](ROADMAP.md).
 
 ## What it does
 - **Quality gate first:** real frame rate and timing from decoded PTS, blur, resolution, and a
@@ -29,6 +32,10 @@ from the sprint-science literature, with ranked, sourced and confidence-scored c
   ranked by `min(|z|, 3) × importance × confidence` and shows the full calculation.
 - **Outputs:** `report.json`, a bilingual (FR/EN) static HTML report with angle curves, and an
   annotated video. Block and three-point starts are supported.
+- **Web app (FR/EN, light/dark):** training sessions, drag-and-drop upload with live analysis
+  progress, a frame-accurate skeleton player (`requestVideoFrameCallback` media time → keypoint
+  PTS), event timeline, synced angle curves, measurements against elite bands, advice cards with
+  their calculation, and the comparison of two starts synced piecewise on their shared events.
 
 ## Architecture
 ```mermaid
@@ -42,9 +49,12 @@ flowchart LR
   M --> C[compare: elite norms YAML]
   C --> A[advice: ranked cues FR/EN]
   A --> R[report: JSON, HTML, annotated video]
+  R --> API[FastAPI: sessions, worker, SSE, H.264 proxy]
+  API --> WEB[React: player, curves, compare]
 ```
-The core library (`src/sprintlab/`) has no UI dependency; the FastAPI + React app (Phase 2) will
-consume `report.json`. Every structural choice is an [ADR](docs/adr/).
+The core library (`src/sprintlab/`) has no UI dependency; the FastAPI API (`src/sprintlab_api/`)
+runs analyses in a background worker and the React app (`web/`) uses a client generated from its
+OpenAPI schema. Every structural choice is an [ADR](docs/adr/).
 
 ## Results so far
 Event detection on 20 synthetic starts with known times ([full tables](docs/benchmarks/events-synthetic.md)) — an algorithmic lower bound, not yet real-video error:
@@ -69,6 +79,12 @@ Event detection on 20 synthetic starts with known times ([full tables](docs/benc
 - Hand-held or panning clips are rejected (camera-motion compensation is planned for Phase 3).
 
 ## Quickstart
+With Docker (the web app at http://localhost:8000; videos stay in a local volume):
+```bash
+git clone https://github.com/louisrodembourg/sprint-lab.git && cd sprint-lab
+docker compose up --build
+```
+Or the command line:
 ```bash
 git clone https://github.com/louisrodembourg/sprint-lab.git && cd sprint-lab
 uv sync
@@ -85,10 +101,11 @@ uv run pre-commit install
 uv run pytest --cov
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 
-# Web app (work in progress, Phase 2): API + UI with hot reload
+# Web app: API + UI with hot reload
 uv run sprintlab serve                 # http://127.0.0.1:8000/api
 cd web && npm ci && npm run dev        # http://localhost:5173 (FR/EN, light/dark)
 npm run typecheck && npm run lint && npm test
+npm run e2e                            # Playwright, built app + synthetic pose model
 ```
 
 ## License

@@ -50,7 +50,7 @@ need real videos → "Pending real data" below).
 - [x] Angle curves synced with the video, measurement table with elite bands, advice cards with the priority calculation, quality block
 - [x] Phase-normalised curves (event k at x = k) and measurement deltas B − A with the start closer to the elite
 - [x] Sessions and history: create / delete sessions, drag-and-drop upload (start type remembered), live analysis progress (SSE), inconclusive reasons FR/EN
-- [ ] Playwright tests; Dockerfile + docker compose
+- [x] Playwright end-to-end tests (synthetic pose model, no weights); Dockerfile + docker compose (ADR 0011), both in CI
 
 ## Phase 3 — Elite library & progression
 - [ ] TV clip ingestion: camera-motion compensation, usability filtering (posture-only metrics)

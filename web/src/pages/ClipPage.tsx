@@ -119,6 +119,11 @@ function Done({ clip }: { clip: ClipRead }) {
             {t("compare.open")}
           </Link>
         </div>
+        {(r.reasons ?? []).some((reason) => reason.code === "synthetic_pose") && (
+          <p role="note" className="mt-2 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            {(r.reasons ?? []).find((reason) => reason.code === "synthetic_pose")?.[lang]}
+          </p>
+        )}
         {!ok && (r.reasons ?? []).length > 0 && (
           <ul className="mt-2 list-disc pl-5 text-sm text-amber-800 dark:text-amber-300">
             {(r.reasons ?? []).map((reason, i) => (
@@ -130,7 +135,10 @@ function Done({ clip }: { clip: ClipRead }) {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-4">
-          {track.data ? (
+          {track.isPending ? (
+            // Wait for the keypoints: one video element, not a plain one swapped for the player.
+            <div className="aspect-video animate-pulse rounded-xl bg-stone-200 dark:bg-stone-800" />
+          ) : track.data ? (
             <VideoPlayer
               src={`/api/clips/${String(clip.id)}/video`}
               track={track.data}
@@ -154,12 +162,10 @@ function Done({ clip }: { clip: ClipRead }) {
                 }}
                 className="w-full rounded-xl bg-black"
               />
-              {track.isError && (
-                <p className="text-xs text-stone-500 dark:text-stone-400">{t("analysis.noSkeleton")}</p>
-              )}
+              <p className="text-xs text-stone-500 dark:text-stone-400">{t("analysis.noSkeleton")}</p>
             </>
           )}
-          {r.events && <Timeline events={r.events} duration={duration} time={time} onSeek={seek} />}
+          {r.events && !track.isPending && <Timeline events={r.events} duration={duration} time={time} onSeek={seek} />}
         </div>
         <div className={card}>
           <QualityPanel report={r} />

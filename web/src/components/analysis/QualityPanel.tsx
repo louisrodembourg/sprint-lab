@@ -2,6 +2,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Report, Schemas } from "../../api/client";
+import { formatNumber } from "./format";
 
 type Status = Schemas["Status"];
 
@@ -38,10 +39,10 @@ export const QualityPanel = memo(function QualityPanel({ report }: { report: Rep
       <ul className="space-y-1 text-stone-600 dark:text-stone-400">
         {report.camera && (
           <li>
-            {t("analysis.camera")} {t("analysis.cameraDrift", { drift: (report.camera.drift_h * 100).toFixed(1) })}
+            {t("analysis.camera")} {t("analysis.cameraDrift", { drift: formatNumber(report.camera.drift_h * 100, 1, i18n.language) })}
           </li>
         )}
-        {report.noise_px != null && <li>{t("analysis.noise", { noise: report.noise_px.toFixed(1) })}</li>}
+        {report.noise_px != null && <li>{t("analysis.noise", { noise: formatNumber(report.noise_px, 1, i18n.language) })}</li>}
         {model && (
           <li>
             {t("analysis.pose")} <span className="font-mono text-xs">{model}</span>

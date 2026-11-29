@@ -11,6 +11,7 @@ export default defineConfig({
   preview: { proxy: { "/api": api } },
   test: {
     environment: "jsdom",
+    include: ["src/**/*.test.{ts,tsx}"], // e2e/ is Playwright's
     setupFiles: ["src/test/setup.ts"],
     coverage: {
       provider: "v8",

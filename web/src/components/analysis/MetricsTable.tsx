@@ -128,7 +128,7 @@ export const MetricsTable = memo(function MetricsTable({ report, catalog }: Prop
                         {c && (
                           <span className="flex items-center gap-2">
                             <EliteBand metric={m} comparison={c} />
-                            <span className="font-mono text-xs tabular-nums">
+                            <span className="font-mono text-xs tabular-nums whitespace-nowrap">
                               z = {formatNumber(c.z, 1, i18n.language, true)}
                             </span>
                             {c.significant && (

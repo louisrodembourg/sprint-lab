@@ -1,0 +1,60 @@
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from sprintlab.norms import load_norms
+
+GOOD = """
+_c: &c
+  population: {level: elite, sex: M, n: 8, cohort: X}
+  method: video
+  source: {citation: A, doi: "10.1/x", location: "Table 1", accessed_via: pdf}
+  definition_match: same
+  evidence_level: B
+  reliability: medium
+norms:
+  - <<: *c
+    norm_id: a__x
+    metric_id: block_time
+    mean: 0.34
+    sd: 0.02
+    unit: s
+    better: target
+    importance: 0.3
+    importance_rationale: descriptive
+"""
+
+
+def test_repository_norms_load_and_are_sourced() -> None:
+    norms = load_norms()
+    assert len(norms) >= 20
+    for ns in norms.values():
+        for n in ns:
+            assert n.source.location.startswith(("Table", "Fig")), n.norm_id
+            assert n.source.doi.startswith("10.")
+
+
+def test_overlapping_cohorts_are_identifiable() -> None:
+    cohorts = {n.population.cohort for ns in load_norms().values() for n in ns}
+    assert cohorts == {"WIC2018-60m-men-final"}  # both sources: the same 8 athletes
+
+
+def test_schema_rejects_bad_entries(tmp_path: Path) -> None:
+    (tmp_path / "ok.yaml").write_text(GOOD)
+    assert "block_time" in load_norms(tmp_path)
+
+    (tmp_path / "ok.yaml").write_text(GOOD.replace("better: target", "better: lower"))
+    with pytest.raises(ValidationError, match="justified importance"):
+        load_norms(tmp_path)
+
+    (tmp_path / "ok.yaml").write_text(GOOD.replace("sd: 0.02", "sd: 0"))
+    with pytest.raises(ValidationError):
+        load_norms(tmp_path)
+
+
+def test_duplicate_norm_ids_are_rejected(tmp_path: Path) -> None:
+    (tmp_path / "a.yaml").write_text(GOOD)
+    (tmp_path / "b.yaml").write_text(GOOD)
+    with pytest.raises(ValueError, match="duplicate"):
+        load_norms(tmp_path)

@@ -1,0 +1,199 @@
+# Bezodis IN, Brazil A, von Lieres und Wilkau HC, et al. (2019). World-Class Male Sprinters and
+# High Hurdlers Have Similar Start and Initial Acceleration Techniques. Front Sports Act Living 1:23.
+# Values transcribed from the full-text HTML tables (Table 2: durations; Table 3: set position).
+# Cohort: the 8 men's 60 m finalists of the 2018 IAAF World Indoor Championships — the SAME athletes
+# as Walker et al. (2021): do not average both sources as independent samples.
+# Conventions (Fig. 2): segment angles anticlockwise from the global forward horizontal; joint
+# angles with extension positive (180° = straight). 150 Hz video, 4 cameras, DLT then projection on
+# the sagittal plane, zero-lag Butterworth (mean 13.3 Hz).
+
+_common: &common
+  population: &pop
+    level: "World-class, 2018 World Indoor 60 m finalists"
+    sex: M
+    n: 8
+    cohort: "WIC2018-60m-men-final"
+  method: "3D DLT (4 x 150 Hz cameras) projected on the sagittal plane, manual digitising"
+  evidence_level: B
+  reliability: medium
+
+_descriptive: &descriptive
+  better: target
+  importance: 0.3
+  importance_rationale: >-
+    Descriptive world-class reference: the source reports no association of this variable with
+    start performance (n = 8, homogeneous group). Judgement-based weight, kept low.
+
+norms:
+  # --- Set position (Table 3) ---------------------------------------------------------------
+  - <<: [*common, *descriptive]
+    norm_id: set_front_knee_angle__bezodis2019
+    metric_id: set_front_knee_angle
+    mean: 93
+    sd: 5
+    unit: deg
+    source: &t3
+      citation: "Bezodis IN et al. (2019) Front Sports Act Living 1:23"
+      doi: "10.3389/fspor.2019.00023"
+      location: "Table 3, set position, sprinters"
+      accessed_via: "Frontiers full-text HTML, table transcribed verbatim"
+    definition_match: "Front knee joint angle in the set position; extension positive, 180° = straight."
+
+  - <<: [*common, *descriptive]
+    norm_id: set_rear_knee_angle__bezodis2019
+    metric_id: set_rear_knee_angle
+    mean: 121
+    sd: 10
+    unit: deg
+    source: *t3
+    definition_match: "Rear knee joint angle in the set position; extension positive, 180° = straight."
+
+  - <<: [*common, *descriptive]
+    norm_id: set_front_hip_angle__bezodis2019
+    metric_id: set_front_hip_angle
+    mean: 45
+    sd: 7
+    unit: deg
+    source: *t3
+    definition_match: "Front hip joint angle (trunk-thigh) in the set position; extension positive."
+
+  - <<: [*common, *descriptive]
+    norm_id: set_rear_hip_angle__bezodis2019
+    metric_id: set_rear_hip_angle
+    mean: 80
+    sd: 9
+    unit: deg
+    source: *t3
+    definition_match: "Rear hip joint angle (trunk-thigh) in the set position; extension positive."
+
+  - <<: [*common, *descriptive]
+    norm_id: set_trunk_angle__bezodis2019
+    metric_id: set_trunk_angle
+    mean: -19
+    sd: 4
+    unit: deg
+    source: *t3
+    definition_match: >-
+      Trunk segment angle, anticlockwise from forward horizontal (negative = shoulders below hips).
+    notes: "Our trunk is mid-hip to mid-shoulder; the authors' trunk endpoints are those of their 17-point model."
+
+  - <<: [*common, *descriptive]
+    norm_id: set_front_shank_angle__bezodis2019
+    metric_id: set_front_shank_angle
+    mean: 31
+    sd: 5
+    unit: deg
+    source: *t3
+    definition_match: "Front shank segment angle, anticlockwise from forward horizontal."
+
+  - <<: [*common, *descriptive]
+    norm_id: set_rear_shank_angle__bezodis2019
+    metric_id: set_rear_shank_angle
+    mean: 22
+    sd: 2
+    unit: deg
+    source: *t3
+    definition_match: "Rear shank segment angle, anticlockwise from forward horizontal."
+
+  # --- Block phase and steps (Table 2) -------------------------------------------------------
+  - <<: [*common]
+    norm_id: reaction_time__bezodis2019
+    metric_id: reaction_time
+    mean: 0.155
+    sd: 0.010
+    unit: s
+    source: &t2
+      citation: "Bezodis IN et al. (2019) Front Sports Act Living 1:23"
+      doi: "10.3389/fspor.2019.00023"
+      location: "Table 2, sprinters"
+      accessed_via: "Frontiers full-text HTML, table transcribed verbatim"
+    definition_match: "Gun to first movement. Our signal is a hand clap timed by a helper."
+    better: target
+    importance: 0.2
+    importance_rationale: >-
+      Official reaction times; with a hand clap instead of a gun the measure mostly reflects the
+      helper's timing, so it is reported but weighted very low.
+    reliability: low
+
+  - <<: [*common, *descriptive]
+    norm_id: double_leg_push_time__bezodis2019
+    metric_id: double_leg_push_time
+    mean: 0.194
+    sd: 0.018
+    unit: s
+    source: *t2
+    definition_match: >-
+      First movement to rear-foot block exit. The paper does not define the instants explicitly;
+      the name and the reported total (reaction + pushes = total block time) imply this definition.
+
+  - <<: [*common, *descriptive]
+    norm_id: single_leg_push_time__bezodis2019
+    metric_id: single_leg_push_time
+    mean: 0.148
+    sd: 0.018
+    unit: s
+    source: *t2
+    definition_match: "Rear-foot to front-foot block exit (same caveat as double-leg push time)."
+
+  - <<: [*common, *descriptive]
+    norm_id: flight_time_1__bezodis2019
+    metric_id: flight_time_1
+    mean: 0.044
+    sd: 0.012
+    unit: s
+    source: *t2
+    definition_match: "Front-foot block exit to first touchdown (flights 2-4 are named GCkTO-GCk+1TD)."
+
+  - <<: [*common, *descriptive]
+    norm_id: flight_time_2__bezodis2019
+    metric_id: flight_time_2
+    mean: 0.058
+    sd: 0.012
+    unit: s
+    source: *t2
+    definition_match: "First toe-off to second touchdown (GC1TO-GC2TD)."
+
+  - <<: [*common, *descriptive]
+    norm_id: flight_time_3__bezodis2019
+    metric_id: flight_time_3
+    mean: 0.063
+    sd: 0.012
+    unit: s
+    source: *t2
+    definition_match: "GC2TO-GC3TD."
+
+  - <<: [*common, *descriptive]
+    norm_id: flight_time_4__bezodis2019
+    metric_id: flight_time_4
+    mean: 0.072
+    sd: 0.010
+    unit: s
+    source: *t2
+    definition_match: "GC3TO-GC4TD."
+
+  - <<: [*common, *descriptive]
+    norm_id: contact_time_2__bezodis2019
+    metric_id: contact_time_2
+    mean: 0.171
+    sd: 0.014
+    unit: s
+    source: *t2
+    definition_match: "Duration of the second ground contact."
+
+  - <<: [*common, *descriptive]
+    norm_id: contact_time_3__bezodis2019
+    metric_id: contact_time_3
+    mean: 0.138
+    sd: 0.011
+    unit: s
+    source: *t2
+    definition_match: "Duration of the third ground contact."
+
+  - <<: [*common, *descriptive]
+    norm_id: contact_time_4__bezodis2019
+    metric_id: contact_time_4
+    mean: 0.136
+    sd: 0.016
+    unit: s
+    source: *t2
+    definition_match: "Duration of the fourth ground contact."

@@ -38,6 +38,11 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
 - Frame timing: always decoded-frame PTS via `sprintlab.io.video` (never index / fps); images for pose
   are rotated upright (`iter_bgr_frames`). Frame index = decoded-frame index, shown on overlays.
 - Tests needing model weights are skipped unless `SPRINTLAB_INTEGRATION=1`; CI uses `tests/fakes.py`.
+- Metrics are registered with `@metric` in `sprintlab.metrics`; `docs/metrics` is generated
+  (`sprintlab docs-metrics`) and a test fails if it is stale. Angle conventions = Bezodis 2019 /
+  Walker 2021 (segments anticlockwise from forward horizontal, distal→proximal; joints 180° = straight).
+- Norm YAML: top-level `_`-prefixed keys are anchors only; `population.cohort` identifies athletes so
+  overlapping samples are never averaged as independent.
 - PyAV and OpenCV both bundle libavdevice on macOS (harmless duplicate-class warning): never use
   OpenCV for video I/O, only for drawing / image ops.
 - Commits: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`), squash-merged PRs.

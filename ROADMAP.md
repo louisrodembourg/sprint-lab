@@ -21,8 +21,10 @@ Each phase ends with a `phase-review` (what works, measured limits, next step) a
 - [x] Orientation: running direction (feet), camera side, front leg, sagittal frame (`sprintlab clean`)
 - [ ] Calibration cascade (cones / track marks / anthropometry) with confidence — PR 3b, needs a real session video
 - [x] Events: set, first movement, rear/front foot off, touchdown / toe-off (sub-frame), clap start signal (`sprintlab events`), synthetic benchmark (`sprintlab bench-events`)
-- [ ] Metrics for set position, block exit, steps 1–4; 2D CoM (de Leva 1996)
-- [ ] Literature norms (`norms/*.yaml`) with verified citations
+- [x] 25 metrics: set position angles, block timing, contact/flight times steps 1–4, first-stance trunk/shank/thigh-separation angles (`sprintlab metrics`, generated docs/metrics)
+- [ ] 2D CoM (de Leva 1996), touchdown distance, block-exit velocity — with calibration (PR 3b), once de Leva parameters are read in the source
+- [x] Literature norms with verified citations: Bezodis 2019 (Tables 2–3), Walker 2021 (Tables 1–2) — same 8 World-class athletes, flagged as one cohort
+- [ ] More norms (other cohorts, e.g. Ciacci 2017, Nagahara; Sports Med 2019 review is behind a login)
 - [ ] Comparison + advice ranking (`min(|z|,3) × importance × confidence`)
 - [ ] Outputs: JSON, annotated video, static HTML report
 - [ ] Ground truth: ~150 hand-annotated frames + hand-labelled events

@@ -12,28 +12,36 @@ Each phase ends with a `phase-review` (what works, measured limits, next step) a
 - [x] Public GitHub repo + first green CI run
 - [x] commit-msg guard rejecting AI attribution lines
 
-## Phase 1 — MVP pipeline, end to end (CLI) ⏳ next (plan to validate)
+## Phase 1 — MVP pipeline, end to end (CLI) ✅ closed (2026-11-29), real-data items carried over
+Closed without a protocol-compliant session video: items marked ➡️ are carried over (norms → Phase 3, the others
+need real videos → "Pending real data" below).
 - [x] Capture guide (`docs/capture-protocol.md`, FR + EN) and video quality checker (`sprintlab qc`)
-- [ ] Ingestion + clip metadata schema (athlete profile done; clip metadata with calibration in PR 3)
+- ➡️ Ingestion + clip metadata schema (athlete profile done; clip metadata with calibration in PR 3)
 - [x] Pose: RTMPose Halpe26 adapter (rtmlib, ONNX CPU; CoreML rejected), athlete tracking, Parquet keypoints, overlay render
 - [x] CVAT pre-annotation export + annotation guide
 - [x] Signal: swap fix, spike rejection, PCHIP gap filling, Butterworth with automatic cut-off (Challis; Winter rejected, ADR 0005), One-Euro baseline
 - [x] Orientation: running direction (feet), camera side, front leg, sagittal frame (`sprintlab clean`)
-- [ ] Calibration cascade (cones / track marks / anthropometry) with confidence — PR 3b, needs a real session video
+- ➡️ Calibration cascade (cones / track marks / anthropometry) with confidence — PR 3b, needs a real session video
 - [x] Events: set, first movement, rear/front foot off, touchdown / toe-off (sub-frame), clap start signal (`sprintlab events`), synthetic benchmark (`sprintlab bench-events`)
 - [x] 25 metrics: set position angles, block timing, contact/flight times steps 1–4, first-stance trunk/shank/thigh-separation angles (`sprintlab metrics`, generated docs/metrics)
-- [ ] 2D CoM (de Leva 1996), touchdown distance, block-exit velocity — with calibration (PR 3b), once de Leva parameters are read in the source
+- ➡️ 2D CoM (de Leva 1996), touchdown distance, block-exit velocity — with calibration (PR 3b), once de Leva parameters are read in the source
 - [x] Literature norms with verified citations: Bezodis 2019 (Tables 2–3), Walker 2021 (Tables 1–2) — same 8 World-class athletes, flagged as one cohort
 - [x] Start type (`--start blocks|three-point`): three-point starts measured, set/push not compared with block-start norms
-- [ ] More norms (other cohorts, e.g. Ciacci 2017, Nagahara; three-point start references; Sports Med 2019 review is behind a login)
+- ➡️ More norms (other cohorts, e.g. Ciacci 2017, Nagahara; three-point start references; Sports Med 2019 review is behind a login)
 - [x] Comparison + advice ranking (`min(|z|,3) × importance × confidence`, ADR 0007), FR/EN coaching cues (evidence C), inconclusive gates
 - [x] Fixed-camera check (ADR 0008): hand-held / panning clips are inconclusive with the real reason
 - [x] Outputs: `sprintlab analyze` → report.json, annotated.mp4, static bilingual HTML report with angle curves
-- [ ] Within-athlete variability across the starts of a session (supported by `compare(within_sd=...)`, not yet computed)
-- [ ] Ground truth: ~150 hand-annotated frames + hand-labelled events
-- [ ] Benchmarks: RTMPose-m/-x vs MediaPipe vs YOLO26 (PCK, px error, fps, blur); event timing error (ms)
+- ➡️ Within-athlete variability across the starts of a session (supported by `compare(within_sd=...)`, not yet computed)
+- ➡️ Ground truth: ~150 hand-annotated frames + hand-labelled events
+- ➡️ Benchmarks: RTMPose-m/-x vs MediaPipe vs YOLO26 (PCK, px error, fps, blur); event timing error (ms)
 
-## Phase 2 — Web app MVP (FastAPI + React)
+## Pending real data (from Phase 1, done as soon as a protocol session is filmed)
+- [ ] Analyse a protocol session end to end; validate the camera-motion threshold on tripod clips
+- [ ] Calibration cascade (PR 3b) + clip metadata, 2D CoM (de Leva 1996), touchdown distance, block-exit velocity
+- [ ] Within-athlete variability across the starts of a session
+- [ ] ~150 hand-annotated frames + hand-labelled events; pose and real-video event benchmarks
+
+## Phase 2 — Web app MVP (FastAPI + React) ⏳ next (plan to validate)
 - [ ] API: analysis jobs, sessions, files
 - [ ] Video player with skeleton overlay (frame-accurate)
 - [ ] Side-by-side / overlay comparison with an elite clip, synced on events
@@ -44,6 +52,7 @@ Each phase ends with a `phase-review` (what works, measured limits, next step) a
 ## Phase 3 — Elite library & progression
 - [ ] TV clip ingestion: camera-motion compensation, usability filtering (posture-only metrics)
 - [ ] Video-based elite profile (median/MAD, ≥ 5 athletes)
+- [ ] More literature norms (other cohorts: Ciacci 2017, Nagahara; three-point start references)
 - [ ] Intra-individual variability (3–5 starts/session), MDC-based significance
 - [ ] Progression tracking, best-start comparison, 5/10 m split proxy, PDF report
 

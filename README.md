@@ -2,32 +2,89 @@
 
 [![CI](https://github.com/louisrodembourg/sprint-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/louisrodembourg/sprint-lab/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
+![coverage 93%](https://img.shields.io/badge/coverage-93%25-brightgreen)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 
-**Biomechanical analysis of sprint starts from a single phone video — benchmarked against elite athletes and the sprint-science literature.**
+**Biomechanical analysis of sprint starts from a single phone video — compared with elite athletes
+from the sprint-science literature, with ranked, sourced and confidence-scored coaching cues.**
 
-> 🚧 Phase 0 (tooling & skeleton) complete — Phase 1 (end-to-end analysis pipeline) is next. See [ROADMAP.md](ROADMAP.md).
+![Skeleton overlay of a synthetic block start](docs/assets/demo.gif)
+<sub>Overlay renderer on a synthetic block start (known event times, used by the tests and benchmarks).</sub>
 
-Sprint Lab extracts 2D pose from side-view sprint videos, splits each start into phases (set position,
-block exit, first steps), computes biomechanical metrics (joint angles, trunk and shin inclination,
-contact/flight times, step length and frequency, foot placement relative to the centre of mass) and
-compares them to an elite target profile. It returns coaching cues **ranked by importance**, each with the
-measured deviation, why it matters (with a literature source), a correction cue, and a **confidence level**.
+> Phase 1 (end-to-end CLI pipeline) is done; validation on real protocol videos and the hand-labelled
+> benchmarks are pending. Phase 2 (web app) is next. See [ROADMAP.md](ROADMAP.md).
 
-## Design principles
-- **Measured, not guessed** — pose models are benchmarked on hand-annotated sprint frames; event detection is validated against hand-labelled events.
-- **Sourced norms** — every target value comes from a cited study (population, n, mean ± SD).
-- **Honest uncertainty** — every metric carries a confidence; poor videos are flagged as inconclusive.
+## What it does
+- **Quality gate first:** real frame rate and timing from decoded PTS, blur, resolution, and a
+  fixed-camera check (background optical flow). Bad clips are reported as *inconclusive* with the
+  reason ("the camera moved: film from a tripod") instead of producing wrong numbers.
+- **2D pose** with RTMPose (Halpe26, including heels and toes), athlete tracking, left/right swap fix,
+  spike removal, gap filling and zero-lag Butterworth filtering with an automatic cut-off.
+- **Events:** set position, first movement, rear/front foot off, touchdown and toe-off of steps 1–4
+  (sub-frame), optional clap start signal from the audio track.
+- **25 metrics** (set-position angles, push time, contact/flight times, first-stance angles), each
+  with a definition, an uncertainty and a synthetic test — [docs/metrics](docs/metrics/).
+- **Comparison with elite norms** from verified citations (Bezodis 2019, Walker 2021): a deviation
+  is significant only if it exceeds both one elite SD and the measurement uncertainty; advice is
+  ranked by `min(|z|, 3) × importance × confidence` and shows the full calculation.
+- **Outputs:** `report.json`, a bilingual (FR/EN) static HTML report with angle curves, and an
+  annotated video. Block and three-point starts are supported.
 
-## Development
+## Architecture
+```mermaid
+flowchart LR
+  V[phone video] --> QC[quality: QC + fixed camera]
+  QC --> P[pose: RTMPose Halpe26]
+  P --> S[signal: swaps, spikes, gaps, Butterworth]
+  S --> G[geometry: direction, front leg, sagittal frame]
+  G --> E[events: set, push, contacts 1-4]
+  E --> M[metrics registry]
+  M --> C[compare: elite norms YAML]
+  C --> A[advice: ranked cues FR/EN]
+  A --> R[report: JSON, HTML, annotated video]
+```
+The core library (`src/sprintlab/`) has no UI dependency; the FastAPI + React app (Phase 2) will
+consume `report.json`. Every structural choice is an [ADR](docs/adr/).
+
+## Results so far
+Event detection on 20 synthetic starts with known times ([full tables](docs/benchmarks/events-synthetic.md)) — an algorithmic lower bound, not yet real-video error:
+
+| event (60 fps) | bias (ms) | sd (ms) | max abs error (ms) |
+|---|---|---|---|
+| first movement | +7.0 | 13.0 | 41.7 |
+| front foot off | −2.7 | 5.3 | 13.3 |
+| touchdown | +0.9 | 2.0 | 5.7 |
+| toe-off | +5.5 | 6.4 | 15.1 |
+
+## Limitations
+- One fixed side-view camera, 2D sagittal plane only; the far-side limbs are partly hidden.
+- At 60 fps one frame is 16.7 ms: contact times (~170–200 ms) carry about ±5–8 %. At 30 fps errors
+  double to triple and some contacts are missed — 60 fps is required for contact metrics.
+- The first movement is the least precise event (±20 ms on synthetic data).
+- Distances, centre of mass and velocities need the calibration step (not built yet): today's
+  metrics are angles and times.
+- Elite references come from one cohort of 8 world-class athletes (block starts); three-point
+  start set/push values are measured but not compared.
+- Pose accuracy and event timing on real videos are not benchmarked yet (hand annotations pending).
+- Hand-held or panning clips are rejected (camera-motion compensation is planned for Phase 3).
+
+## Quickstart
 ```bash
 git clone https://github.com/louisrodembourg/sprint-lab.git && cd sprint-lab
 uv sync
+uv run sprintlab bench-events --fps 60          # synthetic event benchmark, no video needed
+uv run sprintlab qc my_start.mov                # check a clip against the capture protocol
+uv run sprintlab analyze my_start.mov --start three-point   # full analysis → data/derived/my_start/
+```
+Film following the [capture protocol](docs/capture-protocol.md) ([FR](docs/capture-protocol.fr.md)).
+Pose model weights are downloaded on first use to `~/.cache/sprintlab/models`.
+
+## Development
+```bash
 uv run pre-commit install
 uv run pytest --cov
+uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
-
-Architecture decisions: [`docs/adr/`](docs/adr/). Benchmarks: [`docs/benchmarks/`](docs/benchmarks/).
 
 ## License
 [Apache-2.0](LICENSE)

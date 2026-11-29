@@ -1,0 +1,59 @@
+"""Request and response models of the API (the TypeScript client is generated from them)."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from sprintlab_api.db import Clip, TrainingSession
+
+StartTypeIn = Literal["blocks", "three_point"]
+
+
+class SessionCreate(BaseModel):
+    day: date
+    place: str = Field(default="", max_length=200)
+    notes: str = Field(default="", max_length=5000)
+
+
+class ClipRead(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    session_id: int
+    filename: str
+    start_type: StartTypeIn
+    status: Literal["uploading", "queued", "running", "done", "failed"]
+    step: str
+    verdict: Literal["ok", "inconclusive"] | None
+    error: str | None
+    created_at: datetime
+    finished_at: datetime | None
+
+    @classmethod
+    def of(cls, clip: Clip) -> ClipRead:
+        return cls.model_validate(clip, from_attributes=True)
+
+
+class SessionRead(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    day: date
+    place: str
+    notes: str
+    created_at: datetime
+    clips: list[ClipRead]
+
+    @classmethod
+    def of(cls, session: TrainingSession, clips: list[Clip]) -> SessionRead:
+        return cls(
+            id=session.id or 0,
+            day=session.day,
+            place=session.place,
+            notes=session.notes,
+            created_at=session.created_at,
+            clips=[ClipRead.of(c) for c in clips],
+        )

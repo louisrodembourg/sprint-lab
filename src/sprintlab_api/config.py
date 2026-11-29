@@ -1,0 +1,45 @@
+"""App settings (environment variables ``SPRINTLAB_*``) and on-disk layout of the app data."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+#: Containers a phone produces; anything else is refused at upload.
+VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".m4v"})
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    #: Videos, analysis outputs and the SQLite database. Personal data: gitignored (``data/``).
+    data_dir: Path = Path("data/app")
+    max_upload_mb: int = 1024
+    pose_size: Literal["m", "x"] = "m"
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        size = os.environ.get("SPRINTLAB_POSE_SIZE", "m")
+        if size not in ("m", "x"):
+            raise ValueError(f"SPRINTLAB_POSE_SIZE must be m or x, not {size!r}")
+        return cls(
+            data_dir=Path(os.environ.get("SPRINTLAB_APP_DATA", "data/app")),
+            max_upload_mb=int(os.environ.get("SPRINTLAB_MAX_UPLOAD_MB", "1024")),
+            pose_size="m" if size == "m" else "x",
+        )
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "sprintlab.db"
+
+    def clip_dir(self, clip_id: int) -> Path:
+        """Folder of one clip: ``source.<ext>`` and the ``sprintlab.analyze`` outputs."""
+        return self.data_dir / "clips" / str(clip_id)
+
+
+def source_video(folder: Path) -> Path | None:
+    """The uploaded video of a clip folder, whatever its extension."""
+    return next((p for p in sorted(folder.glob("source.*")) if p.is_file()), None)

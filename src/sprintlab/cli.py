@@ -405,5 +405,21 @@ def docs_metrics() -> None:
     console.print(f"[green]wrote[/] {len(paths)} files in {paths[0].parent}")
 
 
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option(help="Interface (local only by default)")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(help="Port")] = 8000,
+) -> None:
+    """Run the web API (videos and results in data/app/, see SPRINTLAB_APP_DATA)."""
+    try:
+        import uvicorn
+
+        from sprintlab_api.app import create_app
+    except ImportError as exc:
+        console.print(f"[red]the web API needs the api extra[/] (uv sync --extra api): {exc}")
+        raise typer.Exit(code=1) from exc
+    uvicorn.run(create_app(), host=host, port=port)
+
+
 if __name__ == "__main__":
     app()

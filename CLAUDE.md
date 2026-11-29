@@ -25,7 +25,9 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   trajectories.
 
 ## Stack & conventions
-- Python 3.13, uv (`uv sync`, `uv run ...`), src layout: `src/sprintlab/` (core lib, no UI deps).
+- Python 3.13, uv (`uv sync`, `uv run ...`), src layout: `src/sprintlab/` (core lib, no UI deps) and
+  `src/sprintlab_api/` (FastAPI, `api` extra, installed by the dev group; run with `sprintlab serve`).
+  API tests use `fastapi.testclient` (httpx2) and `FakePoseModel` via `create_app(model_factory=...)`.
 - Lint/format: ruff (line length 100). Types: mypy `--strict`. Tests: pytest (+ pytest-cov).
 - Angles in degrees, times in seconds, distances in metres **and** normalised ratios (leg length / height).
 - Image coordinates: pixels, origin top-left, y down; convert to a right-handed sagittal frame
@@ -72,6 +74,7 @@ uv run pre-commit run --all-files
 - [0006](docs/adr/0006-event-detection.md) Onsets by broken-stick fit on signed, unfiltered displacement; contacts from toe speed + fitted ground line; uncertainties from the synthetic benchmark.
 - [0007](docs/adr/0007-comparison-and-advice.md) Same-cohort norms never pooled; advice only for significant unfavourable deviations, ranked `min(|z|,3) × importance × confidence`; inconclusive gates.
 - [0008](docs/adr/0008-camera-motion-gate.md) Fixed-camera check: background KLT flow (athlete masked), drift > 0.03 body height → inconclusive `camera_moved`.
+- [0009](docs/adr/0009-web-api-jobs-and-storage.md) Web API `sprintlab_api` (`api` extra): one in-process worker thread, clip status in SQLite, SSE progress, files in `data/app/`.
 
 ## Capture constraints (user's setup)
 Phone HD, **60 fps max** (16.7 ms/frame → contact times ±1 frame, confidence "medium"), single fixed tripod,

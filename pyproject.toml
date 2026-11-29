@@ -25,12 +25,25 @@ dependencies = [
 [project.scripts]
 sprintlab = "sprintlab.cli:app"
 
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.165.0",
+    "python-multipart>=0.0.34",
+    "sqlmodel>=0.0.50",
+    "sse-starlette>=3.7.1",
+    "uvicorn>=0.55.0",
+]
+
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.uv.build-backend]
+module-name = ["sprintlab", "sprintlab_api"]
+
 [dependency-groups]
 dev = [
+    "sprintlab[api]",  # the web API is developed and tested with the core
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
@@ -38,6 +51,7 @@ dev = [
     "ruff>=0.17.6",
     "scipy-stubs>=1.18.1.1",
     "types-pyyaml>=6.0.12.20261122",
+    "httpx2>=2.16.2",
 ]
 
 [tool.ruff]
@@ -51,7 +65,7 @@ select = ["E", "W", "F", "I", "B", "UP", "N", "SIM", "RUF", "NPY", "PT", "C4", "
 [tool.mypy]
 python_version = "3.13"
 strict = true
-packages = ["sprintlab"]
+packages = ["sprintlab", "sprintlab_api"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
@@ -63,7 +77,7 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 
 [tool.coverage.run]
-source = ["sprintlab"]
+source = ["sprintlab", "sprintlab_api"]
 branch = true
 
 [tool.coverage.report]

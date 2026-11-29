@@ -41,8 +41,9 @@ need real videos → "Pending real data" below).
 - [ ] Within-athlete variability across the starts of a session
 - [ ] ~150 hand-annotated frames + hand-labelled events; pose and real-video event benchmarks
 
-## Phase 2 — Web app MVP (FastAPI + React) ⏳ next (plan to validate)
-- [ ] API: analysis jobs, sessions, files
+## Phase 2 — Web app MVP (FastAPI + React) ⏳ in progress (plan validated 2026-11-29)
+- [x] API: sessions, clip upload, analysis worker + SSE progress, reports (ADR 0009)
+- [ ] API: H.264 proxy video with original PTS, range requests, keypoints/links, OpenAPI → TS types
 - [ ] Video player with skeleton overlay (frame-accurate)
 - [ ] Side-by-side / overlay comparison with an elite clip, synced on events
 - [ ] Phase-normalised angle curves, deviation table, advice cards with confidence

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint Lab · {{ T.title }}</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface: #ffffff; --border: #e3e3df;
+  --text: #191919; --text-2: #666666; --grid: #ececea;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --good: #0a7f2e; --warn: #9a6700; --bad: #c62828; --accent: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121212; --surface: #191919; --border: #333333;
+    --text: #efefef; --text-2: #9c9c9c; --grid: #2a2a2a;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --good: #3fb950; --warn: #d29922; --bad: #f85149; --accent: #338ced;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121212; --surface: #191919; --border: #333333;
+  --text: #efefef; --text-2: #9c9c9c; --grid: #2a2a2a;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+  --good: #3fb950; --warn: #d29922; --bad: #f85149; --accent: #338ced;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2 { font-size: 1.15rem; margin: 36px 0 12px; }
+.muted { color: var(--text-2); }
+.small { font-size: .85rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; margin: 12px 0; }
+.badge { display: inline-flex; gap: 6px; align-items: center; font-weight: 600;
+  padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; }
+.badge.ok { color: var(--good); } .badge.inconclusive { color: var(--warn); }
+.advice-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.rank { font-size: 1.4rem; font-weight: 700; color: var(--accent); min-width: 2ch; }
+.advice-title { font-weight: 600; flex: 1; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px;
+  margin: 10px 0; }
+.kv { font-size: .85rem; color: var(--text-2); }
+.kv b { display: block; color: var(--text); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.meter { height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; margin-top: 4px; }
+.meter span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+details summary { cursor: pointer; color: var(--text-2); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border);
+  vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.flag-worse, .flag-off { color: var(--bad); } .flag-better { color: var(--good); }
+.chart-wrap { position: relative; }
+svg.chart { width: 100%; height: auto; display: block; }
+svg .grid { stroke: var(--grid); stroke-width: 1; }
+svg .tick { fill: var(--text-2); font-size: 11px; }
+svg .event { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
+svg .event-label { fill: var(--text-2); font-size: 10px; }
+svg .series { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg .s1 { stroke: var(--series-1); } svg .s2 { stroke: var(--series-2); }
+svg .s3 { stroke: var(--series-3); }
+svg .direct { fill: var(--text); font-size: 11px; }
+svg .crosshair { stroke: var(--text-2); stroke-width: 1; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .85rem; margin-bottom: 6px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px;
+  vertical-align: middle; margin-right: 6px; }
+.tooltip { position: absolute; pointer-events: none; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: .8rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15); display: none; white-space: nowrap; }
+.tooltip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+  margin-right: 6px; }
+video { width: 100%; border-radius: 8px; background: #000; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>{{ T.title }}</h1>
+  <div class="muted">{{ r.video }} · {{ r.generated_at }}</div>
+  <p>
+    <span class="badge {{ r.verdict }}">
+      {{ "✓" if r.verdict == "ok" else "!" }}
+      {{ T.verdict_ok if r.verdict == "ok" else T.verdict_inconclusive }}
+    </span>
+  </p>
+  {% if r.reasons %}
+  <ul>{% for reason in r.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+  {% endif %}
+  <p class="muted small">{{ T.disclaimer }}</p>
+</header>
+
+{% if r.verdict == "ok" %}
+<section>
+  <h2>{{ T.advice }}</h2>
+  {% if not r.advice %}<p class="card">{{ T.no_advice }}</p>{% endif %}
+  {% for a in r.advice[:top_cards] %}
+  <article class="card">
+    <div class="advice-head">
+      <span class="rank">{{ a.rank }}</span>
+      <span class="advice-title">{{ name(a.metric_id) }}{% if a.side %} ({{ T[a.side] }}){% endif %}</span>
+      <span class="small muted">{{ T.priority }} {{ "%.2f"|format(a.priority) }}</span>
+    </div>
+    <div class="grid3">
+      <div class="kv">{{ T.measured }}<b>{{ a.value|num }}{% if a.uncertainty %} ± {{ a.uncertainty|num(2) }}{% endif %}{{ a.unit|unit }}</b></div>
+      <div class="kv">{{ T.elite }} (n = {{ a.elite_n }})<b>{{ a.elite_mean|num }} ± {{ a.elite_sd|num(2) }}{{ a.unit|unit }}</b></div>
+      <div class="kv">{{ T.deviation }}<b>{{ "%+.1f"|format(a.z) }} SD, {{ T[a.direction] }}</b></div>
+      <div class="kv">{{ T.confidence }}<b>{{ "%.0f"|format(a.confidence * 100) }} %</b>
+        <div class="meter" aria-hidden="true"><span style="width: {{ "%.0f"|format(a.confidence * 100) }}%"></span></div></div>
+    </div>
+    <p><strong>{{ T.cue }}{{ T.colon }}</strong> {{ a.cue.cue_en if lang == "en" else a.cue.cue_fr }}</p>
+    <p><strong>{{ T.drill }}{{ T.colon }}</strong> {{ a.cue.drill_en if lang == "en" else a.cue.drill_fr }}</p>
+    <details>
+      <summary>{{ T.why }} · {{ T.calculation }}</summary>
+      <p class="small">{{ a.why }}</p>
+      <p class="small muted">{% for s in a.sources %}{{ s }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
+      <p class="small"><code>min(|z|, 3) × importance × confidence = {{ "%.2f"|format(a.z_capped) }} × {{ "%.2f"|format(a.importance) }} × {{ "%.2f"|format(a.confidence) }} = {{ "%.2f"|format(a.priority) }}</code><br>
+      confidence = {{ "%.2f"|format(a.measurement_confidence) }} ({{ T.measured|lower }}) × reliability {{ a.reliability }}</p>
+      <p class="small muted">{{ T.cue_evidence.format(level=a.cue_evidence_level, source=a.cue_source) }}</p>
+    </details>
+  </article>
+  {% endfor %}
+  {% if r.advice|length > top_cards %}
+  <h3>{{ T.more_advice }}</h3>
+  <div class="card scroll"><table>
+    <tr><th>#</th><th>{{ T.metric }}</th><th class="num">{{ T.measured }}</th><th class="num">{{ T.elite }}</th><th class="num">{{ T.deviation }}</th><th class="num">{{ T.priority }}</th><th>{{ T.cue }}</th></tr>
+    {% for a in r.advice[top_cards:] %}
+    <tr><td>{{ a.rank }}</td><td>{{ name(a.metric_id) }}</td><td class="num">{{ a.value|num }}{{ a.unit|unit }}</td><td class="num">{{ a.elite_mean|num }} ± {{ a.elite_sd|num(2) }}</td><td class="num">{{ "%+.1f"|format(a.z) }} SD</td><td class="num">{{ "%.2f"|format(a.priority) }}</td><td class="small">{{ a.cue.cue_en if lang == "en" else a.cue.cue_fr }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if r.curves %}
+<section>
+  <h2>{{ T.curves }}</h2>
+  <div class="card">
+    <div class="legend">
+      {% for c in r.curves %}<span><i style="background: var(--series-{{ loop.index }})"></i>{{ c.name_en if lang == "en" else c.name_fr }}</span>{% endfor %}
+    </div>
+    <div class="chart-wrap" id="chart">{{ chart }}<div class="tooltip" id="tooltip"></div></div>
+    <details>
+      <summary>{{ T.curves_table }}</summary>
+      <div class="scroll"><table>
+        <tr><th class="num">{{ T.time }}</th>{% for c in r.curves %}<th class="num">{{ c.name_en if lang == "en" else c.name_fr }}</th>{% endfor %}</tr>
+        {% for i in range(r.curves[0].t|length) %}
+        <tr><td class="num">{{ "%.3f"|format(r.curves[0].t[i]) }}</td>{% for c in r.curves %}<td class="num">{{ c.values[i]|num(4) }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </table></div>
+    </details>
+  </div>
+</section>
+{% endif %}
+
+{% if r.files.get("video") %}
+<section>
+  <h2>{{ T.video }}</h2>
+  <video src="{{ r.files.video }}" controls muted playsinline></video>
+</section>
+{% endif %}
+
+{% if r.metrics %}
+<section>
+  <h2>{{ T.metrics }}</h2>
+  <div class="card scroll"><table>
+    <tr><th>{{ T.metric }}</th><th class="num">{{ T.value }}</th><th class="num">{{ T.confidence }}</th><th class="num">{{ T.elite }}</th><th>{{ T.reading }}</th></tr>
+    {% for m in r.metrics %}
+    {% set c = comparisons.get(m.metric_id) %}
+    <tr>
+      <td>{{ name(m.metric_id) }}{% if m.side %} <span class="muted">({{ T[m.side] }})</span>{% endif %}</td>
+      <td class="num">{% if m.value is none %}<span class="muted" title="{{ m.note }}">{{ T.not_measured }}</span>{% else %}{{ m.value|num }}{% if m.uncertainty %} ± {{ m.uncertainty|num(2) }}{% endif %}{{ m.unit|unit }}{% endif %}</td>
+      <td class="num">{{ "%.2f"|format(m.confidence) }}</td>
+      <td class="num">{% if c %}{{ c.reference.mean|num }} ± {{ c.reference.sd|num(2) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{% if c %}<span class="{{ 'flag-worse' if c.reading == 'worse' else ('flag-off' if c.reading == 'off target' else ('flag-better' if c.reading == 'better' else '')) }}">{{ "%+.1f"|format(c.z) }} SD · {{ T[c.reading] }}</span>{% if c.significant %} · {{ T.significant }}{% endif %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</section>
+{% endif %}
+
+{% if r.events %}
+<section>
+  <h2>{{ T.events }}</h2>
+  <div class="card scroll"><table>
+    <tr><th>{{ T.event }}</th><th class="num">t (s)</th><th class="num">frame</th><th class="num">± ms</th><th>side</th></tr>
+    {% for e in r.events.events %}
+    <tr><td>{{ e.name }}{% if e.step %} {{ e.step }}{% endif %}</td><td class="num">{{ "%.3f"|format(e.t) }}</td><td class="num">{{ e.frame }}</td><td class="num">{{ "%.0f"|format(e.uncertainty_s * 1000) }}</td><td>{{ e.side or "" }}</td></tr>
+    {% endfor %}
+  </table>
+  {% if r.events.warnings %}<p class="small"><strong>{{ T.warnings }}{{ T.colon }}</strong> {{ r.events.warnings|join("; ") }}</p>{% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if r.qc %}
+<section>
+  <h2>{{ T.qc }}</h2>
+  <div class="card scroll"><table>
+    <tr><th>{{ T.check }}</th><th>{{ T.status }}</th><th class="num">{{ T.value }}</th><th></th></tr>
+    {% for c in r.qc.checks %}
+    <tr><td>{{ c.name }}</td><td>{{ c.status }}</td><td class="num">{{ c.value }}</td><td class="small">{{ c.message }}</td></tr>
+    {% endfor %}
+  </table></div>
+</section>
+{% endif %}
+
+<section>
+  <h2>{{ T.provenance }}</h2>
+  <p class="small muted">sprintlab {{ r.sprintlab_version }} · report schema {{ r.schema_version }}
+  {% for k, v in r.pose.items() %} · {{ k }}: {{ v }}{% endfor %}
+  {% if r.noise_px is not none %} · {{ T.noise }} {{ "%.2f"|format(r.noise_px) }} px{% endif %}</p>
+</section>
+</main>
+<script type="application/json" id="chart-data">{{ chart_json }}</script>
+<script>
+(function () {
+  var wrap = document.getElementById("chart");
+  if (!wrap) return;
+  var svg = wrap.querySelector("svg"), tip = document.getElementById("tooltip");
+  if (!svg) return;
+  var data = JSON.parse(document.getElementById("chart-data").textContent);
+  var cross = svg.querySelector(".crosshair");
+  var x0 = +svg.dataset.x0, x1 = +svg.dataset.x1, t0 = +svg.dataset.t0, t1 = +svg.dataset.t1;
+  function hide() { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); }
+  svg.addEventListener("pointermove", function (ev) {
+    var box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+    var sx = (ev.clientX - box.left) / box.width * vb.width;
+    if (sx < x0 || sx > x1) { hide(); return; }
+    var t = t0 + (sx - x0) / (x1 - x0) * (t1 - t0), best = 0;
+    for (var i = 1; i < data.t.length; i++) {
+      if (Math.abs(data.t[i] - t) < Math.abs(data.t[best] - t)) best = i;
+    }
+    var px = x0 + (data.t[best] - t0) / (t1 - t0) * (x1 - x0);
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px);
+    cross.setAttribute("visibility", "visible");
+    var rows = ["<strong>" + data.t[best].toFixed(3) + " s</strong>"];
+    data.series.forEach(function (s, k) {
+      var v = s.values[best];
+      rows.push('<span class="sw" style="background: var(--series-' + (k + 1) + ')"></span>'
+        + s.name.replace(/[<>&]/g, "") + " : " + (v === null ? "—" : v.toFixed(1) + "°"));
+    });
+    tip.innerHTML = rows.join("<br>");
+    tip.style.display = "block";
+    var left = px / vb.width * box.width + 12;
+    if (left + tip.offsetWidth > box.width) left -= tip.offsetWidth + 24;
+    tip.style.left = left + "px"; tip.style.top = "8px";
+  });
+  svg.addEventListener("pointerleave", hide);
+})();
+</script>
+</body>
+</html>

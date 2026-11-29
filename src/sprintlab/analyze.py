@@ -1,0 +1,158 @@
+"""End-to-end analysis of one block-start video: QC → pose → events → metrics → advice → report.
+
+Every stage that cannot support the analysis stops it with an explicit **inconclusive** report
+(unreadable or failed video, no start found, too few measurable metrics) instead of advice.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Literal
+
+from sprintlab import __version__
+from sprintlab.advice import load_cues, rank_advice
+from sprintlab.compare import compare_all
+from sprintlab.events.model import StartEvents
+from sprintlab.events.pipeline import detect_events
+from sprintlab.io.keypoints import PoseSequence, check_alignment
+from sprintlab.io.video import VideoReadError
+from sprintlab.metrics.pipeline import compute_metrics
+from sprintlab.norms import load_norms
+from sprintlab.pose.base import PoseModel
+from sprintlab.quality.video_qc import Status, assess_video
+from sprintlab.report.curves import angle_curves
+from sprintlab.report.html import Lang, write_html
+from sprintlab.report.model import Report
+from sprintlab.signal.clean import clean_pose
+
+#: Below this share of measurable metrics, or this median confidence, the clip is inconclusive.
+MIN_MEASURED_SHARE = 0.5
+MIN_MEDIAN_CONFIDENCE = 0.4
+#: A set position shorter than this is not a held "set" (the protocol asks for >= 1 s).
+MIN_SET_S = 0.2
+
+Progress = Callable[[str], None]
+
+
+def _now() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+
+def _finish(report: Report, out_dir: Path, lang: Lang) -> Report:
+    report.files.setdefault("json", "report.json")
+    report.files.setdefault("html", "report.html")
+    report.save(out_dir / "report.json")
+    write_html(report, out_dir / "report.html", lang)
+    return report
+
+
+def implausible_events(events: StartEvents) -> list[str]:
+    """Reasons why detected events cannot describe a block start (empty if plausible)."""
+    reasons = []
+    set_s = events.set_window[1] - events.set_window[0]
+    if set_s < MIN_SET_S:
+        reasons.append(f"set position held only {set_s:.2f} s (< {MIN_SET_S} s)")
+    rear, front = events.get("rear_foot_off"), events.get("front_foot_off")
+    if rear is not None and front is not None and rear.t > front.t:
+        reasons.append("rear foot left the block after the front foot: front leg misdetected")
+    return reasons
+
+
+def analyze(
+    video: Path,
+    out_dir: Path,
+    *,
+    model: PoseModel | None = None,
+    keypoints: Path | None = None,
+    lang: Lang = "fr",
+    pose_size: Literal["m", "x"] = "m",
+    render: bool = True,
+    progress: Progress | None = None,
+) -> Report:
+    """Analyse ``video`` and write ``report.json``, ``report.html`` (and ``annotated.mp4``).
+
+    ``keypoints`` reuses an existing ``.keypoints.parquet`` (checked against the video) instead of
+    running ``model``; ``model`` defaults to RTMPose Halpe26 of ``pose_size``.
+    """
+    step = progress or (lambda _msg: None)
+    report = Report(
+        generated_at=_now(), sprintlab_version=__version__, video=video.name, verdict="ok"
+    )
+
+    step("quality control")
+    try:
+        report.qc = assess_video(video)
+    except VideoReadError as exc:
+        report.verdict, report.reasons = "inconclusive", [f"unreadable video: {exc}"]
+        return _finish(report, out_dir, lang)
+    failed = [c for c in report.qc.checks if c.status is Status.FAIL]
+    if failed:
+        report.verdict = "inconclusive"
+        report.reasons = [f"video quality: {c.name}: {c.message}" for c in failed]
+        return _finish(report, out_dir, lang)
+    report.reasons += [
+        f"video quality warning: {c.name}: {c.message}"
+        for c in report.qc.checks
+        if c.status is Status.WARN
+    ]
+
+    if keypoints is not None and keypoints.exists():
+        step("keypoints (reused)")
+        raw = PoseSequence.from_parquet(keypoints)
+        check_alignment(video, raw)
+    else:
+        step("pose estimation")
+        from sprintlab.pose.runner import run_pose
+
+        if model is None:
+            from sprintlab.pose.rtmpose import RTMPoseHalpe26
+
+            model = RTMPoseHalpe26(size=pose_size)  # created only once QC has passed
+        raw = run_pose(video, model)
+        raw.to_parquet(out_dir / "keypoints.parquet")
+        report.files["keypoints"] = "keypoints.parquet"
+    report.pose = {k: str(v) for k, v in raw.meta.items() if k in ("model", "pose_weights_sha256")}
+
+    step("events")
+    try:
+        report.events = detect_events(raw, video)
+    except ValueError as exc:
+        report.verdict = "inconclusive"
+        report.reasons.append(f"no block start found: {exc}")
+        return _finish(report, out_dir, lang)
+    implausible = implausible_events(report.events)
+    if implausible:
+        report.verdict = "inconclusive"
+        report.reasons += [f"no plausible block start: {r}" for r in implausible]
+        return _finish(report, out_dir, lang)
+    report.reasons += [f"event detection: {w}" for w in report.events.warnings]
+
+    step("metrics")
+    report.metrics, report.noise_px = compute_metrics(raw, report.events)
+    measured = [m for m in report.metrics if m.value is not None]
+    share = len(measured) / max(len(report.metrics), 1)
+    confs = sorted(m.confidence for m in measured)
+    median_conf = confs[len(confs) // 2] if confs else 0.0
+    report.comparisons = compare_all(report.metrics, load_norms())
+    if share < MIN_MEASURED_SHARE or median_conf < MIN_MEDIAN_CONFIDENCE:
+        report.verdict = "inconclusive"
+        report.reasons.append(
+            f"only {len(measured)}/{len(report.metrics)} metrics measurable "
+            f"(median confidence {median_conf:.2f}): no advice given"
+        )
+    else:
+        step("advice")
+        report.advice = rank_advice(report.comparisons, load_cues())
+
+    filtered, _ = clean_pose(raw)
+    report.curves = angle_curves(filtered, report.events)
+    if render:
+        step("annotated video")
+        from sprintlab.render import render_overlay
+
+        render_overlay(video, filtered, out_dir / "annotated.mp4", report.events)
+        report.files["video"] = "annotated.mp4"
+    step("report")
+    return _finish(report, out_dir, lang)

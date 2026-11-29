@@ -43,6 +43,9 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   Walker 2021 (segments anticlockwise from forward horizontal, distal→proximal; joints 180° = straight).
 - Norm YAML: top-level `_`-prefixed keys are anchors only; `population.cohort` identifies athletes so
   overlapping samples are never averaged as independent.
+- Coaching cues: `cues/*.yaml`, FR/EN per metric and direction (above/below), evidence level C;
+  a test fails if a metric with a norm has no cue. `sprintlab analyze` writes `data/derived/<clip>/`
+  (report.json, report.html, annotated.mp4) and exits 2 when inconclusive.
 - PyAV and OpenCV both bundle libavdevice on macOS (harmless duplicate-class warning): never use
   OpenCV for video I/O, only for drawing / image ops.
 - Commits: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`), squash-merged PRs.
@@ -66,6 +69,7 @@ uv run pre-commit run --all-files
 - [0004](docs/adr/0004-storage-and-tooling.md) Parquet/JSON/SQLite storage; uv; versioned benchmark files; Apache-2.0.
 - [0005](docs/adr/0005-trajectory-cleaning.md) Swap fix with margin, Hampel spikes, PCHIP gaps, zero-lag Butterworth, cut-off by residual autocorrelation (Challis 1999) — Winter residual analysis rejected on a synthetic benchmark.
 - [0006](docs/adr/0006-event-detection.md) Onsets by broken-stick fit on signed, unfiltered displacement; contacts from toe speed + fitted ground line; uncertainties from the synthetic benchmark.
+- [0007](docs/adr/0007-comparison-and-advice.md) Same-cohort norms never pooled; advice only for significant unfavourable deviations, ranked `min(|z|,3) × importance × confidence`; inconclusive gates.
 
 ## Capture constraints (user's setup)
 Phone HD, **60 fps max** (16.7 ms/frame → contact times ±1 frame, confidence "medium"), single fixed tripod,

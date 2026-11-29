@@ -28,6 +28,8 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
 - Python 3.13, uv (`uv sync`, `uv run ...`), src layout: `src/sprintlab/` (core lib, no UI deps) and
   `src/sprintlab_api/` (FastAPI, `api` extra, installed by the dev group; run with `sprintlab serve`).
   API tests use `fastapi.testclient` (httpx2) and `FakePoseModel` via `create_app(model_factory=...)`.
+  `docs/api/openapi.json` is generated (`sprintlab openapi`); a test fails if it is stale.
+  The web player gets `proxy.mp4` (H.264, upright, ≤ 1080 p, same frame times as the source).
 - Lint/format: ruff (line length 100). Types: mypy `--strict`. Tests: pytest (+ pytest-cov).
 - Angles in degrees, times in seconds, distances in metres **and** normalised ratios (leg length / height).
 - Image coordinates: pixels, origin top-left, y down; convert to a right-handed sagittal frame

@@ -1,0 +1,1900 @@
+{
+  "components": {
+    "schemas": {
+      "Advice": {
+        "description": "One ranked correction cue with the full calculation behind its rank.",
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "cue": {
+            "$ref": "#/components/schemas/Cue"
+          },
+          "cue_evidence_level": {
+            "title": "Cue Evidence Level",
+            "type": "string"
+          },
+          "cue_source": {
+            "title": "Cue Source",
+            "type": "string"
+          },
+          "cue_source_fr": {
+            "title": "Cue Source Fr",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "elite_mean": {
+            "title": "Elite Mean",
+            "type": "number"
+          },
+          "elite_n": {
+            "title": "Elite N",
+            "type": "integer"
+          },
+          "elite_sd": {
+            "title": "Elite Sd",
+            "type": "number"
+          },
+          "importance": {
+            "title": "Importance",
+            "type": "number"
+          },
+          "measurement_confidence": {
+            "title": "Measurement Confidence",
+            "type": "number"
+          },
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "number"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "reference_start_types": {
+            "default": [
+              "blocks"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reference Start Types",
+            "type": "array"
+          },
+          "reliability": {
+            "title": "Reliability",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "uncertainty": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncertainty"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          },
+          "z": {
+            "title": "Z",
+            "type": "number"
+          },
+          "z_capped": {
+            "title": "Z Capped",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rank",
+          "metric_id",
+          "value",
+          "uncertainty",
+          "unit",
+          "side",
+          "elite_mean",
+          "elite_sd",
+          "elite_n",
+          "direction",
+          "z",
+          "z_capped",
+          "importance",
+          "measurement_confidence",
+          "reliability",
+          "confidence",
+          "priority",
+          "why",
+          "sources",
+          "cue",
+          "cue_source",
+          "cue_source_fr",
+          "cue_evidence_level"
+        ],
+        "title": "Advice",
+        "type": "object"
+      },
+      "Body_upload_clip_api_sessions__session_id__clips_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "start_type": {
+            "default": "blocks",
+            "enum": [
+              "blocks",
+              "three_point"
+            ],
+            "title": "Start Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_clip_api_sessions__session_id__clips_post",
+        "type": "object"
+      },
+      "CameraMotion": {
+        "description": "How much the background moved while the athlete was visible.",
+        "properties": {
+          "drift_h": {
+            "title": "Drift H",
+            "type": "number"
+          },
+          "drift_px": {
+            "title": "Drift Px",
+            "type": "number"
+          },
+          "frames": {
+            "title": "Frames",
+            "type": "integer"
+          },
+          "measured_share": {
+            "title": "Measured Share",
+            "type": "number"
+          },
+          "t_end": {
+            "title": "T End",
+            "type": "number"
+          },
+          "t_start": {
+            "title": "T Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "frames",
+          "measured_share",
+          "drift_px",
+          "drift_h",
+          "t_start",
+          "t_end"
+        ],
+        "title": "CameraMotion",
+        "type": "object"
+      },
+      "CatalogEntry": {
+        "description": "A metric's definition and its elite reference for one start type (``None``: no norm).",
+        "properties": {
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_fr": {
+            "title": "Name Fr",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "set",
+              "block",
+              "step_1",
+              "step_2",
+              "step_3",
+              "step_4"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transferred": {
+            "title": "Transferred",
+            "type": "boolean"
+          },
+          "unit": {
+            "enum": [
+              "deg",
+              "s",
+              "m",
+              "ratio"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric_id",
+          "name_en",
+          "name_fr",
+          "phase",
+          "unit",
+          "definition",
+          "reference",
+          "transferred"
+        ],
+        "title": "CatalogEntry",
+        "type": "object"
+      },
+      "Check": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "value",
+          "message"
+        ],
+        "title": "Check",
+        "type": "object"
+      },
+      "ClipRead": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          },
+          "start_type": {
+            "enum": [
+              "blocks",
+              "three_point"
+            ],
+            "title": "Start Type",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "uploading",
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ok",
+                  "inconclusive"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "filename",
+          "start_type",
+          "status",
+          "step",
+          "verdict",
+          "error",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "ClipRead",
+        "type": "object"
+      },
+      "Comparison": {
+        "description": "A measured value against its elite reference.",
+        "properties": {
+          "deviation": {
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Deviation",
+            "type": "string"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/MetricValue"
+          },
+          "reading": {
+            "enum": [
+              "better",
+              "worse",
+              "within",
+              "off target"
+            ],
+            "title": "Reading",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/Reference"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "significant": {
+            "title": "Significant",
+            "type": "boolean"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "z": {
+            "title": "Z",
+            "type": "number"
+          }
+        },
+        "required": [
+          "metric",
+          "reference",
+          "z",
+          "score",
+          "reading",
+          "deviation",
+          "significant",
+          "threshold",
+          "reason"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
+      "Contact": {
+        "properties": {
+          "side": {
+            "enum": [
+              "left",
+              "right"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "step": {
+            "minimum": 1.0,
+            "title": "Step",
+            "type": "integer"
+          },
+          "toe_off": {
+            "$ref": "#/components/schemas/Event"
+          },
+          "touchdown": {
+            "$ref": "#/components/schemas/Event"
+          }
+        },
+        "required": [
+          "step",
+          "side",
+          "touchdown",
+          "toe_off"
+        ],
+        "title": "Contact",
+        "type": "object"
+      },
+      "Cue": {
+        "additionalProperties": false,
+        "properties": {
+          "cue_en": {
+            "title": "Cue En",
+            "type": "string"
+          },
+          "cue_fr": {
+            "title": "Cue Fr",
+            "type": "string"
+          },
+          "drill_en": {
+            "title": "Drill En",
+            "type": "string"
+          },
+          "drill_fr": {
+            "title": "Drill Fr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cue_en",
+          "cue_fr",
+          "drill_en",
+          "drill_fr"
+        ],
+        "title": "Cue",
+        "type": "object"
+      },
+      "Curve": {
+        "description": "One angle time series in the sagittal frame (``None`` where keypoints are missing).",
+        "properties": {
+          "curve_id": {
+            "title": "Curve Id",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_fr": {
+            "title": "Name Fr",
+            "type": "string"
+          },
+          "t": {
+            "items": {
+              "type": "number"
+            },
+            "title": "T",
+            "type": "array"
+          },
+          "unit": {
+            "const": "deg",
+            "default": "deg",
+            "title": "Unit",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "curve_id",
+          "name_en",
+          "name_fr",
+          "t",
+          "values"
+        ],
+        "title": "Curve",
+        "type": "object"
+      },
+      "Event": {
+        "description": "One instant. ``t`` is in clip time (seconds from the first frame), sub-frame resolution.",
+        "properties": {
+          "frame": {
+            "description": "nearest decoded frame index",
+            "title": "Frame",
+            "type": "integer"
+          },
+          "name": {
+            "enum": [
+              "start_signal",
+              "set_start",
+              "first_movement",
+              "rear_foot_off",
+              "front_foot_off",
+              "touchdown",
+              "toe_off"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "step number for contact events",
+            "title": "Step"
+          },
+          "t": {
+            "title": "T",
+            "type": "number"
+          },
+          "uncertainty_s": {
+            "description": "± time uncertainty of the detection",
+            "minimum": 0.0,
+            "title": "Uncertainty S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "t",
+          "frame",
+          "uncertainty_s"
+        ],
+        "title": "Event",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "MetricValue": {
+        "description": "One measured value with its uncertainty and a 0-1 confidence in the measurement.",
+        "properties": {
+          "confidence": {
+            "default": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "uncertainty": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncertainty"
+          },
+          "unit": {
+            "enum": [
+              "deg",
+              "s",
+              "m",
+              "ratio"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "metric_id",
+          "value",
+          "unit"
+        ],
+        "title": "MetricValue",
+        "type": "object"
+      },
+      "PoseTrack": {
+        "description": "The athlete's filtered keypoints for the web overlay, in upright source pixels.\n\nThe player scales them by ``video.videoWidth / width`` (the proxy may be downscaled) and picks\nthe frame whose ``t`` is nearest to the video's current time.",
+        "properties": {
+          "frame": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Frame",
+            "type": "array"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "links": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "sides": {
+            "additionalProperties": {
+              "enum": [
+                "left",
+                "right",
+                "center"
+              ],
+              "type": "string"
+            },
+            "title": "Sides",
+            "type": "object"
+          },
+          "t": {
+            "items": {
+              "type": "number"
+            },
+            "title": "T",
+            "type": "array"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          },
+          "xy": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Xy",
+            "type": "array"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "names",
+          "links",
+          "sides",
+          "frame",
+          "t",
+          "xy"
+        ],
+        "title": "PoseTrack",
+        "type": "object"
+      },
+      "QCReport": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "probe": {
+            "$ref": "#/components/schemas/VideoProbe"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Status",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "probe",
+          "checks",
+          "verdict"
+        ],
+        "title": "QCReport",
+        "type": "object"
+      },
+      "Reason": {
+        "description": "Why a result is inconclusive, or a caveat. ``detail`` comes from lower modules (English).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "en": {
+            "title": "En",
+            "type": "string"
+          },
+          "fr": {
+            "title": "Fr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "en",
+          "fr"
+        ],
+        "title": "Reason",
+        "type": "object"
+      },
+      "Reference": {
+        "description": "Elite reference of one metric, possibly aggregated over several norms.",
+        "properties": {
+          "better": {
+            "enum": [
+              "higher",
+              "lower",
+              "target"
+            ],
+            "title": "Better",
+            "type": "string"
+          },
+          "importance": {
+            "title": "Importance",
+            "type": "number"
+          },
+          "importance_rationale": {
+            "title": "Importance Rationale",
+            "type": "string"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          },
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "norm_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Norm Ids",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "reliability": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Reliability",
+            "type": "string"
+          },
+          "sd": {
+            "title": "Sd",
+            "type": "number"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "start_types": {
+            "default": [
+              "blocks"
+            ],
+            "items": {
+              "enum": [
+                "blocks",
+                "three_point"
+              ],
+              "type": "string"
+            },
+            "title": "Start Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "metric_id",
+          "mean",
+          "sd",
+          "n",
+          "better",
+          "importance",
+          "importance_rationale",
+          "reliability",
+          "norm_ids",
+          "sources"
+        ],
+        "title": "Reference",
+        "type": "object"
+      },
+      "Report": {
+        "properties": {
+          "advice": {
+            "items": {
+              "$ref": "#/components/schemas/Advice"
+            },
+            "title": "Advice",
+            "type": "array"
+          },
+          "camera": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CameraMotion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "background drift (fixed camera?)"
+          },
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/Comparison"
+            },
+            "title": "Comparisons",
+            "type": "array"
+          },
+          "curves": {
+            "items": {
+              "$ref": "#/components/schemas/Curve"
+            },
+            "title": "Curves",
+            "type": "array"
+          },
+          "events": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StartEvents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "output files, relative names",
+            "title": "Files",
+            "type": "object"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricValue"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "noise_px": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noise Px"
+          },
+          "pose": {
+            "additionalProperties": true,
+            "description": "pose model provenance",
+            "title": "Pose",
+            "type": "object"
+          },
+          "qc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QCReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reasons": {
+            "description": "why the result is inconclusive, or caveats if ok",
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "schema_version": {
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "sprintlab_version": {
+            "title": "Sprintlab Version",
+            "type": "string"
+          },
+          "start_type": {
+            "default": "blocks",
+            "enum": [
+              "blocks",
+              "three_point"
+            ],
+            "title": "Start Type",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "ok",
+              "inconclusive"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          },
+          "video": {
+            "title": "Video",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "sprintlab_version",
+          "video",
+          "verdict"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
+      "SessionCreate": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "place": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day"
+        ],
+        "title": "SessionCreate",
+        "type": "object"
+      },
+      "SessionRead": {
+        "properties": {
+          "clips": {
+            "items": {
+              "$ref": "#/components/schemas/ClipRead"
+            },
+            "title": "Clips",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "day",
+          "place",
+          "notes",
+          "created_at",
+          "clips"
+        ],
+        "title": "SessionRead",
+        "type": "object"
+      },
+      "StartEvents": {
+        "description": "All events of one block start, plus how they were obtained.",
+        "properties": {
+          "body_height_method": {
+            "default": "segment chain",
+            "title": "Body Height Method",
+            "type": "string"
+          },
+          "body_height_px": {
+            "title": "Body Height Px",
+            "type": "number"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "title": "Contacts",
+            "type": "array"
+          },
+          "direction": {
+            "description": "+1 running towards image right, -1 towards image left",
+            "title": "Direction",
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "fps": {
+            "title": "Fps",
+            "type": "number"
+          },
+          "front_leg": {
+            "enum": [
+              "left",
+              "right"
+            ],
+            "title": "Front Leg",
+            "type": "string"
+          },
+          "set_window": {
+            "description": "(start, end) of the set position, s",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Set Window",
+            "type": "array"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fps",
+          "direction",
+          "front_leg",
+          "body_height_px",
+          "set_window",
+          "events",
+          "contacts"
+        ],
+        "title": "StartEvents",
+        "type": "object"
+      },
+      "Status": {
+        "enum": [
+          "ok",
+          "warn",
+          "fail"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VideoProbe": {
+        "description": "Container-level and timing information about a video file.",
+        "properties": {
+          "codec": {
+            "title": "Codec",
+            "type": "string"
+          },
+          "dropped_frames": {
+            "title": "Dropped Frames",
+            "type": "integer"
+          },
+          "duration_s": {
+            "title": "Duration S",
+            "type": "number"
+          },
+          "fps_jitter": {
+            "title": "Fps Jitter",
+            "type": "number"
+          },
+          "has_audio": {
+            "title": "Has Audio",
+            "type": "boolean"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "measured_fps": {
+            "title": "Measured Fps",
+            "type": "number"
+          },
+          "n_frames": {
+            "title": "N Frames",
+            "type": "integer"
+          },
+          "nominal_fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nominal Fps"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "rotation_deg": {
+            "title": "Rotation Deg",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "codec",
+          "width",
+          "height",
+          "rotation_deg",
+          "n_frames",
+          "duration_s",
+          "nominal_fps",
+          "measured_fps",
+          "fps_jitter",
+          "dropped_frames",
+          "has_audio"
+        ],
+        "title": "VideoProbe",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Sprint Lab",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/catalog": {
+      "get": {
+        "description": "Every metric with its definition and the elite reference applicable to ``start_type``.",
+        "operationId": "catalog_api_catalog_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start_type",
+            "required": false,
+            "schema": {
+              "default": "blocks",
+              "enum": [
+                "blocks",
+                "three_point"
+              ],
+              "title": "Start Type",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogEntry"
+                  },
+                  "title": "Response Catalog Api Catalog Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Catalog"
+      }
+    },
+    "/api/clips/{clip_id}": {
+      "delete": {
+        "operationId": "delete_clip_api_clips__clip_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Clip"
+      },
+      "get": {
+        "operationId": "get_clip_api_clips__clip_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClipRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Clip"
+      }
+    },
+    "/api/clips/{clip_id}/keypoints": {
+      "get": {
+        "description": "The athlete's filtered keypoints, frame by frame, for the skeleton overlay.",
+        "operationId": "clip_keypoints_api_clips__clip_id__keypoints_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoseTrack"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clip Keypoints"
+      }
+    },
+    "/api/clips/{clip_id}/progress": {
+      "get": {
+        "description": "Server-sent ``status`` events (a ``ClipRead``) on every change, until the clip finishes.",
+        "operationId": "clip_progress_api_clips__clip_id__progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clip Progress"
+      }
+    },
+    "/api/clips/{clip_id}/report": {
+      "get": {
+        "operationId": "get_report_api_clips__clip_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report"
+      }
+    },
+    "/api/clips/{clip_id}/video": {
+      "get": {
+        "description": "Browser-playable H.264 copy (original frame times); supports HTTP range requests.",
+        "operationId": "clip_video_api_clips__clip_id__video_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "video/mp4": {}
+            },
+            "description": "Successful Response"
+          },
+          "206": {
+            "description": "range"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clip Video"
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Api Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/api/sessions": {
+      "get": {
+        "operationId": "list_sessions_api_sessions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionRead"
+                  },
+                  "title": "Response List Sessions Api Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Sessions"
+      },
+      "post": {
+        "operationId": "create_session_api_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Session"
+      }
+    },
+    "/api/sessions/{session_id}": {
+      "delete": {
+        "operationId": "delete_session_api_sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Session"
+      },
+      "get": {
+        "operationId": "get_session_api_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session"
+      }
+    },
+    "/api/sessions/{session_id}/clips": {
+      "post": {
+        "description": "Store the video and queue its analysis.",
+        "operationId": "upload_clip_api_sessions__session_id__clips_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_clip_api_sessions__session_id__clips_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClipRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Clip"
+      }
+    }
+  }
+}

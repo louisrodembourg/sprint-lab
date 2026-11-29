@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from sprintlab.compare import Reference
+from sprintlab.metrics.core import Phase, Unit
 from sprintlab_api.db import Clip, TrainingSession
 
 StartTypeIn = Literal["blocks", "three_point"]
@@ -57,3 +59,35 @@ class SessionRead(BaseModel):
             created_at=session.created_at,
             clips=[ClipRead.of(c) for c in clips],
         )
+
+
+class PoseTrack(BaseModel):
+    """The athlete's filtered keypoints for the web overlay, in upright source pixels.
+
+    The player scales them by ``video.videoWidth / width`` (the proxy may be downscaled) and picks
+    the frame whose ``t`` is nearest to the video's current time.
+    """
+
+    width: int
+    height: int
+    names: list[str]
+    links: list[tuple[str, str]]
+    sides: dict[str, Literal["left", "right", "center"]]
+    frame: list[int]
+    t: list[float]
+    #: per frame, per keypoint: ``[x, y]`` or ``None`` (not detected or low confidence)
+    xy: list[list[tuple[float, float] | None]]
+
+
+class CatalogEntry(BaseModel):
+    """A metric's definition and its elite reference for one start type (``None``: no norm)."""
+
+    metric_id: str
+    name_en: str
+    name_fr: str
+    phase: Phase
+    unit: Unit
+    definition: str
+    reference: Reference | None
+    #: the reference comes from block starts while the clip is a three-point start
+    transferred: bool

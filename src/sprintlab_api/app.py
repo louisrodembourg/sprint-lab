@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from sprintlab import __version__
+from sprintlab_api import media
 from sprintlab_api.config import Settings
 from sprintlab_api.db import make_engine
 from sprintlab_api.routes import router
@@ -41,6 +42,7 @@ def create_app(
 
     app = FastAPI(title="Sprint Lab", version=__version__, lifespan=lifespan)
     app.include_router(router)
+    app.include_router(media.router)
 
     @app.middleware("http")
     async def refuse_oversized_bodies(

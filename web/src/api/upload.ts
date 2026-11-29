@@ -43,14 +43,18 @@ export function uploadClip(
       if (e.lengthComputable && e.total > 0) onProgress(e.loaded / e.total);
     };
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new ApiError(xhr.status, detail(xhr.responseText)));
+        return;
+      }
+      try {
         resolve(JSON.parse(xhr.responseText) as ClipRead);
-      } else {
-        reject(new ApiError(xhr.status, detail(xhr.responseText) ?? `HTTP ${xhr.status}`));
+      } catch {
+        reject(new ApiError(xhr.status, "the server answered without the clip"));
       }
     };
     xhr.onerror = () => {
-      reject(new ApiError(0, "network error"));
+      reject(new ApiError(0));
     };
     xhr.onabort = () => {
       reject(new DOMException("upload cancelled", "AbortError"));

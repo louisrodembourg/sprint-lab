@@ -1,8 +1,11 @@
 /** jsdom has no EventSource: a fake one that tests drive with `emit`. */
 export class FakeEventSource {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSED = 2;
   static instances: FakeEventSource[] = [];
+  readyState = 1;
   readonly listeners = new Map<string, ((e: MessageEvent<string>) => void)[]>();
-  closed = false;
 
   constructor(readonly url: string) {
     FakeEventSource.instances.push(this);
@@ -12,12 +15,16 @@ export class FakeEventSource {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }
 
-  close(): void {
-    this.closed = true;
+  get closed(): boolean {
+    return this.readyState === FakeEventSource.CLOSED;
   }
 
-  emit(type: string, data: unknown): void {
-    const event = new MessageEvent(type, { data: JSON.stringify(data) });
+  close(): void {
+    this.readyState = FakeEventSource.CLOSED;
+  }
+
+  emit(type: string, data?: unknown): void {
+    const event = new MessageEvent(type, { data: JSON.stringify(data ?? null) });
     for (const listener of this.listeners.get(type) ?? []) listener(event);
   }
 

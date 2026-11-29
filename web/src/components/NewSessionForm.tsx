@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import { useCreateSession } from "../api/queries";
+import { errorText } from "../errors";
 import { today } from "../format";
 import { card, input, label, primary } from "./ui";
 
@@ -68,7 +69,7 @@ export function NewSessionForm() {
       </label>
       {create.isError && (
         <p role="alert" className="text-sm text-track-700 dark:text-track-500">
-          {create.error.message}
+          {errorText(create.error, t)}
         </p>
       )}
       <button type="submit" disabled={create.isPending} className={primary}>

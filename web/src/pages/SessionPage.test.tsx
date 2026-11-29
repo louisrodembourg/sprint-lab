@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
-import type { SessionRead } from "../api/client";
+import type { ClipRead, SessionRead } from "../api/client";
 import { FakeEventSource } from "../test/eventSource";
 import { renderApp } from "../test/render";
 import { clip, server, url } from "../test/server";
@@ -45,13 +45,18 @@ describe("session page", () => {
   });
 
   it("uploads a video, follows its analysis live and explains an inconclusive result", async () => {
-    withSession(EMPTY);
+    let session: SessionRead = EMPTY;
+    server.use(http.get(url("/api/sessions/2"), () => HttpResponse.json(session)));
+    const update = (c: ClipRead) => {
+      session = { ...EMPTY, clips: [c] };
+      return c;
+    };
     let startType: FormDataEntryValue | null = null;
     server.use(
       http.post(url("/api/sessions/2/clips"), async ({ request }) => {
         const form = await request.formData();
         startType = form.get("start_type");
-        return HttpResponse.json(clip(), { status: 201 });
+        return HttpResponse.json(update(clip()), { status: 201 });
       }),
       http.get(url("/api/clips/20/report"), () =>
         HttpResponse.json({
@@ -69,19 +74,21 @@ describe("session page", () => {
     expect(startType).toBe("three_point");
     expect(screen.getByText("En attente")).toBeInTheDocument();
 
-    const stream = FakeEventSource.open("/api/clips/20/progress");
+    const stream = FakeEventSource.open("/api/sessions/2/progress");
     act(() => {
-      stream.emit("status", clip({ status: "running", step: "pose estimation" }));
+      stream.emit("clip", update(clip({ status: "running", step: "pose estimation" })));
     });
     expect(await screen.findByText("Détection du squelette…")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Supprimer start.mov" })).toBeDisabled();
 
     act(() => {
-      stream.emit("status", clip({ status: "done", verdict: "inconclusive" }));
+      stream.emit("clip", update(clip({ status: "done", verdict: "inconclusive" })));
+      stream.emit("end", { id: 2 });
     });
     expect(await screen.findByText("Non concluant")).toBeInTheDocument();
     expect(await screen.findByText("La caméra a bougé")).toBeInTheDocument();
     expect(stream.closed).toBe(true);
+    expect(FakeEventSource.instances).toHaveLength(1); // one stream for the whole session
     await userEvent.click(screen.getByRole("radio", { name: "EN" }));
     expect(await screen.findByText("The camera moved")).toBeInTheDocument();
   });
@@ -118,7 +125,7 @@ describe("session page", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await userEvent.upload(input, video("big.mov"));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Échec de l'envoi de big.mov : video larger than 1024 MB",
+      "Échec de l'envoi de big.mov : vidéo trop lourde",
     );
   });
 
@@ -133,7 +140,9 @@ describe("session page", () => {
       }),
     );
     renderApp("/sessions/2");
-    expect(await screen.findByText("RuntimeError: weights download failed")).toBeInTheDocument();
+    expect(
+      await screen.findByText("L'analyse a planté : RuntimeError: weights download failed"),
+    ).toBeInTheDocument();
     expect(FakeEventSource.instances).toHaveLength(0); // finished clips are not followed
     await userEvent.click(screen.getByRole("button", { name: "Supprimer start.mov" }));
     await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
@@ -154,7 +163,7 @@ describe("session page", () => {
     expect(screen.getByText("Détection des appuis…")).toBeInTheDocument();
     session = { ...EMPTY, clips: [clip({ status: "done", verdict: "ok" })] };
     act(() => {
-      FakeEventSource.open("/api/clips/20/progress").emit("status", session.clips[0]);
+      FakeEventSource.open("/api/sessions/2/progress").emit("clip", session.clips[0]);
     });
     expect(await screen.findByText("Analyse prête")).toBeInTheDocument();
     await waitFor(() => {
@@ -175,5 +184,70 @@ describe("session page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Cette séance n'existe pas");
     renderApp("/sessions/abc");
     expect(await screen.findAllByRole("heading", { name: "Page introuvable" })).toHaveLength(1);
+  });
+
+  it("sends two videos at a time and keeps the session while they are sent", async () => {
+    withSession(EMPTY);
+    const release: (() => void)[] = [];
+    let n = 20;
+    server.use(
+      http.post(url("/api/sessions/2/clips"), async ({ request }) => {
+        const name = ((await request.formData()).get("file") as File).name;
+        await new Promise<void>((r) => release.push(r));
+        return HttpResponse.json(clip({ id: n++, filename: name }), { status: 201 });
+      }),
+    );
+    renderApp("/sessions/2");
+    const input = await screen.findByLabelText("choisir des fichiers");
+    await userEvent.upload(input, [video("a.mov"), video("b.mov"), video("c.mov")]);
+    await waitFor(() => {
+      expect(release).toHaveLength(2);
+    });
+    expect(screen.getByText("En attente d'envoi")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Supprimer la séance" })).toBeDisabled();
+    act(() => {
+      release.shift()?.();
+    });
+    await waitFor(() => {
+      expect(release).toHaveLength(2); // the third one started when a slot freed
+    });
+    act(() => {
+      for (const r of release.splice(0)) r();
+    });
+    await waitFor(() => {
+      expect(release).toHaveLength(0);
+    });
+    expect(await screen.findByText("c.mov")).toBeInTheDocument();
+    expect(screen.queryByText(/Envoi|En attente d'envoi/)).not.toBeInTheDocument();
+  });
+
+  it("cancels a delete question when the clip becomes busy", async () => {
+    withSession({ ...EMPTY, clips: [clip()] });
+    renderApp("/sessions/2");
+    await userEvent.click(await screen.findByRole("button", { name: "Supprimer start.mov" }));
+    expect(screen.getByRole("button", { name: "Confirmer la suppression" })).toBeInTheDocument();
+    act(() => {
+      FakeEventSource.open("/api/sessions/2/progress").emit("clip", clip({ status: "running" }));
+    });
+    expect(await screen.findByRole("button", { name: "Supprimer start.mov" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Confirmer la suppression" })).toBeNull();
+  });
+
+  it("reopens the stream after the server closed it with an error", async () => {
+    withSession({ ...EMPTY, clips: [clip()] });
+    renderApp("/sessions/2");
+    await screen.findByText("start.mov");
+    const first = FakeEventSource.open("/api/sessions/2/progress");
+    act(() => {
+      first.readyState = FakeEventSource.CLOSED;
+      first.emit("error");
+    });
+    await waitFor(
+      () => {
+        expect(FakeEventSource.instances.filter((s) => !s.closed)).toHaveLength(1);
+      },
+      { timeout: 5000 },
+    );
+    expect(FakeEventSource.open("/api/sessions/2/progress")).not.toBe(first);
   });
 });

@@ -58,6 +58,7 @@ export const fr = {
     startType: "Type de départ",
     startTypes: { blocks: "Blocs", three_point: "Trois appuis" },
     sending: "Envoi {{percent}} %",
+    waiting: "En attente d'envoi",
     badType: "{{name}} n'est pas une vidéo MP4 ou MOV.",
     failed: "Échec de l'envoi de {{name}} : {{message}}",
     dismiss: "Fermer",
@@ -68,7 +69,7 @@ export const fr = {
     inconclusive: "Non concluant",
     ok: "Analyse prête",
     reasons: "Pourquoi",
-    failed: "L'analyse a planté",
+    failed: "L'analyse a planté : {{error}}",
     startType: { blocks: "Blocs", three_point: "Trois appuis" },
   },
   steps: {
@@ -83,6 +84,14 @@ export const fr = {
     advice: "Conseils",
     "annotated video": "Vidéo annotée",
     report: "Rapport",
+  },
+  errors: {
+    network: "le serveur d'analyse ne répond pas",
+    busy: "un envoi ou une analyse est en cours",
+    tooLarge: "vidéo trop lourde",
+    badType: "ce n'est pas une vidéo MP4 ou MOV",
+    http: "erreur du serveur ({{status}})",
+    unexpected: "erreur inattendue",
   },
   status: {
     uploading: "Envoi",

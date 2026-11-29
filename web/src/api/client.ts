@@ -14,12 +14,13 @@ export const api = createClient<paths>({
   fetch: (request) => globalThis.fetch(request),
 });
 
+/** A failed call: `status` 0 for a network failure, `detail` is FastAPI's message (English). */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    message: string,
+    readonly detail?: string,
   ) {
-    super(message);
+    super(detail ?? (status === 0 ? "network error" : `HTTP ${status}`));
     this.name = "ApiError";
   }
 }
@@ -42,7 +43,7 @@ function detail(error: unknown): string | undefined {
 export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
   const { data, error, response } = await call;
   if (!response.ok || error !== undefined) {
-    throw new ApiError(response.status, detail(error) ?? `HTTP ${response.status}`);
+    throw new ApiError(response.status, detail(error));
   }
   return data as T;
 }
@@ -50,4 +51,9 @@ export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
 /** The server answered with a refusal (4xx), as opposed to being down or failing (network, 5xx). */
 export function isClientError(error: unknown): error is ApiError {
   return error instanceof ApiError && error.status >= 400 && error.status < 500;
+}
+
+/** Retry outages a couple of times, never refusals (a 404 is not going to change). */
+export function shouldRetry(failures: number, error: unknown): boolean {
+  return !isClientError(error) && failures < 2;
 }

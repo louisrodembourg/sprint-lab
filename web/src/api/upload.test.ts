@@ -19,15 +19,20 @@ describe("uploadClip", () => {
 
   it("reports a network failure and a non-JSON error page", async () => {
     server.use(http.post(url("/api/sessions/1/clips"), () => HttpResponse.error()));
-    await expect(uploadClip(1, file, "blocks", () => undefined)).rejects.toEqual(
-      new ApiError(0, "network error"),
-    );
+    await expect(uploadClip(1, file, "blocks", () => undefined)).rejects.toEqual(new ApiError(0));
     server.use(
       http.post(url("/api/sessions/1/clips"), () => new HttpResponse("<html>", { status: 502 })),
     );
     await expect(uploadClip(1, file, "blocks", () => undefined)).rejects.toMatchObject({
       status: 502,
       message: "HTTP 502",
+    });
+  });
+
+  it("rejects a success answer without the clip", async () => {
+    server.use(http.post(url("/api/sessions/1/clips"), () => new HttpResponse("", { status: 201 })));
+    await expect(uploadClip(1, file, "blocks", () => undefined)).rejects.toMatchObject({
+      status: 201,
     });
   });
 

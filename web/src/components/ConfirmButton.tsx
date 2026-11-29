@@ -16,7 +16,8 @@ interface Props {
 export function ConfirmButton({ label, confirm, ariaLabel, disabled, title, onConfirm }: Props) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
-  if (!asking) {
+  // Becoming busy while asking (an analysis started) cancels the question.
+  if (!asking || disabled) {
     return (
       <button
         type="button"

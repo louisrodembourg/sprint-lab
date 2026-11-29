@@ -1895,6 +1895,39 @@
         },
         "summary": "Upload Clip"
       }
+    },
+    "/api/sessions/{session_id}/progress": {
+      "get": {
+        "description": "One stream for a whole session (a browser allows ~6 connections per server, so not one per\nclip): a ``clip`` event (a ``ClipRead``) whenever a clip changes, ``removed`` when one is\ndeleted, then ``end`` once no clip is uploading, queued or running (``deleted`` if the session\nitself is removed). The client must close on ``end``, or EventSource reconnects.",
+        "operationId": "session_progress_api_sessions__session_id__progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Session Progress"
+      }
     }
   }
 }

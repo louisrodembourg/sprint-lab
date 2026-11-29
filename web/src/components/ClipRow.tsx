@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 
 import type { ClipRead } from "../api/client";
-import { useClipProgress } from "../api/progress";
 import { useDeleteClip, useReport } from "../api/queries";
+import { errorText } from "../errors";
 import { ConfirmButton } from "./ConfirmButton";
 import { StatusBadge } from "./StatusBadge";
 
@@ -38,7 +38,6 @@ function Reasons({ clip }: { clip: ClipRead }) {
 export function ClipRow({ clip }: { clip: ClipRead }) {
   const { t } = useTranslation();
   const remove = useDeleteClip(clip.session_id);
-  useClipProgress(clip);
 
   return (
     <li className="py-3">
@@ -65,7 +64,7 @@ export function ClipRow({ clip }: { clip: ClipRead }) {
       )}
       {clip.status === "failed" && (
         <p className="mt-1 text-sm text-track-700 dark:text-track-500">
-          {t("clip.failed")} : <span className="font-mono text-xs">{clip.error}</span>
+          {t("clip.failed", { error: clip.error ?? "" })}
         </p>
       )}
       {clip.status === "done" && (
@@ -83,7 +82,7 @@ export function ClipRow({ clip }: { clip: ClipRead }) {
       {clip.status === "done" && <Reasons clip={clip} />}
       {remove.isError && (
         <p role="alert" className="mt-1 text-sm text-track-700 dark:text-track-500">
-          {remove.error.message}
+          {errorText(remove.error, t)}
         </p>
       )}
     </li>

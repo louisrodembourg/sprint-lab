@@ -1,12 +1,15 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 
-import { isClientError } from "../api/client";
+import { isClientError, type SessionRead } from "../api/client";
+import { useSessionProgress } from "../api/progress";
 import { useDeleteSession, useSession } from "../api/queries";
 import { ClipRow } from "../components/ClipRow";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { card } from "../components/ui";
 import { UploadZone } from "../components/UploadZone";
+import { errorText } from "../errors";
 import { formatDay } from "../format";
 import { NotFoundPage } from "./NotFoundPage";
 
@@ -17,10 +20,8 @@ export function SessionPage() {
 }
 
 function Session({ id }: { id: number }) {
-  const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
+  const { t } = useTranslation();
   const session = useSession(id);
-  const remove = useDeleteSession();
 
   if (session.data === undefined) {
     if (session.isPending) return <p className="text-sm text-stone-500">{t("session.loading")}</p>;
@@ -35,8 +36,17 @@ function Session({ id }: { id: number }) {
     );
   }
 
-  const s = session.data;
-  const busy = s.clips.some((c) => c.status === "uploading" || c.status === "running");
+  return <SessionView key={session.data.id} session={session.data} />;
+}
+
+function SessionView({ session: s }: { session: SessionRead }) {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const remove = useDeleteSession();
+  const [sending, setSending] = useState(false);
+  useSessionProgress(s);
+  const busy =
+    sending || s.clips.some((c) => c.status === "uploading" || c.status === "running");
   return (
     <div className="space-y-6">
       <div>
@@ -59,17 +69,17 @@ function Session({ id }: { id: number }) {
             disabled={busy || remove.isPending}
             title={busy ? t("session.busy") : undefined}
             onConfirm={() => {
-              remove.mutate(id, { onSuccess: () => void navigate("/") });
+              remove.mutate(s.id, { onSuccess: () => void navigate("/") });
             }}
           />
         </div>
         {remove.isError && (
           <p role="alert" className="mt-2 text-sm text-track-700 dark:text-track-500">
-            {remove.error.message}
+            {errorText(remove.error, t)}
           </p>
         )}
       </div>
-      <UploadZone sessionId={id} />
+      <UploadZone key={s.id} sessionId={s.id} onSendingChange={setSending} />
       <section aria-labelledby="clips-title" className={card}>
         <h2 id="clips-title" className="font-medium">
           {t("session.clips")}

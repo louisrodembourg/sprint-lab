@@ -59,6 +59,7 @@ export const en: Messages = {
     startType: "Start type",
     startTypes: { blocks: "Blocks", three_point: "Three-point" },
     sending: "Uploading {{percent}} %",
+    waiting: "Waiting to upload",
     badType: "{{name}} is not an MP4 or MOV video.",
     failed: "Upload of {{name}} failed: {{message}}",
     dismiss: "Dismiss",
@@ -69,7 +70,7 @@ export const en: Messages = {
     inconclusive: "Inconclusive",
     ok: "Analysis ready",
     reasons: "Why",
-    failed: "The analysis crashed",
+    failed: "The analysis crashed: {{error}}",
     startType: { blocks: "Blocks", three_point: "Three-point" },
   },
   steps: {
@@ -84,6 +85,14 @@ export const en: Messages = {
     advice: "Advice",
     "annotated video": "Annotated video",
     report: "Report",
+  },
+  errors: {
+    network: "the analysis server does not answer",
+    busy: "an upload or analysis is in progress",
+    tooLarge: "video too large",
+    badType: "not an MP4 or MOV video",
+    http: "server error ({{status}})",
+    unexpected: "unexpected error",
   },
   status: {
     uploading: "Uploading",

@@ -4,17 +4,27 @@ import { useTranslation } from "react-i18next";
 
 import { keys, storeClip } from "../api/queries";
 import { isVideo, type StartType, uploadClip, VIDEO_EXTENSIONS } from "../api/upload";
+import { errorText } from "../errors";
 import { readSetting, writeSetting } from "../storage";
 import { Segmented } from "./Segmented";
 import { card, subtle } from "./ui";
 
 const START_KEY = "sprintlab.startType";
+/** Uploads at a time: leaves browser connections free for the API (the worker is serial anyway). */
+export const PARALLEL_UPLOADS = 2;
 
 interface Upload {
   key: number;
   name: string;
-  progress: number;
+  /** null while waiting for a free upload slot */
+  progress: number | null;
   error?: string;
+}
+
+interface Props {
+  sessionId: number;
+  /** Told when uploads start and when the last one ends (the session must not be deleted). */
+  onSendingChange?: (sending: boolean) => void;
 }
 
 /** The start type used last, three-point otherwise (the athlete's current training). */
@@ -22,7 +32,7 @@ function savedStartType(): StartType {
   return readSetting(START_KEY) === "blocks" ? "blocks" : "three_point";
 }
 
-export function UploadZone({ sessionId }: { sessionId: number }) {
+export function UploadZone({ sessionId, onSendingChange }: Props) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const inputId = useId();
@@ -31,11 +41,20 @@ export function UploadZone({ sessionId }: { sessionId: number }) {
   const [startType, setStartType] = useState<StartType>(savedStartType);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [over, setOver] = useState(false);
+  const waiting = useRef<{ key: number; file: File; startType: StartType }[]>([]);
+  const running = useRef(0);
+  const sending = uploads.some((u) => u.error === undefined);
+
+  useEffect(() => {
+    onSendingChange?.(sending);
+  }, [sending, onSendingChange]);
 
   // Leaving the page cancels the uploads in flight (the server removes half uploads).
   useEffect(() => {
     const pending = aborts.current;
+    const queue = waiting.current;
     return () => {
+      queue.length = 0;
       for (const c of pending) c.abort();
     };
   }, []);
@@ -44,21 +63,28 @@ export function UploadZone({ sessionId }: { sessionId: number }) {
     setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...change } : u)));
   };
 
-  const send = (file: File) => {
-    const key = nextKey.current++;
-    if (!isVideo(file.name)) {
-      setUploads((list) => [
-        ...list,
-        { key, name: file.name, progress: 0, error: t("upload.badType", { name: file.name }) },
-      ]);
-      return;
+  const pump = () => {
+    while (running.current < PARALLEL_UPLOADS) {
+      const next = waiting.current.shift();
+      if (next === undefined) return;
+      start(next.key, next.file, next.startType);
     }
-    setUploads((list) => [...list, { key, name: file.name, progress: 0 }]);
+  };
+
+  const start = (key: number, file: File, type: StartType) => {
+    running.current++;
+    patch(key, { progress: 0 });
     const abort = new AbortController();
     aborts.current.add(abort);
-    uploadClip(sessionId, file, startType, (p) => {
-      patch(key, { progress: p });
-    }, abort.signal)
+    uploadClip(
+      sessionId,
+      file,
+      type,
+      (p) => {
+        patch(key, { progress: p });
+      },
+      abort.signal,
+    )
       .then((clip) => {
         storeClip(client, clip);
         void client.invalidateQueries({ queryKey: keys.sessions, exact: true });
@@ -66,16 +92,31 @@ export function UploadZone({ sessionId }: { sessionId: number }) {
       })
       .catch((error: unknown) => {
         if (abort.signal.aborted) return;
-        const message = error instanceof Error ? error.message : String(error);
-        patch(key, { error: t("upload.failed", { name: file.name, message }) });
+        patch(key, { error: t("upload.failed", { name: file.name, message: errorText(error, t) }) });
       })
       .finally(() => {
         aborts.current.delete(abort);
+        running.current--;
+        if (!abort.signal.aborted) pump();
       });
+  };
+
+  const send = (file: File) => {
+    const key = nextKey.current++;
+    if (!isVideo(file.name)) {
+      setUploads((list) => [
+        ...list,
+        { key, name: file.name, progress: null, error: t("upload.badType", { name: file.name }) },
+      ]);
+      return;
+    }
+    setUploads((list) => [...list, { key, name: file.name, progress: null }]);
+    waiting.current.push({ key, file, startType });
   };
 
   const sendAll = (files: FileList | null) => {
     for (const file of files ?? []) send(file);
+    pump();
   };
 
   const onDrop = (e: DragEvent) => {
@@ -154,11 +195,13 @@ export function UploadZone({ sessionId }: { sessionId: number }) {
                   <div className="flex justify-between gap-2">
                     <span className="truncate">{u.name}</span>
                     <span className="font-mono text-xs tabular-nums">
-                      {t("upload.sending", { percent: Math.round(u.progress * 100) })}
+                      {u.progress === null
+                        ? t("upload.waiting")
+                        : t("upload.sending", { percent: Math.round(u.progress * 100) })}
                     </span>
                   </div>
                   <progress
-                    value={u.progress}
+                    value={u.progress ?? undefined}
                     max={1}
                     aria-label={u.name}
                     className="mt-1 h-1.5 w-full overflow-hidden rounded-full accent-track-600"

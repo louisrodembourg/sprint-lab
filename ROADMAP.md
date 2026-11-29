@@ -46,9 +46,9 @@ need real videos → "Pending real data" below).
 - [x] API: H.264 browser proxy with original frame times, range requests, filtered keypoint track, metric catalogue with elite references, committed OpenAPI schema
 - [x] Web skeleton: Vite + React + TS strict, Tailwind light/dark, FR/EN, typed client generated from OpenAPI, Vitest + MSW, CI web job
 - [x] Video player with skeleton overlay (frame-accurate: `requestVideoFrameCallback` media time → keypoint PTS), frame stepping, event timeline
-- [ ] Side-by-side / overlay comparison with an elite clip, synced on events
+- [x] Compare two own starts: side by side / overlay (opacity), B follows A frame by frame, piecewise sync on shared events; `ClipLike` ready for elite clips (Phase 3)
 - [x] Angle curves synced with the video, measurement table with elite bands, advice cards with the priority calculation, quality block
-- [ ] Phase-normalised curves (with the comparison)
+- [x] Phase-normalised curves (event k at x = k) and measurement deltas B − A with the start closer to the elite
 - [x] Sessions and history: create / delete sessions, drag-and-drop upload (start type remembered), live analysis progress (SSE), inconclusive reasons FR/EN
 - [ ] Playwright tests; Dockerfile + docker compose
 

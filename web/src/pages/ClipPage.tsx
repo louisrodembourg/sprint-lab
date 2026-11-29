@@ -112,6 +112,12 @@ function Done({ clip }: { clip: ClipRead }) {
           >
             {ok ? t("clip.ok") : t("clip.inconclusive")}
           </span>
+          <Link
+            to={`/compare?a=${String(clip.id)}`}
+            className="ml-auto text-sm text-track-700 underline dark:text-track-500"
+          >
+            {t("compare.open")}
+          </Link>
         </div>
         {!ok && (r.reasons ?? []).length > 0 && (
           <ul className="mt-2 list-disc pl-5 text-sm text-amber-800 dark:text-amber-300">

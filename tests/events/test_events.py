@@ -185,3 +185,21 @@ def test_benchmark_reports_every_event() -> None:
     assert [r.event for r in results] == list(benchmark.EVENTS)
     assert all(r.n > 0 for r in results)
     assert "| touchdown |" in benchmark.to_markdown(results, 60.0)
+
+
+def test_pipeline_adds_the_start_signal_from_the_audio(tmp_path: Path) -> None:
+    from sprintlab.events.pipeline import detect_events
+
+    seq = synthetic_start(duration=2.0)  # first movement at 0.60 s
+    video = _clap_video(tmp_path, clap_t=0.45)
+    result = detect_events(seq, video)
+    signal = result.get("start_signal")
+    assert signal is not None
+    assert signal.t == pytest.approx(0.45, abs=0.005)
+    assert [e.t for e in result.events] == sorted(e.t for e in result.events)
+
+    broken = tmp_path / "broken.mp4"
+    broken.write_bytes(b"not a video")
+    unreadable = detect_events(seq, broken)
+    assert unreadable.get("start_signal") is None
+    assert any("audio unreadable" in w for w in unreadable.warnings)

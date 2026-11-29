@@ -132,3 +132,25 @@ def test_events_command_is_inconclusive_without_visible_ankle(
     result = runner.invoke(app, ["events", str(video)])
     assert result.exit_code == 2, result.output
     assert "inconclusive" in result.output
+
+
+def test_analyze_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from sprintlab.events.synthetic import synthetic_start
+
+    monkeypatch.chdir(tmp_path)
+    seq = synthetic_start(realistic=True)
+    video = write_video(
+        tmp_path / "start.mp4", constant(60, len(seq)), frame=checkerboard(720, 1280, 16)
+    )
+    seq.to_parquet(tmp_path / "data/derived/start.keypoints.parquet")
+    result = runner.invoke(app, ["analyze", str(video), "--no-video", "--lang", "en"])
+    assert result.exit_code == 0, result.output
+    assert "priority" in result.output
+    assert (tmp_path / "data/derived/start/report.html").exists()
+
+    assert runner.invoke(app, ["analyze", str(video), "--lang", "de"]).exit_code != 0
+
+    bad = write_video(tmp_path / "bad.mp4", constant(15, 20))
+    result = runner.invoke(app, ["analyze", str(bad), "--no-reuse"], catch_exceptions=False)
+    assert result.exit_code == 2, result.output
+    assert "inconclusive" in result.output

@@ -205,36 +205,15 @@ def events(
     video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
 ) -> None:
     """Detect set position, first movement, block exit and the first 4 ground contacts."""
-    from sprintlab.events.audio import detect_start_signal
-    from sprintlab.events.detect import detect_start
+    from sprintlab.events.pipeline import detect_events
     from sprintlab.io.keypoints import PoseSequence
-    from sprintlab.signal.clean import clean_pose
 
     raw = PoseSequence.from_parquet(_keypoints_path(video))
-    filtered, _ = clean_pose(raw, cutoff=15.0)  # light: contacts need derivatives, not smoothing
-    unfiltered, _ = clean_pose(raw, lowpass=False)  # onsets: filtering makes them appear early
     try:
-        result = detect_start(filtered, unfiltered=unfiltered, video=video.name)
+        result = detect_events(raw, video)
     except ValueError as exc:  # EventDetectionError and orientation failures
         console.print(f"[bold red]inconclusive[/]: {exc}")
         raise typer.Exit(code=EXIT_UNREADABLE) from exc
-
-    first = result.get("first_movement")
-    if first is not None and video.stat().st_size > 0:
-        from sprintlab.events.model import Event
-
-        try:
-            signal_t, warning = detect_start_signal(video, first.t)
-        except VideoReadError as exc:
-            signal_t, warning = None, f"audio unreadable: {exc}"
-        if warning:
-            result.warnings.append(warning)
-        if signal_t is not None:
-            frame = int(raw.frame[int(abs(raw.t - signal_t).argmin())])
-            clap = Event(
-                name="start_signal", t=round(signal_t, 5), frame=frame, uncertainty_s=0.003
-            )
-            result.events = sorted([*result.events, clap], key=lambda e: e.t)
     path = result.save(DERIVED / f"{video.stem}.events.json")
 
     table = Table("event", "t (s)", "frame", "± ms", "side", "step")
@@ -324,6 +303,73 @@ def metrics(
 
     out.write_text(json.dumps([v.model_dump() for v in values], indent=2) + "\n")
     console.print(f"[green]saved[/] {out}")
+
+
+@app.command()
+def analyze(
+    video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    out: Annotated[
+        Path | None, typer.Option(help="Output folder (default data/derived/<video>/)")
+    ] = None,
+    lang: Annotated[str, typer.Option(help="Report language: fr or en")] = "fr",
+    reuse: Annotated[
+        bool, typer.Option(help="Reuse data/derived/<video>.keypoints.parquet if it exists")
+    ] = True,
+    size: Annotated[str, typer.Option(help="RTMPose size: m (fast) or x (accurate)")] = "m",
+    no_video: Annotated[bool, typer.Option("--no-video", help="Skip the annotated video")] = False,
+) -> None:
+    """Full analysis: QC, pose, events, metrics, ranked advice, HTML report and annotated video.
+
+    Exit code 0: analysis complete, 2: inconclusive (see the report for the reasons).
+    """
+    from sprintlab.analyze import analyze as run_analysis
+    from sprintlab.report.html import Lang
+
+    if lang not in ("fr", "en"):
+        raise typer.BadParameter("lang must be fr or en")
+    if size not in ("m", "x"):
+        raise typer.BadParameter("size must be m or x")
+    out_dir = out or DERIVED / video.stem
+    keypoints = None
+    if reuse:  # keypoints saved by a previous `analyze`, else by `sprintlab pose`
+        candidates = (out_dir / "keypoints.parquet", _keypoints_path(video))
+        keypoints = next((p for p in candidates if p.exists()), None)
+    language: Lang = "fr" if lang == "fr" else "en"
+    with console.status("analysing") as status:
+        report = run_analysis(
+            video,
+            out_dir,
+            keypoints=keypoints,
+            lang=language,
+            pose_size="m" if size == "m" else "x",
+            render=not no_video,
+            progress=lambda msg: status.update(msg),
+        )
+    if report.verdict == "inconclusive":
+        console.print("[bold yellow]inconclusive[/]")
+    for reason in report.reasons:
+        text = reason.en if language == "en" else reason.fr
+        console.print(f"  - {text}" + (f": {reason.detail}" if reason.detail else ""))
+    if report.advice:
+        from sprintlab.report.html import metric_name
+
+        table = Table("#", "metric", "value", "elite", "z", "conf", "priority")
+        for a in report.advice:
+            table.add_row(
+                str(a.rank),
+                metric_name(a.metric_id, language),
+                f"{a.value:g} {a.unit}",
+                f"{a.elite_mean:g} ± {a.elite_sd:.3g}",
+                f"{a.z:+.1f}",
+                f"{a.confidence:.2f}",
+                f"{a.priority:.2f}",
+            )
+        console.print(table)
+    elif report.verdict == "ok":
+        console.print("no significant deviation from the elite references")
+    console.print(f"[green]saved[/] {out_dir / 'report.html'}")
+    if report.verdict == "inconclusive":
+        raise typer.Exit(code=EXIT_UNREADABLE)
 
 
 @app.command("docs-metrics")

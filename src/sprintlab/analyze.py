@@ -13,13 +13,13 @@ from typing import Literal
 
 from sprintlab import __version__
 from sprintlab.advice import load_cues, rank_advice
-from sprintlab.compare import compare_all
+from sprintlab.compare import applicable_norms, compare_all
 from sprintlab.events.model import StartEvents
 from sprintlab.events.pipeline import detect_events
 from sprintlab.io.keypoints import PoseSequence, check_alignment
 from sprintlab.io.video import VideoReadError
 from sprintlab.metrics.pipeline import compute_metrics
-from sprintlab.norms import load_norms
+from sprintlab.norms import StartType, load_norms
 from sprintlab.pose.base import PoseModel
 from sprintlab.quality.video_qc import Status, assess_video
 from sprintlab.report.curves import angle_curves
@@ -80,6 +80,16 @@ _FEW_METRICS = _ReasonTemplate(
 )
 
 
+_OTHER_START = Reason(
+    code="block_references",
+    en="Three-point start: set-position and push metrics are measured without elite comparison "
+    "(all published references are block starts); first-step references come from block starts",
+    fr="Départ trois appuis : la position de départ et la poussée sont mesurées sans comparaison "
+    "élite (toutes les références publiées sont des départs en blocs) ; les références des "
+    "premiers appuis viennent de départs en blocs",
+)
+
+
 def _inconclusive(report: Report, out_dir: Path, lang: Lang, reasons: list[Reason]) -> Report:
     report.verdict = "inconclusive"
     report.reasons += reasons
@@ -106,6 +116,7 @@ def analyze(
     keypoints: Path | None = None,
     lang: Lang = "fr",
     pose_size: Literal["m", "x"] = "m",
+    start_type: StartType = "blocks",
     render: bool = True,
     progress: Progress | None = None,
 ) -> Report:
@@ -113,11 +124,16 @@ def analyze(
 
     ``keypoints`` reuses an existing ``.keypoints.parquet`` instead of running ``model``; a file
     that does not match the video (re-filmed or trimmed clip) is ignored and the pose recomputed.
-    ``model`` defaults to RTMPose Halpe26 of ``pose_size``.
+    ``model`` defaults to RTMPose Halpe26 of ``pose_size``. ``start_type`` selects the elite
+    references (a three-point start is not compared with block-start set and push values).
     """
     step = progress or (lambda _msg: None)
     report = Report(
-        generated_at=_now(), sprintlab_version=__version__, video=video.name, verdict="ok"
+        generated_at=_now(),
+        sprintlab_version=__version__,
+        video=video.name,
+        verdict="ok",
+        start_type=start_type,
     )
 
     step("quality control")
@@ -186,7 +202,10 @@ def analyze(
         )
     else:
         step("advice")
-        report.comparisons = compare_all(report.metrics, load_norms())
+        norms, transferred = applicable_norms(load_norms(), start_type)
+        if transferred:
+            report.reasons.append(_OTHER_START)
+        report.comparisons = compare_all(report.metrics, norms)
         report.advice = rank_advice(report.comparisons, load_cues())
 
     filtered, _ = clean_pose(raw)

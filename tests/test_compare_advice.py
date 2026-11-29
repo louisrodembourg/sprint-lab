@@ -26,6 +26,7 @@ def norm(
         sd=sd,
         unit="deg",
         population=Population(level="elite", sex="M", n=n, cohort=cohort),
+        start_type="blocks",
         method="video",
         source=Source(
             citation=f"Paper {norm_id}", doi="10.1/x", location="Table 1", accessed_via="pdf"
@@ -214,3 +215,20 @@ def test_disagreeing_sources_do_not_claim_a_direction_in_the_rationale() -> None
         ]
     )
     assert "disagree" in ref.importance_rationale
+
+
+def test_three_point_start_keeps_only_first_step_references() -> None:
+    from sprintlab.compare import applicable_norms
+
+    norms = load_norms()
+    blocks, moved = applicable_norms(norms, "blocks")
+    assert blocks.keys() == norms.keys()
+    assert not moved
+    three, moved = applicable_norms(norms, "three_point")
+    phases = {REGISTRY[m].phase for m in three}
+    assert phases <= {"step_1", "step_2", "step_3", "step_4"}
+    assert "set_front_knee_angle" not in three
+    assert "block_time" not in three
+    assert "gc1_thigh_separation_to" in three
+    assert moved == set(three)  # every kept reference comes from block starts
+    assert aggregate(three["contact_time_2"]).start_types == ("blocks",)

@@ -24,7 +24,8 @@ Each phase ends with a `phase-review` (what works, measured limits, next step) a
 - [x] 25 metrics: set position angles, block timing, contact/flight times steps 1–4, first-stance trunk/shank/thigh-separation angles (`sprintlab metrics`, generated docs/metrics)
 - [ ] 2D CoM (de Leva 1996), touchdown distance, block-exit velocity — with calibration (PR 3b), once de Leva parameters are read in the source
 - [x] Literature norms with verified citations: Bezodis 2019 (Tables 2–3), Walker 2021 (Tables 1–2) — same 8 World-class athletes, flagged as one cohort
-- [ ] More norms (other cohorts, e.g. Ciacci 2017, Nagahara; Sports Med 2019 review is behind a login)
+- [x] Start type (`--start blocks|three-point`): three-point starts measured, set/push not compared with block-start norms
+- [ ] More norms (other cohorts, e.g. Ciacci 2017, Nagahara; three-point start references; Sports Med 2019 review is behind a login)
 - [x] Comparison + advice ranking (`min(|z|,3) × importance × confidence`, ADR 0007), FR/EN coaching cues (evidence C), inconclusive gates
 - [x] Outputs: `sprintlab analyze` → report.json, annotated.mp4, static bilingual HTML report with angle curves
 - [ ] Within-athlete variability across the starts of a session (supported by `compare(within_sd=...)`, not yet computed)

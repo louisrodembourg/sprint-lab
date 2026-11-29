@@ -34,6 +34,11 @@ frame that was never recorded. This protocol takes ~5 minutes to set up.
 3. **Clap**: a helper claps sharply in place of the gun (in view and audible). This enables push-time measurement from the start signal.
 4. Note for each start: block settings (front/rear block distance from the line), how it felt, any hand/gate time, wind, shoes.
 
+**Without blocks (three-point start)?** Same setup and camera position. Analyse with
+`sprintlab analyze <video> --start three-point`: the set position and push are measured but not
+compared with the elite references (all published ones are block starts); the first steps are still
+compared, flagged as block-start references.
+
 ## 5. Transfer and check
 - Transfer the **original files** (AirDrop with *All Photos Data* / USB). **Never via WhatsApp or social apps** — they recompress and change the frame rate.
 - Put them in `data/raw/own/<YYYY-MM-DD>/start_<n>.<ext>` (this folder is never committed).

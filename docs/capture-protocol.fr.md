@@ -33,6 +33,11 @@ La qualité de l'analyse se joue **au moment de filmer**. Aucun algorithme ne r�
 3. **Clap** : une personne frappe dans ses mains à la place du coup de pistolet, de façon visible et audible. Cela permet de mesurer le temps de poussée à partir du signal de départ.
 4. Note pour chaque départ : réglages des blocs (distance du bloc avant et du bloc arrière à la ligne), ressenti, temps chronométré éventuel (main ou cellules), vent, chaussures.
 
+**Sans blocs (départ trois appuis) ?** Même installation, même position du téléphone. Lance
+l'analyse avec `sprintlab analyze <vidéo> --start three-point` : la position de départ et la poussée
+sont mesurées mais pas comparées aux élites (toutes les références publiées sont des départs en
+blocs) ; les premiers appuis restent comparés, signalés comme références « départs en blocs ».
+
 ## 5. Transfert et contrôle
 - Transfère les **fichiers originaux** (AirDrop avec l'option *Toutes les données de photos*, ou câble USB). **Jamais via WhatsApp ni un réseau social** : ils recompressent la vidéo et changent le fps.
 - Range-les dans `data/raw/own/<AAAA-MM-JJ>/start_<n>.<ext>`. Ce dossier n'est jamais commité.

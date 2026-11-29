@@ -14,7 +14,9 @@ specific paper, with enough context to judge whether it applies to our 2D 60 fps
 - **Read the value in the paper itself** (abstract, table, figure). If you cannot access the text, stop and ask the user for the PDF instead of relying on memory — recalled numbers are the main risk here.
 
 ## 2. Record the context
-- Population: level (world-class / national / trained), sex, n, age if given
+- Population: level (world-class / national / trained), sex, n, age if given, and a `cohort` id
+  (same athletes in two papers = same cohort, never pooled)
+- Start type: `blocks` or `three_point` (what the reference athletes performed)
 - Measurement method: 3D motion capture, force plates, high-speed video (fps), 2D video
 - Exact definition used by the authors (angles can be defined differently — e.g. knee angle 180° = extended vs 0° = extended). Map it to our metric definition and note any conversion.
 
@@ -27,7 +29,8 @@ Append to `norms/<phase>.yaml`, validated by the pydantic schema in `sprintlab.n
   mean: <value>
   sd: <value>
   unit: deg
-  population: {level: "...", sex: "M", n: 0}
+  population: {level: "...", sex: "M", n: 0, cohort: "..."}
+  start_type: blocks
   method: "3D motion capture, 250 Hz"
   source: {citation: "Author et al. (Year). Title. Journal.", doi: "10.xxxx/...", location: "Table 2, p. 5"}
   evidence_level: A   # A: several studies agree / review; B: single good study; C: weak, expert opinion

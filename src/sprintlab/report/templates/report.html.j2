@@ -83,7 +83,7 @@ video { width: 100%; border-radius: 8px; background: #000; }
 <main>
 <header>
   <h1>{{ T.title }}</h1>
-  <div class="muted">{{ r.video }} · {{ r.generated_at }}</div>
+  <div class="muted">{{ r.video }} · {{ T["start_" ~ r.start_type] }} · {{ r.generated_at }}</div>
   <p>
     <span class="badge {{ r.verdict }}">
       {{ "✓" if r.verdict == "ok" else "!" }}
@@ -109,7 +109,7 @@ video { width: 100%; border-radius: 8px; background: #000; }
     </div>
     <div class="grid3">
       <div class="kv">{{ T.measured }}<b>{{ a.value|num }}{% if a.uncertainty %} ± {{ a.uncertainty|num(2) }}{% endif %}{{ a.unit|unit }}</b></div>
-      <div class="kv">{{ T.elite }} (n = {{ a.elite_n }})<b>{{ a.elite_mean|num }} ± {{ a.elite_sd|num(2) }}{{ a.unit|unit }}</b></div>
+      <div class="kv">{{ T.elite }} (n = {{ a.elite_n }}){% if r.start_type not in a.reference_start_types %} · {{ T.block_ref }}{% endif %}<b>{{ a.elite_mean|num }} ± {{ a.elite_sd|num(2) }}{{ a.unit|unit }}</b></div>
       <div class="kv">{{ T.deviation }}<b>{{ "%+.1f"|format(a.z) }} {{ T.sd }}, {{ T[a.direction] }}</b></div>
       <div class="kv">{{ T.confidence }}<b>{{ "%.0f"|format(a.confidence * 100) }} %</b>
         <div class="meter" aria-hidden="true"><span style="width: {{ "%.0f"|format(a.confidence * 100) }}%"></span></div></div>
@@ -177,7 +177,7 @@ video { width: 100%; border-radius: 8px; background: #000; }
       <td>{{ name(m.metric_id) }}{% if m.side %} <span class="muted">({{ T[m.side] }})</span>{% endif %}</td>
       <td class="num">{% if m.value is none %}<span class="muted" title="{{ m.note }}">{{ T.not_measured }}</span>{% else %}{{ m.value|num }}{% if m.uncertainty %} ± {{ m.uncertainty|num(2) }}{% endif %}{{ m.unit|unit }}{% endif %}</td>
       <td class="num">{{ "%.2f"|format(m.confidence) }}</td>
-      <td class="num">{% if c %}{{ c.reference.mean|num }} ± {{ c.reference.sd|num(2) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num">{% if c %}{{ c.reference.mean|num }} ± {{ c.reference.sd|num(2) }}{% if r.start_type not in c.reference.start_types %} <span class="muted small">({{ T.block_ref }})</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
       <td>{% if c %}<span class="{{ ('flag-worse' if c.significant else '') if c.reading in ('worse', 'off target') else ('flag-better' if c.reading == 'better' else '') }}">{{ "%+.1f"|format(c.z) }} {{ T.sd }} · {{ T[c.reading] }}</span>{% if c.significant %} · <strong>{{ T.significant }}</strong>{% endif %}{% endif %}</td>
     </tr>
     {% endfor %}

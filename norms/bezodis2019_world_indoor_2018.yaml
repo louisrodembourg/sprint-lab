@@ -8,6 +8,7 @@
 # the sagittal plane, zero-lag Butterworth (mean 13.3 Hz).
 
 _common: &common
+  start_type: blocks  # starting blocks (60 m final), not a standing / three-point start
   population: &pop
     level: "World-class, 2018 World Indoor 60 m finalists"
     sex: M

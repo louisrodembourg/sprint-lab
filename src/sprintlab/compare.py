@@ -17,8 +17,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from sprintlab.metrics.core import MetricValue
-from sprintlab.norms import Norm
+from sprintlab.metrics import start  # noqa: F401  (registers the metric phases)
+from sprintlab.metrics.core import REGISTRY, MetricValue
+from sprintlab.norms import Norm, StartType
 
 Better = Literal["higher", "lower", "target"]
 Reliability = Literal["high", "medium", "low"]
@@ -40,6 +41,7 @@ class Reference(BaseModel):
     reliability: Reliability
     norm_ids: tuple[str, ...]
     sources: tuple[str, ...]
+    start_types: tuple[StartType, ...] = ("blocks",)
     note: str = ""
 
 
@@ -85,6 +87,7 @@ def aggregate(norms: Sequence[Norm]) -> Reference:
         reliability=min((n.reliability for n in kept), key=lambda r: _RELIABILITY_RANK[r]),
         norm_ids=tuple(n.norm_id for n in kept),
         sources=tuple(f"{n.source.citation}, {n.source.location}" for n in kept),
+        start_types=tuple(sorted({n.start_type for n in kept})),
         note=note,
     )
 
@@ -147,6 +150,33 @@ def compare(
         threshold=threshold,
         reason=reason,
     )
+
+
+#: Phases whose block-start references are still shown for a three-point start (with a caveat):
+#: the set posture and the push differ (no pedals, one hand down), the first steps much less.
+TRANSFERABLE_PHASES = frozenset({"step_1", "step_2", "step_3", "step_4"})
+
+
+def applicable_norms(
+    norms: Mapping[str, Sequence[Norm]], start_type: StartType
+) -> tuple[dict[str, list[Norm]], set[str]]:
+    """Norms usable for a ``start_type`` clip, and the metrics whose norms are from another start.
+
+    Norms of the same start are always kept. Block-start norms are kept for a three-point start only
+    for the first steps (``TRANSFERABLE_PHASES``); set-position and push references are dropped, so
+    those metrics are measured and shown without any elite comparison or advice.
+    """
+    kept: dict[str, list[Norm]] = {}
+    transferred: set[str] = set()
+    for metric_id, ns in norms.items():
+        same = [n for n in ns if n.start_type == start_type]
+        spec = REGISTRY.get(metric_id)
+        if same:
+            kept[metric_id] = same
+        elif spec is not None and spec.phase in TRANSFERABLE_PHASES:
+            kept[metric_id] = list(ns)
+            transferred.add(metric_id)
+    return kept, transferred
 
 
 def compare_all(

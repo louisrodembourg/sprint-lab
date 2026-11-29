@@ -11,6 +11,7 @@ from sprintlab.advice import Advice
 from sprintlab.compare import Comparison
 from sprintlab.events.model import StartEvents
 from sprintlab.metrics.core import MetricValue
+from sprintlab.norms import StartType
 from sprintlab.quality.video_qc import QCReport
 
 SCHEMA_VERSION = 1
@@ -46,6 +47,7 @@ class Report(BaseModel):
     sprintlab_version: str
     video: str
     verdict: Literal["ok", "inconclusive"]
+    start_type: StartType = "blocks"
     reasons: list[Reason] = Field(
         default_factory=list, description="why the result is inconclusive, or caveats if ok"
     )

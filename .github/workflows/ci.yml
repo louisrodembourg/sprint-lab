@@ -30,7 +30,6 @@ jobs:
   web:
     name: Web (tsc, ESLint, Vitest)
     runs-on: ubuntu-latest
-    # The React app lands in Phase 2; steps are skipped until web/package.json exists.
     steps:
       - uses: actions/checkout@v7
       - id: app
@@ -45,6 +44,9 @@ jobs:
         working-directory: web
         run: |
           npm ci
+          npm run gen:api
+          git diff --exit-code -- src/api/schema.d.ts || { echo "::error::web/src/api/schema.d.ts is stale: run npm run gen:api"; exit 1; }
           npx tsc --noEmit
           npx eslint .
           npx vitest run --coverage
+          npx vite build

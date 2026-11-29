@@ -6,7 +6,7 @@ Each phase ends with a `phase-review` (what works, measured limits, next step) a
 - [x] Claude Code plugins (project scope) and language servers
 - [x] uv project, src layout, ruff / mypy / pytest / coverage
 - [x] pre-commit (large files, video block, ruff, gitleaks)
-- [x] GitHub Actions CI (Python; web job dormant until Phase 2)
+- [x] GitHub Actions CI (Python; web job active since Phase 2)
 - [x] CLAUDE.md, ROADMAP.md, ADR 0001–0004, Apache-2.0
 - [x] Project skills in `.claude/skills/`
 - [x] Public GitHub repo + first green CI run
@@ -44,6 +44,7 @@ need real videos → "Pending real data" below).
 ## Phase 2 — Web app MVP (FastAPI + React) ⏳ in progress (plan validated 2026-11-29)
 - [x] API: sessions, clip upload, analysis worker + SSE progress, reports (ADR 0009)
 - [x] API: H.264 browser proxy with original frame times, range requests, filtered keypoint track, metric catalogue with elite references, committed OpenAPI schema
+- [x] Web skeleton: Vite + React + TS strict, Tailwind light/dark, FR/EN, typed client generated from OpenAPI, Vitest + MSW, CI web job
 - [ ] Video player with skeleton overlay (frame-accurate)
 - [ ] Side-by-side / overlay comparison with an elite clip, synced on events
 - [ ] Phase-normalised angle curves, deviation table, advice cards with confidence

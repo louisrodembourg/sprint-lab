@@ -4,6 +4,7 @@ import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 
 import i18n from "../i18n";
+import { FakeEventSource } from "./eventSource";
 import { server } from "./server";
 
 /** jsdom has no matchMedia: light OS theme unless a test says otherwise. */
@@ -22,6 +23,8 @@ beforeAll(() => {
 });
 beforeEach(async () => {
   mockSystemDark(false);
+  FakeEventSource.instances = [];
+  vi.stubGlobal("EventSource", FakeEventSource);
   localStorage.clear();
   document.documentElement.className = "";
   await i18n.changeLanguage("fr");

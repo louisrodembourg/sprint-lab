@@ -1,3 +1,4 @@
+import json
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -58,6 +59,33 @@ def test_progress_stream_ends_with_the_final_status(client: TestClient, video: b
     last = body.strip().split("event: status")[-1]
     assert '"status":"done"' in last
     assert client.get("/api/clips/999/progress").status_code == 404
+
+
+def _sse(client: TestClient, path: str) -> list[tuple[str, dict[str, object]]]:
+    """The (event, data) pairs of a server-sent event stream, read to its end."""
+    with client.stream("GET", path) as stream:
+        body = "".join(stream.iter_text())
+    events = []
+    for block in body.replace("\r\n", "\n").strip().split("\n\n"):
+        fields = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line)
+        events.append((fields["event"], json.loads(fields["data"])))
+    return events
+
+
+def test_session_progress_streams_every_clip_until_none_is_active(
+    client: TestClient, video: bytes
+) -> None:
+    sid = new_session(client)
+    first = upload(client, sid, video).json()["id"]
+    second = upload(client, sid, video).json()["id"]
+    events = _sse(client, f"/api/sessions/{sid}/progress")
+    assert events[-1] == ("end", {"id": sid})
+    final = {d["id"]: d["status"] for e, d in events if e == "clip"}
+    assert final == {first: "done", second: "done"}
+    # Nothing active any more: the current states, then the end, at once.
+    again = _sse(client, f"/api/sessions/{sid}/progress")
+    assert [e for e, _ in again] == ["clip", "clip", "end"]
+    assert client.get("/api/sessions/999/progress").status_code == 404
 
 
 @pytest.mark.parametrize(

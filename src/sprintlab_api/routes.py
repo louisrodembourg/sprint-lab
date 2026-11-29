@@ -219,3 +219,42 @@ async def clip_progress(clip_id: int, request: Request) -> EventSourceResponse:
             await anyio.sleep(POLL_S)
 
     return EventSourceResponse(events())
+
+
+@router.get("/sessions/{session_id}/progress", response_class=EventSourceResponse)
+async def session_progress(session_id: int, request: Request) -> EventSourceResponse:
+    """One stream for a whole session (a browser allows ~6 connections per server, so not one per
+    clip): a ``clip`` event (a ``ClipRead``) whenever a clip changes, ``removed`` when one is
+    deleted, then ``end`` once no clip is uploading, queued or running (``deleted`` if the session
+    itself is removed). The client must close on ``end``, or EventSource reconnects."""
+    engine = _engine(request)
+
+    def read() -> list[ClipRead] | None:
+        with Session(engine) as db:
+            if db.get(TrainingSession, session_id) is None:
+                return None
+            return [ClipRead.of(c) for c in _clips_of(db, session_id)]
+
+    if await anyio.to_thread.run_sync(read) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"session {session_id} not found")
+
+    async def events() -> AsyncIterator[ServerSentEvent]:
+        last: dict[int, str] = {}
+        while True:
+            clips = await anyio.to_thread.run_sync(read)
+            if clips is None:
+                yield ServerSentEvent(data=json.dumps({"id": session_id}), event="deleted")
+                return
+            now = {c.id: c.model_dump_json() for c in clips}
+            for clip_id in last.keys() - now.keys():
+                yield ServerSentEvent(data=json.dumps({"id": clip_id}), event="removed")
+            for clip_id, data in now.items():
+                if last.get(clip_id) != data:
+                    yield ServerSentEvent(data=data, event="clip")
+            last = now
+            if all(c.status in TERMINAL for c in clips):
+                yield ServerSentEvent(data=json.dumps({"id": session_id}), event="end")
+                return
+            await anyio.sleep(POLL_S)
+
+    return EventSourceResponse(events())

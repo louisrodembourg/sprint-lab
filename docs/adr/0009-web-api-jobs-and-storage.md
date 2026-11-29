@@ -44,3 +44,6 @@ precomputed keypoints.
 - Nothing to install besides Python; `docker compose` (Phase 2, PR G) runs a single container.
 - Throughput is one clip at a time (≈ 1 min each): uploads of a whole session queue up, shown in the UI.
 - Moving to a multi-user deployment would need a real job queue and authentication: out of scope.
+- The web UI follows a session with one stream, `GET /api/sessions/{id}/progress` (`clip`,
+  `removed`, then `end`): one stream per clip would exhaust the ~6 connections a browser opens per
+  server once several clips are queued.

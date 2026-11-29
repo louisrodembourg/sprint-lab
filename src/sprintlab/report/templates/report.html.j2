@@ -207,6 +207,9 @@ video { width: 100%; border-radius: 8px; background: #000; }
     {% for c in r.qc.checks %}
     <tr><td><code>{{ c.name }}</code></td><td>{{ T["qc_" ~ c.status] }}</td><td class="num">{{ c.value }}</td><td class="small">{{ c.message }}</td></tr>
     {% endfor %}
+    {% if r.camera %}
+    <tr><td><code>camera_motion</code></td><td>{{ T["qc_fail"] if r.camera.moved else (T["qc_ok"] if r.camera.verified else T["qc_warn"]) }}</td><td class="num">{{ "%.0f"|format(r.camera.drift_px) }} px</td><td class="small">{{ r.camera.describe() }}</td></tr>
+    {% endif %}
   </table></div>
 </section>
 {% endif %}

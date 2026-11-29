@@ -71,6 +71,7 @@ uv run pre-commit run --all-files
 - [0005](docs/adr/0005-trajectory-cleaning.md) Swap fix with margin, Hampel spikes, PCHIP gaps, zero-lag Butterworth, cut-off by residual autocorrelation (Challis 1999) — Winter residual analysis rejected on a synthetic benchmark.
 - [0006](docs/adr/0006-event-detection.md) Onsets by broken-stick fit on signed, unfiltered displacement; contacts from toe speed + fitted ground line; uncertainties from the synthetic benchmark.
 - [0007](docs/adr/0007-comparison-and-advice.md) Same-cohort norms never pooled; advice only for significant unfavourable deviations, ranked `min(|z|,3) × importance × confidence`; inconclusive gates.
+- [0008](docs/adr/0008-camera-motion-gate.md) Fixed-camera check: background KLT flow (athlete masked), drift > 0.03 body height → inconclusive `camera_moved`.
 
 ## Capture constraints (user's setup)
 Phone HD, **60 fps max** (16.7 ms/frame → contact times ±1 frame, confidence "medium"), single fixed tripod,

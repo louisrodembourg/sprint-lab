@@ -12,3 +12,4 @@ Short records of structural choices (context, options, decision, consequences). 
 | [0005](0005-trajectory-cleaning.md) | Trajectory cleaning and cut-off selection | Accepted |
 | [0006](0006-event-detection.md) | Event detection | Accepted |
 | [0007](0007-comparison-and-advice.md) | Comparison with norms and advice ranking | Accepted |
+| [0008](0008-camera-motion-gate.md) | Fixed-camera check | Accepted |

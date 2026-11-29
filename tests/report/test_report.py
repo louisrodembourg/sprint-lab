@@ -5,6 +5,7 @@ import pytest
 
 from sprintlab.analyze import analyze
 from sprintlab.events.synthetic import synthetic_start
+from sprintlab.io.keypoints import PoseSequence
 from sprintlab.report.curves import angle_curves
 from sprintlab.report.html import TOP_CARDS, render_html
 from sprintlab.report.model import Report
@@ -224,3 +225,31 @@ def test_three_point_start_is_not_compared_with_block_set_positions(
     html = (tmp_path / "report.html").read_text()
     assert "départ trois appuis" in html
     assert "réf. départs en blocs" in html
+
+
+def test_report_records_a_fixed_camera(report: Report) -> None:
+    assert report.camera is not None
+    assert report.camera.verified
+    assert not report.camera.moved
+    assert "camera_motion" in render_html(report, "en")
+
+
+def test_panning_camera_is_inconclusive_with_the_real_reason(
+    clip: tuple[Path, Path], tmp_path: Path
+) -> None:
+    """A hand-held clip once gave "set held 0.03 s": the reason must be the moving camera."""
+    from tests.synthetic_video import texture
+
+    _, keypoints = clip
+    n = len(PoseSequence.from_parquet(keypoints))
+    world = texture(720, 1280 + 4 * n, seed=3)
+    frames = [world[:, 4 * k : 4 * k + 1280] for k in range(n)]
+    video = write_video(tmp_path / "pan.mp4", constant(60, n), frames=frames)
+    report = analyze(video, tmp_path / "out", keypoints=keypoints, render=False)
+    assert report.verdict == "inconclusive"
+    assert report.reasons[-1].code == "camera_moved"
+    assert report.camera is not None
+    assert report.camera.moved
+    assert report.events is None
+    html = (tmp_path / "out/report.html").read_text()
+    assert "La caméra a bougé" in html

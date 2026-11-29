@@ -23,6 +23,9 @@ frame that was never recorded. This protocol takes ~5 minutes to set up.
 - Light: sun **behind** the camera or overcast sky; never film against the sun.
 - Clothing: tight-fitting, contrasting with the background (hips, knees and ankles must be visible).
 
+**Hand-held or following the runner?** The analysis measures how much the background moves and
+returns *inconclusive* ("the camera moved") if it drifts: every timing assumes a fixed camera.
+
 ## 3. Calibration markers (pixel → metre)
 - Place **4 cones on the lane line closest to the camera**, at **0 m (start line), 2 m, 5 m and 10 m** (or as far as the frame allows). Measure with a tape.
 - Write down the **camera-to-lane-line distance** (tape, or number of lanes × 1.22 m) and which lane the athlete uses.

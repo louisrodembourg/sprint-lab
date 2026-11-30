@@ -25,6 +25,7 @@ RUN uv sync --locked --no-dev --extra api --no-install-project
 COPY src/ src/
 COPY norms/ norms/
 COPY cues/ cues/
+COPY artifacts/ artifacts/
 RUN uv sync --locked --no-dev --extra api
 COPY --from=web /web/dist web/dist
 

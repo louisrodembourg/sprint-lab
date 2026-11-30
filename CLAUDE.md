@@ -17,7 +17,9 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   keypoints / metrics (`artifacts/`) are versioned.
 - **No metric without a source and a test** → `add-biomech-metric` skill.
 - **No norm value without a verified citation** (paper, table/page, population, n) → `add-literature-norm`.
-  Never invent a number; mark unreliable norms `reliability: low`.
+  Never invent a number; mark unreliable norms `reliability: low`. Only exception: the computed
+  elite video profile (ADR 0013, cohort `video_library`, `reliability: low`, used only where nothing
+  is published), traceable to `artifacts/elite_profile.json` (commit, version, pose models).
 - Every structural choice gets an ADR → `decision-record` skill.
 - The tool gives indications, not a coach's verdict: every measurement carries a confidence, and
   low-quality videos get an explicit "inconclusive" result.

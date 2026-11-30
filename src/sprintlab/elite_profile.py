@@ -1,9 +1,11 @@
 """Aggregated elite profile from the local video library (ADR 0013).
 
 Per metric and start type: the median over athletes (each athlete counted once, as the median of
-their clips) and a robust SD (1.4826 x MAD). Only aggregates are written to the repository
-(``artifacts/elite_profile.json``), and only for metrics measured on at least ``MIN_ATHLETES``
-athletes, so no single athlete's values can be read back.
+their clips, athletes identified by their slug) and a robust SD (1.4826 x MAD, never below the
+typical measurement uncertainty). Only aggregates are written to the repository
+(``artifacts/elite_profile.json``), only for metrics measured on at least ``MIN_ATHLETES`` athletes,
+and without names. With an odd number of athletes the median is one (unnamed) athlete's own value.
+Values below the advice confidence threshold are left out.
 
 The profile is a reference of last resort: a metric uses it only when the literature has no
 reference for the clip's start type (not even a flagged proxy), with ``reliability: low``.
@@ -11,16 +13,18 @@ reference for the clip's start type (not even a flagged proxy), with ``reliabili
 
 from __future__ import annotations
 
+import logging
 import statistics
 import subprocess
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 import sprintlab.metrics  # noqa: F401  (registers every metric)
 from sprintlab import __version__
+from sprintlab.advice import MIN_CONFIDENCE
 from sprintlab.compare import applicable_norms
 from sprintlab.elite import ELITE_DIR, ClipMetadata, library, slugify
 from sprintlab.metrics.core import REGISTRY, Unit
@@ -33,6 +37,7 @@ TABLE_PATH = ROOT / "docs" / "benchmarks" / "elite-video-profile.md"
 MIN_ATHLETES = 5
 MAD_TO_SD = 1.4826
 COHORT = "video_library"
+log = logging.getLogger(__name__)
 
 
 class ProfileEntry(BaseModel):
@@ -76,17 +81,23 @@ def build_profile(
     """Aggregate usable clips; durations only from clips whose times are real (``full``)."""
     # metric, start type -> athlete -> values of their clips
     values: dict[tuple[str, StartType], dict[str, list[float]]] = {}
+    uncertainties: dict[tuple[str, StartType], list[float]] = {}
     units: dict[str, Unit] = {}
     models: set[str] = set()
     for meta, report in clips:
         if meta.usage == "rejected":
             continue
         models.add(str(report.pose.get("model", "?")))
+        athlete = slugify(meta.athlete)  # "Noah Lyles" and "noah  lyles" are one athlete
         for m in report.metrics:
-            if m.value is None or (m.unit == "s" and meta.usage != "full"):
+            if m.value is None or m.confidence < MIN_CONFIDENCE:
+                continue
+            if m.unit == "s" and meta.usage != "full":  # times are real only in full clips
                 continue
             key = (m.metric_id, meta.start_type)
-            values.setdefault(key, {}).setdefault(meta.athlete, []).append(m.value)
+            values.setdefault(key, {}).setdefault(athlete, []).append(m.value)
+            if m.uncertainty:
+                uncertainties.setdefault(key, []).append(m.uncertainty)
             units[m.metric_id] = m.unit
     entries = []
     for (metric_id, start_type), by_athlete in sorted(values.items()):
@@ -95,7 +106,11 @@ def build_profile(
         per_athlete = [statistics.median(v) for v in by_athlete.values()]
         centre = statistics.median(per_athlete)
         mad = statistics.median(abs(v - centre) for v in per_athlete)
-        if mad <= 0:  # identical values: no spread to compare against
+        # Frame-quantised times often tie: the spread is never below the measurement uncertainty.
+        floor = statistics.median(uncertainties.get((metric_id, start_type), [0.0]))
+        sd = max(MAD_TO_SD * mad, floor)
+        if sd <= 0:  # identical values and no uncertainty: nothing to compare against
+            log.info("%s (%s): no spread, left out", metric_id, start_type)
             continue
         entries.append(
             ProfileEntry(
@@ -103,7 +118,7 @@ def build_profile(
                 start_type=start_type,
                 unit=units[metric_id],
                 median=round(centre, 4),
-                sd=round(MAD_TO_SD * mad, 4),
+                sd=round(sd, 4),
                 n_athletes=len(by_athlete),
                 n_clips=sum(len(v) for v in by_athlete.values()),
             )
@@ -163,9 +178,14 @@ def write_profile(
 
 
 def load_profile(path: Path = PROFILE_PATH) -> EliteProfile | None:
+    """The committed profile, or None (absent, unreadable or from another schema: never fatal)."""
     if not path.exists():
         return None
-    return EliteProfile.model_validate_json(path.read_text(encoding="utf-8"))
+    try:
+        return EliteProfile.model_validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValidationError, ValueError) as exc:
+        log.warning("elite video profile ignored (%s): %s", path, exc)
+        return None
 
 
 def video_norm(entry: ProfileEntry, profile: EliteProfile) -> Norm:

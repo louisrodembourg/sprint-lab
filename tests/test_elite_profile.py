@@ -16,7 +16,14 @@ from sprintlab.metrics.core import MetricValue
 from sprintlab.report.model import Report
 
 
-def clip(athlete: str, usage: str = "full", start: str = "three_point", **values: float):
+def clip(
+    athlete: str,
+    usage: str = "full",
+    start: str = "three_point",
+    confidence: float = 0.9,
+    uncertainty: float | None = None,
+    **values: float,
+):
     meta = ClipMetadata(
         clip_id=f"{athlete}-c",
         athlete=athlete,
@@ -31,7 +38,13 @@ def clip(athlete: str, usage: str = "full", start: str = "three_point", **values
     report = Report(generated_at="", sprintlab_version="", video="c.mp4", verdict="ok")
     report.pose = {"model": "rtmpose-m-halpe26"}
     report.metrics = [
-        MetricValue(metric_id=k, value=v, unit="s" if k.startswith("contact") else "deg")
+        MetricValue(
+            metric_id=k,
+            value=v,
+            unit="s" if k.startswith("contact") else "deg",
+            confidence=confidence,
+            uncertainty=uncertainty,
+        )
         for k, v in values.items()
     ]
     return meta, report
@@ -56,6 +69,28 @@ def test_each_athlete_counts_once_and_unreliable_times_are_left_out() -> None:
     assert contact.median == pytest.approx(0.19)
     assert contact.sd == pytest.approx(1.4826 * 0.01, abs=1e-4)
     assert profile.pose_models == ["rtmpose-m-halpe26"]
+
+
+def test_one_athlete_spelled_twice_counts_once_and_weak_values_are_left_out() -> None:
+    clips = [clip(f"a{i}", set_front_knee_angle=90 + i) for i in range(4)]
+    clips += [clip("A0", set_front_knee_angle=120), clip(" a0 ", set_front_knee_angle=110)]
+    assert build_profile(clips).entries == []  # still 4 athletes, not 5 or 6
+    clips = [clip(f"a{i}", set_front_knee_angle=90 + i) for i in range(4)]
+    clips.append(clip("hidden", confidence=0.1, set_front_knee_angle=140))
+    assert build_profile(clips).entries == []  # a low-confidence value is not an athlete
+
+
+def test_tied_frame_times_keep_a_spread() -> None:
+    times = [0.175, 0.175, 0.175, 0.1833, 0.1667]
+    clips = [clip(f"a{i}", uncertainty=0.004, contact_time_1=t) for i, t in enumerate(times)]
+    (entry,) = build_profile(clips).entries
+    assert entry.sd == pytest.approx(0.004)  # MAD = 0, floored at the measurement uncertainty
+
+
+def test_a_broken_profile_file_is_ignored(tmp_path: Path) -> None:
+    bad = tmp_path / "p.json"
+    bad.write_text("<<<<<<< merge conflict")
+    assert load_profile(bad) is None
 
 
 def test_fewer_than_five_athletes_publish_nothing() -> None:
@@ -152,3 +187,4 @@ def test_cli_writes_nothing_without_enough_athletes(
     assert "1 clips, 1 usable athletes" in result.output
     assert "nothing written" in result.output
     assert written == []
+    assert CliRunner().invoke(app, ["elite-profile", "--min-athletes", "3"]).exit_code != 0

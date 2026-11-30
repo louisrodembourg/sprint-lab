@@ -9,6 +9,9 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 StartType = Literal["blocks", "three_point"]
+#: Start performed by a reference population: ours, or a crouch start without blocks (feet on the
+#: floor, hands not described), the closest published proxy of a three-point start.
+NormStartType = Literal["blocks", "three_point", "crouch_no_blocks"]
 NORMS_DIR = Path(__file__).resolve().parents[3] / "norms"
 
 
@@ -41,7 +44,7 @@ class Norm(BaseModel):
     sd: float = Field(gt=0)
     unit: Literal["deg", "s", "m", "m/s", "ratio", "dimensionless"]
     population: Population
-    start_type: StartType = Field(description="start the reference athletes performed")
+    start_type: NormStartType = Field(description="start the reference athletes performed")
     method: str
     source: Source
     definition_match: str = Field(description="how the authors' definition maps to the metric")

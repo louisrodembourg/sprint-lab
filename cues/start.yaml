@@ -1,5 +1,5 @@
-# Coaching cues and drills, one entry per metric and direction of the deviation from the elite
-# reference ("above" = measured value higher than the elite mean, "below" = lower).
+# Coaching cues and drills, one entry per metric and direction of the deviation from the
+# reference (World-class block starts, or university sprinters for a no-block start) ("above" = measured value higher than the elite mean, "below" = lower).
 #
 # Evidence level C: these are coaching heuristics written for Sprint Lab, NOT findings of the studies
 # the norms come from. The studies tell how far a value is from World-class sprinters and, for a few
@@ -16,85 +16,85 @@ evidence_level: C
 cues:
   set_front_knee_angle:
     below:
-      cue_en: "Front knee more bent than the elite reference: raise the hips slightly in 'set', or check that the front block is not too close to the line."
-      cue_fr: "Genou avant plus fléchi que la référence élite : monte un peu les hanches au « prêts », ou vérifie que le bloc avant n'est pas trop près de la ligne."
+      cue_en: "Front knee more bent than the reference: raise the hips slightly in 'set', or check that the front block is not too close to the line."
+      cue_fr: "Genou avant plus fléchi que la référence : monte un peu les hanches au « prêts », ou vérifie que le bloc avant n'est pas trop près de la ligne."
       drill_en: "Set-position holds filmed from the side: 3 × 5 holds, adjusting hip height until the front knee is near 90°."
       drill_fr: "Maintiens de la position « prêts » filmés de profil : 3 × 5, en ajustant la hauteur de hanches jusqu'à un genou avant proche de 90°."
     above:
-      cue_en: "Front knee more open than the elite reference: the hips are probably too high in 'set'; lower them slightly or move the front block a little closer."
-      cue_fr: "Genou avant plus ouvert que la référence élite : les hanches sont sans doute trop hautes au « prêts » ; baisse-les un peu ou rapproche légèrement le bloc avant."
+      cue_en: "Front knee more open than the reference: the hips are probably too high in 'set'; lower them slightly or move the front block a little closer."
+      cue_fr: "Genou avant plus ouvert que la référence : les hanches sont sans doute trop hautes au « prêts » ; baisse-les un peu ou rapproche légèrement le bloc avant."
       drill_en: "Set-position holds filmed from the side, lowering the hips step by step."
       drill_fr: "Maintiens de la position « prêts » filmés de profil, en descendant les hanches progressivement."
 
   set_rear_knee_angle:
     below:
-      cue_en: "Rear knee more bent than the elite reference: the rear block may be too close to the front block; try moving it back a notch."
-      cue_fr: "Genou arrière plus fléchi que la référence élite : le bloc arrière est peut-être trop près du bloc avant ; recule-le d'un cran."
+      cue_en: "Rear knee more bent than the reference: the rear block may be too close to the front block; try moving it back a notch."
+      cue_fr: "Genou arrière plus fléchi que la référence : le bloc arrière est peut-être trop près du bloc avant ; recule-le d'un cran."
       drill_en: "Block-spacing trials: 3 starts per spacing, compare the rear knee angle and the block time."
       drill_fr: "Essais d'écartement des blocs : 3 départs par réglage, compare l'angle du genou arrière et le temps de blocs."
     above:
-      cue_en: "Rear leg straighter than the elite reference: the rear block may be too far back; bring it a notch closer."
-      cue_fr: "Jambe arrière plus tendue que la référence élite : le bloc arrière est peut-être trop reculé ; avance-le d'un cran."
+      cue_en: "Rear leg straighter than the reference: the rear block may be too far back; bring it a notch closer."
+      cue_fr: "Jambe arrière plus tendue que la référence : le bloc arrière est peut-être trop reculé ; avance-le d'un cran."
       drill_en: "Block-spacing trials: 3 starts per spacing, compare the rear knee angle and the block time."
       drill_fr: "Essais d'écartement des blocs : 3 départs par réglage, compare l'angle du genou arrière et le temps de blocs."
 
   set_front_hip_angle:
     below:
-      cue_en: "Front thigh closer to the chest than the elite reference: hips slightly low in 'set'; lift them until the shoulders are just ahead of the hands."
-      cue_fr: "Cuisse avant plus collée au buste que la référence élite : hanches un peu basses au « prêts » ; monte-les jusqu'à avoir les épaules juste devant les mains."
+      cue_en: "Front thigh closer to the chest than the reference: hips slightly low in 'set'; lift them until the shoulders are just ahead of the hands."
+      cue_fr: "Cuisse avant plus collée au buste que la référence : hanches un peu basses au « prêts » ; monte-les jusqu'à avoir les épaules juste devant les mains."
       drill_en: "Set-position holds with a partner checking hip height and shoulders over the hands."
       drill_fr: "Maintiens de la position « prêts » avec un partenaire qui contrôle la hauteur des hanches et les épaules au-dessus des mains."
     above:
-      cue_en: "Front hip more open than the elite reference: hips high or shoulders behind the hands; settle the shoulders over the hands."
-      cue_fr: "Hanche avant plus ouverte que la référence élite : hanches hautes ou épaules en arrière des mains ; replace les épaules au-dessus des mains."
+      cue_en: "Front hip more open than the reference: hips high or shoulders behind the hands; settle the shoulders over the hands."
+      cue_fr: "Hanche avant plus ouverte que la référence : hanches hautes ou épaules en arrière des mains ; replace les épaules au-dessus des mains."
       drill_en: "Set-position holds with a partner checking hip height and shoulders over the hands."
       drill_fr: "Maintiens de la position « prêts » avec un partenaire qui contrôle la hauteur des hanches et les épaules au-dessus des mains."
 
   set_rear_hip_angle:
     below:
-      cue_en: "Rear hip more closed than the elite reference: hips slightly low or rear block too close; raise the hips a little."
-      cue_fr: "Hanche arrière plus fermée que la référence élite : hanches un peu basses ou bloc arrière trop proche ; monte légèrement les hanches."
+      cue_en: "Rear hip more closed than the reference: hips slightly low or rear block too close; raise the hips a little."
+      cue_fr: "Hanche arrière plus fermée que la référence : hanches un peu basses ou bloc arrière trop proche ; monte légèrement les hanches."
       drill_en: "Set-position holds filmed from the side."
       drill_fr: "Maintiens de la position « prêts » filmés de profil."
     above:
-      cue_en: "Rear hip more open than the elite reference: hips high or rear block far back; lower the hips slightly."
-      cue_fr: "Hanche arrière plus ouverte que la référence élite : hanches hautes ou bloc arrière reculé ; baisse légèrement les hanches."
+      cue_en: "Rear hip more open than the reference: hips high or rear block far back; lower the hips slightly."
+      cue_fr: "Hanche arrière plus ouverte que la référence : hanches hautes ou bloc arrière reculé ; baisse légèrement les hanches."
       drill_en: "Set-position holds filmed from the side."
       drill_fr: "Maintiens de la position « prêts » filmés de profil."
 
   set_trunk_angle:
     below:
-      cue_en: "Trunk tilted further down than the elite reference (hips much higher than the shoulders): lower the hips slightly in 'set'."
-      cue_fr: "Buste plus incliné vers le bas que la référence élite (hanches bien plus hautes que les épaules) : baisse un peu les hanches au « prêts »."
+      cue_en: "Trunk tilted further down than the reference (hips much higher than the shoulders): lower the hips slightly in 'set'."
+      cue_fr: "Buste plus incliné vers le bas que la référence (hanches bien plus hautes que les épaules) : baisse un peu les hanches au « prêts »."
       drill_en: "Set-position holds filmed from the side, checking hips just above shoulder height."
       drill_fr: "Maintiens de la position « prêts » filmés de profil, hanches juste au-dessus des épaules."
     above:
-      cue_en: "Trunk flatter than the elite reference (hips close to shoulder height): raise the hips slightly above the shoulders in 'set'."
-      cue_fr: "Buste plus à plat que la référence élite (hanches presque à hauteur des épaules) : monte un peu les hanches au-dessus des épaules au « prêts »."
+      cue_en: "Trunk flatter than the reference (hips close to shoulder height): raise the hips slightly above the shoulders in 'set'."
+      cue_fr: "Buste plus à plat que la référence (hanches presque à hauteur des épaules) : monte un peu les hanches au-dessus des épaules au « prêts »."
       drill_en: "Set-position holds filmed from the side, checking hips just above shoulder height."
       drill_fr: "Maintiens de la position « prêts » filmés de profil, hanches juste au-dessus des épaules."
 
   set_front_shank_angle:
     below:
-      cue_en: "Front shin flatter than the elite reference: the knee is far ahead of the foot; check the front block distance and that the weight is not too far forward."
-      cue_fr: "Tibia avant plus à plat que la référence élite : le genou est loin devant le pied ; vérifie la distance du bloc avant et que le poids n'est pas trop en avant."
+      cue_en: "Front shin flatter than the reference: the knee is far ahead of the foot; check the front block distance and that the weight is not too far forward."
+      cue_fr: "Tibia avant plus à plat que la référence : le genou est loin devant le pied ; vérifie la distance du bloc avant et que le poids n'est pas trop en avant."
       drill_en: "Compare 2-3 front-block positions on video."
       drill_fr: "Compare 2-3 positions du bloc avant en vidéo."
     above:
-      cue_en: "Front shin more upright than the elite reference: check the front block distance and the weight shift onto the hands in 'set'."
-      cue_fr: "Tibia avant plus vertical que la référence élite : vérifie la distance du bloc avant et le report du poids sur les mains au « prêts »."
+      cue_en: "Front shin more upright than the reference: check the front block distance and the weight shift onto the hands in 'set'."
+      cue_fr: "Tibia avant plus vertical que la référence : vérifie la distance du bloc avant et le report du poids sur les mains au « prêts »."
       drill_en: "Compare 2-3 front-block positions on video."
       drill_fr: "Compare 2-3 positions du bloc avant en vidéo."
 
   set_rear_shank_angle:
     below:
-      cue_en: "Rear shin flatter than the elite reference: check the rear block distance."
-      cue_fr: "Tibia arrière plus à plat que la référence élite : vérifie la distance du bloc arrière."
+      cue_en: "Rear shin flatter than the reference: check the rear block distance."
+      cue_fr: "Tibia arrière plus à plat que la référence : vérifie la distance du bloc arrière."
       drill_en: "Compare 2-3 rear-block positions on video."
       drill_fr: "Compare 2-3 positions du bloc arrière en vidéo."
     above:
-      cue_en: "Rear shin more upright than the elite reference: check the rear block distance."
-      cue_fr: "Tibia arrière plus vertical que la référence élite : vérifie la distance du bloc arrière."
+      cue_en: "Rear shin more upright than the reference: check the rear block distance."
+      cue_fr: "Tibia arrière plus vertical que la référence : vérifie la distance du bloc arrière."
       drill_en: "Compare 2-3 rear-block positions on video."
       drill_fr: "Compare 2-3 positions du bloc arrière en vidéo."
 
@@ -105,56 +105,56 @@ cues:
       drill_en: "No drill: verify the measurement first."
       drill_fr: "Pas d'exercice : vérifie d'abord la mesure."
     above:
-      cue_en: "Slower reaction than the elite reference: focus on the sound, not on the movement, in 'set'."
-      cue_fr: "Réaction plus lente que la référence élite : concentre-toi sur le son, pas sur le mouvement, au « prêts »."
+      cue_en: "Slower reaction than the reference: focus on the sound, not on the movement, in 'set'."
+      cue_fr: "Réaction plus lente que la référence : concentre-toi sur le son, pas sur le mouvement, au « prêts »."
       drill_en: "Starts on an unpredictable clap or start app, 6-8 reps."
       drill_fr: "Départs sur un clap ou une appli de départ imprévisible, 6-8 répétitions."
 
   double_leg_push_time:
     below:
-      cue_en: "Rear foot leaves the block sooner than in the elite reference: push actively with the rear leg before releasing it."
-      cue_fr: "Le pied arrière quitte le bloc plus tôt que dans la référence élite : pousse activement avec la jambe arrière avant de la relâcher."
+      cue_en: "Rear foot leaves the block sooner than in the reference: push actively with the rear leg before releasing it."
+      cue_fr: "Le pied arrière quitte le bloc plus tôt que dans la référence : pousse activement avec la jambe arrière avant de la relâcher."
       drill_en: "Block starts to 5 m focusing on a strong push with both feet."
       drill_fr: "Départs de blocs sur 5 m en insistant sur une poussée forte des deux pieds."
     above:
-      cue_en: "Rear foot stays on the block longer than in the elite reference: drive the rear knee forward quickly once it has pushed."
-      cue_fr: "Le pied arrière reste plus longtemps sur le bloc que dans la référence élite : ramène vite le genou arrière vers l'avant une fois la poussée faite."
+      cue_en: "Rear foot stays on the block longer than in the reference: drive the rear knee forward quickly once it has pushed."
+      cue_fr: "Le pied arrière reste plus longtemps sur le bloc que dans la référence : ramène vite le genou arrière vers l'avant une fois la poussée faite."
       drill_en: "Block starts to 5 m with the cue 'fast rear knee'."
       drill_fr: "Départs de blocs sur 5 m avec la consigne « genou arrière rapide »."
 
   single_leg_push_time:
     below:
-      cue_en: "Front-leg push shorter than the elite reference: push all the way through the front block to full extension."
-      cue_fr: "Poussée de la jambe avant plus courte que la référence élite : pousse jusqu'au bout sur le bloc avant, jusqu'à l'extension complète."
-      drill_en: "Resisted block starts (light sled or partner belt), 4-6 × 10 m."
-      drill_fr: "Départs de blocs avec résistance (traîneau léger ou ceinture tenue par un partenaire), 4-6 × 10 m."
+      cue_en: "Front-leg push shorter than the reference: push all the way through the front foot (or front block) to full extension."
+      cue_fr: "Poussée de la jambe avant plus courte que la référence : pousse jusqu'au bout sur le pied avant (ou le bloc avant), jusqu'à l'extension complète."
+      drill_en: "Resisted starts (light sled or partner belt), 4-6 × 10 m, from your usual start."
+      drill_fr: "Départs avec résistance (traîneau léger ou ceinture tenue par un partenaire), 4-6 × 10 m, dans ta position de départ habituelle."
     above:
-      cue_en: "Front-leg push longer than the elite reference: aim for a fast, complete extension rather than a slow one."
-      cue_fr: "Poussée de la jambe avant plus longue que la référence élite : vise une extension complète mais rapide."
-      drill_en: "Explosive block starts to 5 m; jump-focused plyometrics (e.g. standing broad jumps)."
-      drill_fr: "Départs de blocs explosifs sur 5 m ; pliométrie orientée vers l'avant (sauts en longueur sans élan)."
+      cue_en: "Front-leg push longer than the reference: aim for a fast, complete extension rather than a slow one."
+      cue_fr: "Poussée de la jambe avant plus longue que la référence : vise une extension complète mais rapide."
+      drill_en: "Explosive starts to 5 m from your usual start; jump-focused plyometrics (e.g. standing broad jumps)."
+      drill_fr: "Départs explosifs sur 5 m dans ta position habituelle ; pliométrie orientée vers l'avant (sauts en longueur sans élan)."
 
   block_time:
     below:
-      cue_en: "Shorter time in the blocks than the elite reference: check the push is complete before leaving."
-      cue_fr: "Temps dans les blocs plus court que la référence élite : vérifie que la poussée est complète avant de partir."
+      cue_en: "Shorter time in the blocks than the reference: check the push is complete before leaving."
+      cue_fr: "Temps dans les blocs plus court que la référence : vérifie que la poussée est complète avant de partir."
       drill_en: "Resisted block starts, 4-6 × 10 m."
       drill_fr: "Départs de blocs avec résistance, 4-6 × 10 m."
     above:
-      cue_en: "Longer time in the blocks than the elite reference: see the push times above to find which leg is slow."
-      cue_fr: "Temps dans les blocs plus long que la référence élite : regarde les temps de poussée pour savoir quelle jambe est lente."
+      cue_en: "Longer time in the blocks than the reference: see the push times above to find which leg is slow."
+      cue_fr: "Temps dans les blocs plus long que la référence : regarde les temps de poussée pour savoir quelle jambe est lente."
       drill_en: "Block starts to 5 m with the cue 'push hard and fast'."
       drill_fr: "Départs de blocs sur 5 m avec la consigne « pousse fort et vite »."
 
   contact_time_1: &contact
     below:
-      cue_en: "Shorter ground contact than the elite reference at this step: stay low and keep pushing back until the leg is extended."
-      cue_fr: "Contact au sol plus court que la référence élite sur cet appui : reste bas et pousse vers l'arrière jusqu'à l'extension de la jambe."
+      cue_en: "Shorter ground contact than the reference at this step: stay low and keep pushing back until the leg is extended."
+      cue_fr: "Contact au sol plus court que la référence sur cet appui : reste bas et pousse vers l'arrière jusqu'à l'extension de la jambe."
       drill_en: "Sled pushes or resisted accelerations, 4-6 × 10-15 m."
       drill_fr: "Poussées de traîneau ou accélérations avec résistance, 4-6 × 10-15 m."
     above:
-      cue_en: "Longer ground contact than the elite reference at this step: land with the foot under the hips and push off actively."
-      cue_fr: "Contact au sol plus long que la référence élite sur cet appui : pose le pied sous les hanches et repousse activement."
+      cue_en: "Longer ground contact than the reference at this step: land with the foot under the hips and push off actively."
+      cue_fr: "Contact au sol plus long que la référence sur cet appui : pose le pied sous les hanches et repousse activement."
       drill_en: "Wall drills (single exchanges), then accelerations over low mini-hurdles placed at your step lengths."
       drill_fr: "Exercices au mur (changements simples), puis accélérations sur mini-haies basses placées à tes longueurs de pas."
   contact_time_2: *contact
@@ -163,13 +163,13 @@ cues:
 
   flight_time_1: &flight
     below:
-      cue_en: "Shorter flight than the elite reference before this step: the push may be short; extend fully before the next step."
-      cue_fr: "Vol plus court que la référence élite avant cet appui : la poussée est peut-être courte ; termine l'extension avant l'appui suivant."
+      cue_en: "Shorter flight than the reference before this step: the push may be short; extend fully before the next step."
+      cue_fr: "Vol plus court que la référence avant cet appui : la poussée est peut-être courte ; termine l'extension avant l'appui suivant."
       drill_en: "Resisted accelerations, 4-6 × 10-15 m."
       drill_fr: "Accélérations avec résistance, 4-6 × 10-15 m."
     above:
-      cue_en: "Longer flight than the elite reference before this step: the steps may be too high; keep them low and directed forward."
-      cue_fr: "Vol plus long que la référence élite avant cet appui : les foulées sont peut-être trop hautes ; garde-les basses et orientées vers l'avant."
+      cue_en: "Longer flight than the reference before this step: the steps may be too high; keep them low and directed forward."
+      cue_fr: "Vol plus long que la référence avant cet appui : les foulées sont peut-être trop hautes ; garde-les basses et orientées vers l'avant."
       drill_en: "Accelerations over mini-hurdles at progressive spacings."
       drill_fr: "Accélérations sur mini-haies à espacement progressif."
   flight_time_2: *flight
@@ -178,72 +178,72 @@ cues:
 
   gc1_trunk_angle_td:
     below:
-      cue_en: "More forward lean at the first touchdown than the elite reference: make sure you stay balanced and do not stumble."
-      cue_fr: "Buste plus penché au premier appui que la référence élite : vérifie que tu ne perds pas l'équilibre."
+      cue_en: "More forward lean at the first touchdown than the reference: make sure you stay balanced and do not stumble."
+      cue_fr: "Buste plus penché au premier appui que la référence : vérifie que tu ne perds pas l'équilibre."
       drill_en: "Falling starts and 3-point starts to 10 m."
       drill_fr: "Départs en chute et départs 3 appuis sur 10 m."
     above:
-      cue_en: "More upright at the first touchdown than the elite reference: keep the forward lean out of the blocks, do not stand up early."
-      cue_fr: "Buste plus redressé au premier appui que la référence élite : garde l'inclinaison en sortant des blocs, ne te relève pas trop tôt."
+      cue_en: "More upright at the first touchdown than the reference: keep the forward lean out of the blocks, do not stand up early."
+      cue_fr: "Buste plus redressé au premier appui que la référence : garde l'inclinaison en sortant des blocs, ne te relève pas trop tôt."
       drill_en: "Sled pushes and resisted block starts; cue 'push the ground away behind you'."
       drill_fr: "Poussées de traîneau et départs de blocs résistés ; consigne « repousse le sol derrière toi »."
 
   gc1_trunk_angle_to:
     below:
-      cue_en: "More forward lean at the first toe-off than the elite reference."
-      cue_fr: "Buste plus penché au premier décollage que la référence élite."
+      cue_en: "More forward lean at the first toe-off than the reference."
+      cue_fr: "Buste plus penché au premier décollage que la référence."
       drill_en: "No change needed if the steps stay balanced."
       drill_fr: "Rien à changer si les appuis restent équilibrés."
     above:
-      cue_en: "More upright at the first toe-off than the elite reference, the side associated with lower first-step power: keep the trunk inclined through the whole first push."
-      cue_fr: "Buste plus redressé au premier décollage que la référence élite, du côté associé à une moindre puissance du premier appui : garde le buste incliné pendant toute la première poussée."
+      cue_en: "More upright at the first toe-off than the reference, the side associated with lower first-step power: keep the trunk inclined through the whole first push."
+      cue_fr: "Buste plus redressé au premier décollage que la référence, du côté associé à une moindre puissance du premier appui : garde le buste incliné pendant toute la première poussée."
       drill_en: "Resisted block starts and sled pushes, 4-6 × 10 m."
       drill_fr: "Départs de blocs résistés et poussées de traîneau, 4-6 × 10 m."
 
   gc1_shank_angle_td:
     below:
-      cue_en: "Shin flatter at the first touchdown than the elite reference: the foot lands well behind the knee; fine if balanced, check you are not stumbling."
-      cue_fr: "Tibia plus à plat au premier appui que la référence élite : le pied se pose bien derrière le genou ; c'est acceptable si tu ne perds pas l'équilibre."
+      cue_en: "Shin flatter at the first touchdown than the reference: the foot lands well behind the knee; fine if balanced, check you are not stumbling."
+      cue_fr: "Tibia plus à plat au premier appui que la référence : le pied se pose bien derrière le genou ; c'est acceptable si tu ne perds pas l'équilibre."
       drill_en: "Falling starts to 10 m."
       drill_fr: "Départs en chute sur 10 m."
     above:
-      cue_en: "Shin more upright at the first touchdown than the elite reference: the foot lands further forward; aim to land with the foot under or behind the knee."
-      cue_fr: "Tibia plus vertical au premier appui que la référence élite : le pied se pose plus en avant ; vise un pied sous ou derrière le genou."
+      cue_en: "Shin more upright at the first touchdown than the reference: the foot lands further forward; aim to land with the foot under or behind the knee."
+      cue_fr: "Tibia plus vertical au premier appui que la référence : le pied se pose plus en avant ; vise un pied sous ou derrière le genou."
       drill_en: "Wall drills and A-marches with the shin angled forward."
       drill_fr: "Exercices au mur et A-marches avec le tibia incliné vers l'avant."
 
   gc1_shank_angle_to:
     below:
-      cue_en: "Shin flatter at the first toe-off than the elite reference."
-      cue_fr: "Tibia plus à plat au premier décollage que la référence élite."
+      cue_en: "Shin flatter at the first toe-off than the reference."
+      cue_fr: "Tibia plus à plat au premier décollage que la référence."
       drill_en: "No specific drill: re-measure over several starts."
       drill_fr: "Pas d'exercice spécifique : refais la mesure sur plusieurs départs."
     above:
-      cue_en: "Shin more upright at the first toe-off than the elite reference: the push may end early; push until the ankle is extended."
-      cue_fr: "Tibia plus vertical au premier décollage que la référence élite : la poussée se termine peut-être tôt ; pousse jusqu'à l'extension de la cheville."
+      cue_en: "Shin more upright at the first toe-off than the reference: the push may end early; push until the ankle is extended."
+      cue_fr: "Tibia plus vertical au premier décollage que la référence : la poussée se termine peut-être tôt ; pousse jusqu'à l'extension de la cheville."
       drill_en: "Resisted accelerations, 4-6 × 10 m."
       drill_fr: "Accélérations avec résistance, 4-6 × 10 m."
 
   gc1_thigh_separation_td:
     below:
-      cue_en: "Swing thigh further behind at the first touchdown than the elite reference: bring the swing knee through faster."
-      cue_fr: "Cuisse libre plus en arrière au premier appui que la référence élite : ramène le genou libre plus vite vers l'avant."
+      cue_en: "Swing thigh further behind at the first touchdown than the reference: bring the swing knee through faster."
+      cue_fr: "Cuisse libre plus en arrière au premier appui que la référence : ramène le genou libre plus vite vers l'avant."
       drill_en: "A-skips and wall drills, 3 × 20 m / 3 × 10 reps."
       drill_fr: "A-skips et exercices au mur, 3 × 20 m / 3 × 10 répétitions."
     above:
-      cue_en: "Swing thigh closer to the contact thigh at the first touchdown than the elite reference."
-      cue_fr: "Cuisse libre plus proche de la cuisse d'appui au premier appui que la référence élite."
+      cue_en: "Swing thigh closer to the contact thigh at the first touchdown than the reference."
+      cue_fr: "Cuisse libre plus proche de la cuisse d'appui au premier appui que la référence."
       drill_en: "No specific drill: re-measure over several starts."
       drill_fr: "Pas d'exercice spécifique : refais la mesure sur plusieurs départs."
 
   gc1_thigh_separation_to:
     below:
-      cue_en: "Less thigh separation at the first toe-off than the elite reference, the side associated with lower first-step power: drive the swing knee forward and up as the stance leg finishes its push."
-      cue_fr: "Écartement des cuisses au premier décollage plus faible que la référence élite, du côté associé à une moindre puissance du premier appui : monte le genou libre vers l'avant pendant que la jambe d'appui termine sa poussée."
+      cue_en: "Less thigh separation at the first toe-off than the reference, the side associated with lower first-step power: drive the swing knee forward and up as the stance leg finishes its push."
+      cue_fr: "Écartement des cuisses au premier décollage plus faible que la référence, du côté associé à une moindre puissance du premier appui : monte le genou libre vers l'avant pendant que la jambe d'appui termine sa poussée."
       drill_en: "Wall drills (exchange to a high knee), A-marches, then block starts with the cue 'knee up at take-off'."
       drill_fr: "Exercices au mur (changement vers genou haut), A-marches, puis départs de blocs avec la consigne « genou haut au décollage »."
     above:
-      cue_en: "More thigh separation at the first toe-off than the elite reference."
-      cue_fr: "Écartement des cuisses au premier décollage plus grand que la référence élite."
+      cue_en: "More thigh separation at the first toe-off than the reference."
+      cue_fr: "Écartement des cuisses au premier décollage plus grand que la référence."
       drill_en: "No change needed."
       drill_fr: "Rien à changer."

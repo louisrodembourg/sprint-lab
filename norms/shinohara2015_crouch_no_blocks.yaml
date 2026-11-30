@@ -1,0 +1,76 @@
+# Shinohara Y, Maeda M (2015). The role of the starting block in sprinting and its influence on a
+# crouch start (クラウチングスタートにおけるスターティングブロックの役割とその効果に関する検討).
+# Japan Journal of Physical Education, Health and Sport Sciences (Taiikugaku kenkyu) 60:667-684.
+# Read in the open-access J-STAGE PDF (Japanese, tables read directly). The "CS" condition is a crouch
+# start WITHOUT starting blocks: feet on the floor (positions chosen freely, then marked, p. 669),
+# so it is the closest published reference to our no-block (three-point) start. The hands are not
+# described: assumed two hands as in a usual crouch start, i.e. not strictly a three-point start.
+# Times come from force plates (1 kHz): movement onset = force exceeding 105 % of the set-position
+# baseline after the start signal (p. 669-670), earlier than the first VISIBLE movement we detect.
+# Times measured from that onset (前足時間 0.40 ± 0.06 s, 両足局面時間 0.19 ± 0.05 s, Table 2) are
+# therefore NOT entered: they would make every start look short. Only onset-free durations are kept:
+# single-leg push (rear- to front-foot take-off) and the first two ground contacts.
+# No association with performance is reported (BS vs CS comparison only): descriptive references.
+
+_common: &common
+  start_type: crouch_no_blocks  # hands not described: a proxy for, not a, three-point start
+  population:
+    level: "Male university sprinters, 100 m PB 10.89 ± 0.34 s (10.46-11.47 s)"
+    sex: M
+    n: 9
+    cohort: "Kobe-univ-sprinters-2015"
+  method: "Force plates 1 kHz (Kistler 9281C under each foot / first two steps) + 4 high-speed cameras 250 Hz, 3D DLT"
+  evidence_level: B
+  better: target
+  importance: 0.3
+  importance_rationale: >-
+    Descriptive reference: the study compares starts with and without blocks and reports no
+    association of these times with performance. Judgement-based weight, kept low.
+  reliability: low
+
+_t2: &t2
+  citation: "Shinohara Y, Maeda M (2015) Japan J Phys Educ Health Sport Sci 60:667-684"
+  doi: "10.5432/jjpehss.14078"
+  location: "Table 2, p. 675 (CS column, 力が加えられた時間)"
+  accessed_via: "open-access J-STAGE PDF, table read directly"
+
+_t3: &t3
+  citation: "Shinohara Y, Maeda M (2015) Japan J Phys Educ Health Sport Sci 60:667-684"
+  doi: "10.5432/jjpehss.14078"
+  location: "Table 3, p. 676 (CS column, 第1歩目の接地時間)"
+  accessed_via: "open-access J-STAGE PDF, table read directly"
+
+_t4: &t4
+  citation: "Shinohara Y, Maeda M (2015) Japan J Phys Educ Health Sport Sci 60:667-684"
+  doi: "10.5432/jjpehss.14078"
+  location: "Table 4, p. 676 (CS column, 第2歩目の接地時間)"
+  accessed_via: "open-access J-STAGE PDF, table read directly"
+
+norms:
+  - <<: [*common]
+    norm_id: single_leg_push_time__shinohara2015
+    metric_id: single_leg_push_time
+    mean: 0.22
+    sd: 0.02
+    unit: s
+    source: *t2
+    definition_match: >-
+      片足局面時間 (single-support time, t10): from rear-foot to front-foot take-off.
+
+  - <<: [*common]
+    norm_id: contact_time_1__shinohara2015
+    metric_id: contact_time_1
+    mean: 0.21
+    sd: 0.02
+    unit: s
+    source: *t3
+    definition_match: "First-step ground contact time from force plate (第1歩目の接地時間)."
+
+  - <<: [*common]
+    norm_id: contact_time_2__shinohara2015
+    metric_id: contact_time_2
+    mean: 0.18
+    sd: 0.01
+    unit: s
+    source: *t4
+    definition_match: "Second-step ground contact time from force plate (第2歩目の接地時間)."

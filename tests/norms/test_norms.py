@@ -37,8 +37,13 @@ def test_repository_norms_load_and_are_sourced() -> None:
 
 
 def test_overlapping_cohorts_are_identifiable() -> None:
-    cohorts = {n.population.cohort for ns in load_norms().values() for n in ns}
-    assert cohorts == {"WIC2018-60m-men-final"}  # both sources: the same 8 athletes
+    by_cohort: dict[str, set[str]] = {}
+    for ns in load_norms().values():
+        for n in ns:
+            by_cohort.setdefault(n.population.cohort, set()).add(n.source.citation.split(" (")[0])
+    # Bezodis 2019 and Walker 2021 studied the same 8 athletes: one cohort, never pooled.
+    assert by_cohort["WIC2018-60m-men-final"] == {"Bezodis IN et al.", "Walker J et al."}
+    assert by_cohort["Kobe-univ-sprinters-2015"] == {"Shinohara Y, Maeda M"}
 
 
 def test_schema_rejects_bad_entries(tmp_path: Path) -> None:

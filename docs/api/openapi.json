@@ -976,7 +976,8 @@
             "items": {
               "enum": [
                 "blocks",
-                "three_point"
+                "three_point",
+                "crouch_no_blocks"
               ],
               "type": "string"
             },

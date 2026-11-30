@@ -217,18 +217,21 @@ def test_disagreeing_sources_do_not_claim_a_direction_in_the_rationale() -> None
     assert "disagree" in ref.importance_rationale
 
 
-def test_three_point_start_keeps_only_first_step_references() -> None:
+def test_three_point_start_uses_the_closest_reference_and_says_so() -> None:
     from sprintlab.compare import applicable_norms
 
     norms = load_norms()
     blocks, moved = applicable_norms(norms, "blocks")
-    assert blocks.keys() == norms.keys()
     assert not moved
+    assert all(n.start_type == "blocks" for ns in blocks.values() for n in ns)
     three, moved = applicable_norms(norms, "three_point")
-    phases = {REGISTRY[m].phase for m in three}
-    assert phases <= {"step_1", "step_2", "step_3", "step_4"}
+    assert moved == set(three)  # no three-point norm yet: every reference is a proxy, flagged
     assert "set_front_knee_angle" not in three
-    assert "block_time" not in three
-    assert "gc1_thigh_separation_to" in three
-    assert moved == set(three)  # every kept reference comes from block starts
-    assert aggregate(three["contact_time_2"]).start_types == ("blocks",)
+    assert "reaction_time" not in three
+    assert "block_time" not in three  # onset-dependent no-block times were not entered
+    # Front-leg push and first contacts: the no-block crouch start, never pooled with blocks.
+    for metric in ("single_leg_push_time", "contact_time_1", "contact_time_2"):
+        assert aggregate(three[metric]).start_types == ("crouch_no_blocks",)
+    assert aggregate(three["contact_time_3"]).start_types == ("blocks",)
+    block_phase = {m for m in three if REGISTRY[m].phase == "block"}
+    assert block_phase == {"single_leg_push_time"}

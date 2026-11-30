@@ -667,6 +667,12 @@ export interface components {
              */
             start_type: "blocks" | "three_point";
             /**
+             * Time Scale
+             * @description real seconds per video second (< 1 for slow motion: playback / capture fps)
+             * @default 1
+             */
+            time_scale: number;
+            /**
              * Verdict
              * @enum {string}
              */

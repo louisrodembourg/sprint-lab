@@ -1116,6 +1116,13 @@
             "title": "Start Type",
             "type": "string"
           },
+          "time_scale": {
+            "default": 1.0,
+            "description": "real seconds per video second (< 1 for slow motion: playback / capture fps)",
+            "exclusiveMinimum": 0.0,
+            "title": "Time Scale",
+            "type": "number"
+          },
           "verdict": {
             "enum": [
               "ok",

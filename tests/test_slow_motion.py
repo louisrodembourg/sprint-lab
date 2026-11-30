@@ -49,15 +49,14 @@ def test_slow_motion_times_are_real_times(slowmo: tuple[Path, Path], tmp_path: P
     assert report.curves[0].t[-1] == pytest.approx(last, abs=1e-4)
 
 
-def test_unscaled_slow_motion_is_eight_times_too_slow(
-    slowmo: tuple[Path, Path], tmp_path: Path
-) -> None:
-    """Without the capture rate, durations are in video time: why such clips are posture-only."""
+def test_unscaled_slow_motion_loses_the_contacts(slowmo: tuple[Path, Path], tmp_path: Path) -> None:
+    """Without the capture rate the motion looks 8x slower: the speed thresholds of the contact
+    detector are never reached, so no ground contact is found, why such clips are posture-only."""
     video, keypoints = slowmo
     report = analyze(video, tmp_path, keypoints=keypoints, render=False)
-    if report.events is not None and report.events.contacts:
-        c = report.events.contacts[0]
-        assert c.toe_off.t - c.touchdown.t > 1.0  # ~1.56 s instead of 0.195 s
+    assert report.events is not None, report.reasons
+    assert report.events.contacts == []
+    assert "no ground contact found after the block exit" in report.events.warnings
 
 
 def test_time_scale_must_be_positive(slowmo: tuple[Path, Path], tmp_path: Path) -> None:

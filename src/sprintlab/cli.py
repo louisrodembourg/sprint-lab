@@ -410,6 +410,9 @@ def ingest_elite(
     ] = "",
     pb: Annotated[float | None, typer.Option(help="100 m personal best at the time (s)")] = None,
     source: Annotated[str, typer.Option(help="Where the clip comes from (URL)")] = "",
+    overwrite: Annotated[
+        bool, typer.Option(help="Replace a clip already in the library (keypoints reused)")
+    ] = False,
 ) -> None:
     """Add an elite clip to the local library (data/elite/, never committed) with its verdict."""
     from sprintlab.elite import ingest
@@ -427,13 +430,14 @@ def ingest_elite(
                 capture_fps_check=capture_check,
                 pb_100m_s=pb,
                 source_url=source,
+                overwrite=overwrite,
             )
         except ValueError as exc:
             raise typer.BadParameter(str(exc)) from exc
     colour = {"full": "green", "posture_only": "yellow", "rejected": "red"}[meta.usage]
     console.print(f"[bold {colour}]{meta.usage}[/] {meta.clip_id} (time scale {meta.time_scale:g})")
     for reason in meta.usage_reasons:
-        console.print(f"  - {reason}")
+        console.print(f"  - {reason.fr}" + (f": {reason.detail}" if reason.detail else ""))
 
 
 @app.command("elite-list")

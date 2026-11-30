@@ -14,6 +14,7 @@ only aggregated statistics (Phase 3, PR C).
 from __future__ import annotations
 
 import re
+import shutil
 import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,17 +23,38 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from sprintlab import __version__
-from sprintlab.io.video import probe_video
+from sprintlab.io.video import VideoReadError, probe_video
 from sprintlab.norms import StartType
 from sprintlab.pose.base import PoseModel
-from sprintlab.report.model import Report
+from sprintlab.report.model import Reason, Report
 
 ELITE_DIR = Path("data/elite")
 Usage = Literal["full", "posture_only", "rejected"]
 
 #: Reasons that make a clip unusable for any reference.
 _REJECTING = frozenset(
-    {"unreadable_video", "qc_fail", "camera_moved", "no_start", "implausible_events", "few_metrics"}
+    {
+        "unreadable_video",
+        "qc_fail",
+        "camera_moved",
+        "no_start",
+        "implausible_events",
+        "few_metrics",
+        "synthetic_pose",  # a replayed skeleton is not a measurement of the footage
+    }
+)
+#: A capture rate within this fraction of the file's rate is real time (59.94 vs 60 fps).
+REAL_TIME_TOLERANCE = 0.05
+
+_NO_CAPTURE_RATE = Reason(
+    code="capture_rate_unknown",
+    en="Capture frame rate not verified: durations are not real times (angles only)",
+    fr="Cadence de capture non vérifiée : les durées ne sont pas en temps réel (angles seulement)",
+)
+_CAMERA_UNVERIFIED = Reason(
+    code="camera_unverified",
+    en="Camera stability could not be verified (angles only)",
+    fr="Stabilité de la caméra non vérifiable (angles seulement)",
 )
 
 
@@ -54,7 +76,7 @@ class ClipMetadata(BaseModel):
     capture_fps_check: str = Field(default="", description="how the capture rate was verified")
     time_scale: float = Field(description="real seconds per video second")
     usage: Usage
-    usage_reasons: list[str] = Field(default_factory=list)
+    usage_reasons: list[Reason] = Field(default_factory=list)
     analysed_at: str
     sprintlab_version: str = __version__
 
@@ -68,18 +90,24 @@ def slugify(text: str) -> str:
     return slug
 
 
-def verdict(report: Report, capture_known: bool) -> tuple[Usage, list[str]]:
-    """What an analysed clip may be used for, and why."""
-    codes = {r.code for r in report.reasons}
-    rejecting = sorted(codes & _REJECTING)
-    if rejecting or report.events is None:
-        return "rejected", rejecting or ["no start events"]
-    reasons = []
-    if not capture_known:
-        reasons.append("capture frame rate not verified: durations are not real times")
-    if "camera_unverified" in codes:
-        reasons.append("camera stability could not be verified")
+def verdict(report: Report, capture_known: bool) -> tuple[Usage, list[Reason]]:
+    """What an analysed clip may be used for, and why (bilingual reasons)."""
+    rejecting = [r for r in report.reasons if r.code in _REJECTING]
+    if rejecting:
+        return "rejected", rejecting
+    if report.events is None:
+        return "rejected", [Reason(code="no_events", en="No start events", fr="Aucun événement")]
+    reasons = [] if capture_known else [_NO_CAPTURE_RATE]
+    if any(r.code == "camera_unverified" for r in report.reasons):
+        reasons.append(_CAMERA_UNVERIFIED)
     return ("posture_only", reasons) if reasons else ("full", [])
+
+
+def time_scale_of(playback_fps: float, capture_fps: float | None) -> float:
+    """Real seconds per video second; exactly 1 for a real-time clip (59.94 vs 60 fps)."""
+    if capture_fps is None or abs(capture_fps / playback_fps - 1) <= REAL_TIME_TOLERANCE:
+        return 1.0
+    return playback_fps / capture_fps
 
 
 def ingest(
@@ -95,23 +123,36 @@ def ingest(
     root: Path = ELITE_DIR,
     model: PoseModel | None = None,
     keypoints: Path | None = None,
+    overwrite: bool = False,
 ) -> ClipMetadata:
     """Analyse an elite clip into ``root/<athlete>/<clip>/`` and record its metadata and verdict.
 
     ``capture_fps`` must come with ``capture_fps_check`` (how it is known: camera settings in the
-    video description, a visible clock…); without it the clip is at best ``posture_only``.
+    video description, a visible clock…); without it the clip is at best ``posture_only``. A clip
+    already in the library is refused unless ``overwrite``; its keypoints are then reused.
     """
     from sprintlab.analyze import analyze
 
     if capture_fps is not None and not capture_fps_check.strip():
         raise ValueError("say how the capture frame rate was verified (capture_fps_check)")
-    playback = probe_video(video).measured_fps
-    if capture_fps is not None and capture_fps < playback * 0.95:
+    try:
+        playback = probe_video(video).measured_fps
+    except VideoReadError as exc:
+        raise ValueError(f"unreadable video {video.name}: {exc}") from exc
+    if capture_fps is not None and capture_fps < playback * (1 - REAL_TIME_TOLERANCE):
         raise ValueError(f"capture rate {capture_fps} fps is below the file's {playback:.1f} fps")
-    scale = playback / capture_fps if capture_fps else 1.0
+    scale = time_scale_of(playback, capture_fps)
     athlete_id = slugify(athlete)
     clip_id = f"{athlete_id}-{slugify(video.stem)}"
     out = root / athlete_id / clip_id
+    stored = out / "keypoints.parquet"
+    if (out / "meta.json").exists() and not overwrite:
+        raise ValueError(f"{clip_id} is already in the library: rename the file or overwrite")
+    if keypoints is not None and keypoints.resolve() != stored.resolve():
+        out.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(keypoints, stored)  # the library keeps the keypoints it was built from
+    if stored.exists():
+        keypoints = stored  # re-ingesting (new capture rate…) does not re-run pose
     report = analyze(
         video, out, model=model, keypoints=keypoints, start_type=start_type, time_scale=scale
     )

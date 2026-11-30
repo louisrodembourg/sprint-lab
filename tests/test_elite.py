@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from sprintlab.elite import ClipMetadata, ingest, library, slugify, verdict
+from sprintlab.elite import ClipMetadata, ingest, library, slugify, time_scale_of, verdict
 from sprintlab.report.model import Reason, Report
 from tests.test_slow_motion import CAPTURE, slowmo  # noqa: F401  (fixture)
 
@@ -26,13 +26,19 @@ def test_verdicts() -> None:
     assert verdict(_report(), capture_known=True) == ("full", [])
     usage, why = verdict(_report(), capture_known=False)
     assert usage == "posture_only"
-    assert "not real times" in why[0]
+    assert why[0].code == "capture_rate_unknown"
+    assert "temps réel" in why[0].fr
     assert verdict(_report("camera_unverified"), capture_known=True)[0] == "posture_only"
-    assert verdict(_report("camera_moved", "qc_warn"), capture_known=True) == (
-        "rejected",
-        ["camera_moved"],
-    )
+    usage, why = verdict(_report("camera_moved", "qc_warn"), capture_known=True)
+    assert (usage, [r.code for r in why]) == ("rejected", ["camera_moved"])
+    assert verdict(_report("synthetic_pose"), capture_known=True)[0] == "rejected"
     assert verdict(_report(events=False), capture_known=True)[0] == "rejected"
+
+
+def test_real_time_clips_are_not_slow_motion() -> None:
+    assert time_scale_of(59.94, 60) == 1.0
+    assert time_scale_of(29.97, None) == 1.0
+    assert time_scale_of(30, 240) == pytest.approx(0.125)
 
 
 def test_slugify() -> None:
@@ -61,10 +67,20 @@ def test_ingest_slow_motion_clip(slowmo: tuple[Path, Path], tmp_path: Path) -> N
     assert json.loads((folder / "meta.json").read_text())["capture_fps"] == CAPTURE
     assert [m.clip_id for m in library(tmp_path)] == [meta.clip_id]
 
-    unknown = ingest(
-        video, athlete="Other", sex="F", start_type="blocks", root=tmp_path, keypoints=keypoints
+    assert (folder / "keypoints.parquet").exists()  # the library keeps its keypoints
+    with pytest.raises(ValueError, match="already in the library"):
+        ingest(video, athlete="Test Sprinter", sex="M", start_type="blocks", root=tmp_path)
+    again = ingest(  # no keypoints given: the stored ones are reused, no pose model needed
+        video, athlete="Test Sprinter", sex="M", start_type="blocks", root=tmp_path, overwrite=True
     )
-    assert unknown.usage in {"posture_only", "rejected"}  # never "full" without the capture rate
+    assert again.usage in {"posture_only", "rejected"}  # never "full" without the capture rate
+
+
+def test_unreadable_video_is_a_clear_error(tmp_path: Path) -> None:
+    broken = tmp_path / "broken.mp4"
+    broken.write_bytes(b"not a video")
+    with pytest.raises(ValueError, match="unreadable"):
+        ingest(broken, athlete="A", sex="M", start_type="blocks", root=tmp_path)
 
 
 def test_capture_rate_needs_a_check_and_must_be_plausible(

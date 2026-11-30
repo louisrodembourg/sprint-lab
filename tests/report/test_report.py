@@ -146,6 +146,30 @@ def test_clip_without_a_start_is_inconclusive(tmp_path: Path) -> None:
     assert not report.advice
 
 
+def test_inconclusive_clip_still_gets_its_skeleton_video(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Seeing the detection explains an inconclusive verdict; drawing it never breaks the report."""
+    n = 150
+    video = write_video(tmp_path / "walk.mp4", constant(60, n), frame=checkerboard(720, 1280, 16))
+    keypoints = pose_sequence(n=n, missing=()).to_parquet(tmp_path / "walk.parquet")
+    report = analyze(video, tmp_path / "out", keypoints=keypoints)
+    assert report.verdict == "inconclusive"
+    assert report.files["video"] == "annotated.mp4"
+    assert (tmp_path / "out/annotated.mp4").stat().st_size > 0
+
+    import sprintlab.render
+
+    def broken(*args: object, **kwargs: object) -> Path:
+        raise ValueError("keypoints do not match the video")
+
+    monkeypatch.setattr(sprintlab.render, "render_overlay", broken)
+    report = analyze(video, tmp_path / "out2", keypoints=keypoints)
+    assert report.verdict == "inconclusive"
+    assert "video" not in report.files
+    assert (tmp_path / "out2/report.json").exists()
+
+
 def test_pose_model_is_used_without_keypoints(tmp_path: Path) -> None:
     from tests.fakes import FakePoseModel
 

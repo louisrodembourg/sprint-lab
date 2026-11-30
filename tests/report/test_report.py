@@ -245,7 +245,10 @@ def test_three_point_start_is_not_compared_with_block_set_positions(
     assert any(r.code == "block_references" for r in report.reasons)
     compared = {c.metric.metric_id for c in report.comparisons}
     assert compared
-    assert all(m.startswith(("gc1_", "contact_time", "flight_time")) for m in compared)
+    assert not any(m.startswith("set_") for m in compared)  # no three-point set reference
+    # Push: compared with the no-block crouch start reference, not the block-start one.
+    push = {c.metric.metric_id: c for c in report.comparisons if c.metric.metric_id == "block_time"}
+    assert push["block_time"].reference.start_types == ("three_point",)
     assert not any(a.metric_id.startswith("set_") for a in report.advice)
     assert any(m.metric_id.startswith("set_") and m.value is not None for m in report.metrics)
     html = (tmp_path / "report.html").read_text()

@@ -102,11 +102,13 @@ _FEW_METRICS = _ReasonTemplate(
 
 _OTHER_START = Reason(
     code="block_references",
-    en="Three-point start: set-position and push metrics are measured without elite comparison "
-    "(all published references are block starts); first-step references come from block starts",
-    fr="Départ trois appuis : la position de départ et la poussée sont mesurées sans comparaison "
-    "élite (toutes les références publiées sont des départs en blocs) ; les références des "
-    "premiers appuis viennent de départs en blocs",
+    en="Three-point start: set-position angles have no published three-point reference and are "
+    "not compared; push times and the first two contacts use a no-block crouch start reference "
+    "(university sprinters); the other first-step references come from block starts",
+    fr="Départ trois appuis : les angles de la position de départ n'ont pas de référence publiée "
+    "en trois appuis et ne sont pas comparés ; les temps de poussée et des deux premiers appuis "
+    "utilisent une référence de départ accroupi sans blocs (sprinteurs universitaires) ; les "
+    "autres références des premiers appuis viennent de départs en blocs",
 )
 
 

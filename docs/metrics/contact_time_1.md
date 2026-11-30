@@ -16,8 +16,11 @@ The reported ± covers keypoint noise (angles) or event timing (durations) only;
 ## Elite reference
 | mean ± sd | population | direction | importance | evidence | reliability | source |
 |---|---|---|---|---|---|---|
+| 0.21 ± 0.02 s | Male university sprinters, 100 m PB 10.89 ± 0.34 s (10.46-11.47 s) (n = 9) | target | 0.3 | B | low | Shinohara Y, Maeda M (2015) Japan J Phys Educ Health Sport Sci 60:667-684, Table 3, p. 676 (CS column, 第1歩目の接地時間) |
 | 0.175 ± 0.014 s | World-class, 2018 World Indoor 60 m finalists (PB 6.51 ± 0.10 s) (n = 8) | target | 0.4 | B | medium | Walker J et al. (2021) J Biomech 124:110554, Table 1 |
 
+- **contact_time_1__shinohara2015** — definition match: First-step ground contact time from force plate (第1歩目の接地時間).
+  Importance: Descriptive reference: the study compares starts with and without blocks and reports no association of these times with performance. Judgement-based weight, kept low.
 - **contact_time_1__walker2021** — definition match: First ground contact after block exit, first to last visible frame of contact.
   Importance: Clear, large negative correlation with GC1 NAHEP (r = -0.56) within this group, but the authors cite Ciacci et al. (2017) where faster sprinters had LONGER contacts: no direction is asserted, moderate weight.
 

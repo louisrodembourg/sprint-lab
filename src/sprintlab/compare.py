@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict
 
 from sprintlab.metrics import start  # noqa: F401  (registers the metric phases)
 from sprintlab.metrics.core import REGISTRY, MetricValue
-from sprintlab.norms import Norm, StartType
+from sprintlab.norms import Norm, NormStartType, StartType
 
 Better = Literal["higher", "lower", "target"]
 Reliability = Literal["high", "medium", "low"]
@@ -41,7 +41,7 @@ class Reference(BaseModel):
     reliability: Reliability
     norm_ids: tuple[str, ...]
     sources: tuple[str, ...]
-    start_types: tuple[StartType, ...] = ("blocks",)
+    start_types: tuple[NormStartType, ...] = ("blocks",)
     note: str = ""
 
 
@@ -162,20 +162,30 @@ def applicable_norms(
 ) -> tuple[dict[str, list[Norm]], set[str]]:
     """Norms usable for a ``start_type`` clip, and the metrics whose norms are from another start.
 
-    Norms of the same start are always kept. Block-start norms are kept for a three-point start only
-    for the first steps (``TRANSFERABLE_PHASES``); set-position and push references are dropped, so
-    those metrics are measured and shown without any elite comparison or advice.
+    Norms of the same start are always kept, alone. For a three-point start without such a norm,
+    the closest proxy is used, flagged as transferred: first a crouch start without blocks (any
+    phase), else block-start norms for the first steps only (``TRANSFERABLE_PHASES``). Metrics left
+    without norm (set-position angles, reaction time…) are measured and shown, never compared.
     """
     kept: dict[str, list[Norm]] = {}
     transferred: set[str] = set()
     for metric_id, ns in norms.items():
         same = [n for n in ns if n.start_type == start_type]
-        spec = REGISTRY.get(metric_id)
         if same:
             kept[metric_id] = same
-        elif spec is not None and spec.phase in TRANSFERABLE_PHASES:
-            kept[metric_id] = list(ns)
-            transferred.add(metric_id)
+            continue
+        if start_type != "three_point":
+            continue
+        crouch = [n for n in ns if n.start_type == "crouch_no_blocks"]
+        spec = REGISTRY.get(metric_id)
+        blocks = [n for n in ns if n.start_type == "blocks"]
+        if crouch:
+            kept[metric_id] = crouch
+        elif blocks and spec is not None and spec.phase in TRANSFERABLE_PHASES:
+            kept[metric_id] = blocks
+        else:
+            continue
+        transferred.add(metric_id)
     return kept, transferred
 
 

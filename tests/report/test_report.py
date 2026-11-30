@@ -247,13 +247,15 @@ def test_three_point_start_is_not_compared_with_block_set_positions(
     assert compared
     assert not any(m.startswith("set_") for m in compared)  # no three-point set reference
     # Push: compared with the no-block crouch start reference, not the block-start one.
-    push = {c.metric.metric_id: c for c in report.comparisons if c.metric.metric_id == "block_time"}
-    assert push["block_time"].reference.start_types == ("three_point",)
+    by_id = {c.metric.metric_id: c for c in report.comparisons}
+    push = by_id.get("single_leg_push_time")
+    assert push is not None, "single-leg push should be compared with the no-block reference"
+    assert push.reference.start_types == ("crouch_no_blocks",)
     assert not any(a.metric_id.startswith("set_") for a in report.advice)
     assert any(m.metric_id.startswith("set_") and m.value is not None for m in report.metrics)
     html = (tmp_path / "report.html").read_text()
     assert "départ trois appuis" in html
-    assert "réf. départs en blocs" in html
+    assert "autre type de départ" in html
 
 
 def test_report_records_a_fixed_camera(report: Report) -> None:

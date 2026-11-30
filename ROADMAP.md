@@ -55,7 +55,7 @@ need real videos → "Pending real data" below).
 ## Phase 3 — Elite library & progression
 - [ ] TV clip ingestion: camera-motion compensation, usability filtering (posture-only metrics)
 - [ ] Video-based elite profile (median/MAD, ≥ 5 athletes)
-- [x] Three-point references: Shinohara & Maeda 2015 (no-block crouch start, push times and contacts 1–2, `reliability: low`); sources examined documented in `norms/README.md`
+- [x] Three-point proxy references: Shinohara & Maeda 2015 (no-block crouch start: single-leg push, contacts 1–2, `reliability: low`, flagged as from another start); sources examined in `norms/README.md`
 - [ ] More literature norms (other cohorts: Ciacci 2017, Nagahara; three-point set-position angles — Lin 2025 and HAL 01467681 need the PDFs)
 - [ ] Intra-individual variability (3–5 starts/session), MDC-based significance
 - [ ] Progression tracking, best-start comparison, 5/10 m split proxy, PDF report

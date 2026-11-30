@@ -614,7 +614,7 @@ export interface components {
              *       "blocks"
              *     ]
              */
-            start_types: ("blocks" | "three_point")[];
+            start_types: ("blocks" | "three_point" | "crouch_no_blocks")[];
         };
         /** Report */
         Report: {

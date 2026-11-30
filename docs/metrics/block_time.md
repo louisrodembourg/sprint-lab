@@ -16,12 +16,8 @@ The reported ± covers keypoint noise (angles) or event timing (durations) only;
 ## Elite reference
 | mean ± sd | population | direction | importance | evidence | reliability | source |
 |---|---|---|---|---|---|---|
-| 0.4 ± 0.06 s | Male university sprinters, 100 m PB 10.89 ± 0.34 s (10.46-11.47 s) (n = 9) | target | 0.3 | B | low | Shinohara Y, Maeda M (2015) Japan J Phys Educ Health Sport Sci 60:667-684, Table 2, p. 675 (CS column, 力が加えられた時間) |
 | 0.34 ± 0.02 s | World-class, 2018 World Indoor 60 m finalists (PB 6.51 ± 0.10 s) (n = 8) | target | 0.3 | B | medium | Walker J et al. (2021) J Biomech 124:110554, Table 1 |
 
-- **block_time__shinohara2015** — definition match: 前足時間 (front-foot time, t2): from force onset after the start signal to front-foot take-off.
-  Importance: Descriptive reference: the study compares starts with and without blocks and reports no association of these times with performance. Judgement-based weight, kept low.
-  Notes: Onset from force (earlier than visible movement); crouch start without blocks.
 - **block_time__walker2021** — definition match: From first visible movement to block exit (front foot), as defined in section 2.2.
   Importance: Correlation with NAHEP not computed for block time (N/A in Table 1); descriptive reference.
 

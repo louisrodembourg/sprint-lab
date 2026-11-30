@@ -64,8 +64,13 @@ def test_catalog_gives_references_for_the_start_type(client: TestClient) -> None
     assert all(three[m]["reference"] is None for m in set_metrics)  # not compared (ADR 0007)
     moved = [m for m, e in three.items() if e["transferred"]]
     assert moved
-    assert all(three[m]["phase"].startswith("step_") for m in moved)
-    assert all(three[m]["reference"]["mean"] == blocks[m]["reference"]["mean"] for m in moved)
+    assert all(three[m]["phase"].startswith("step_") or m == "single_leg_push_time" for m in moved)
+    # Later steps: block-start references; push and contacts 1-2: the no-block crouch start.
+    assert (
+        three["contact_time_3"]["reference"]["mean"]
+        == blocks["contact_time_3"]["reference"]["mean"]
+    )
+    assert three["contact_time_1"]["reference"]["start_types"] == ["crouch_no_blocks"]
     assert not any(e["transferred"] for e in blocks.values())
     assert client.get("/api/catalog?start_type=crouch").status_code == 422
 

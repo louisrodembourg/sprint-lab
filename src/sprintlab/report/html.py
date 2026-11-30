@@ -23,17 +23,18 @@ TEXT: dict[str, dict[Lang, str]] = {
     "verdict_inconclusive": {"en": "Inconclusive", "fr": "Non concluant"},
     "disclaimer": {
         "en": "Indications, not a coach's verdict. Every value carries an uncertainty and a "
-        "confidence; elite references come from small published samples.",
+        "confidence; references come from small published samples.",
         "fr": "Des indications, pas le verdict d'un entraîneur. Chaque valeur a une incertitude et "
-        "une confiance ; les références élites viennent de petits échantillons publiés.",
+        "une confiance ; les références viennent de petits échantillons publiés.",
     },
     "advice": {"en": "Priorities", "fr": "Priorités"},
     "no_advice": {
-        "en": "No deviation exceeds both one elite SD and the measurement uncertainty.",
-        "fr": "Aucun écart ne dépasse à la fois 1 écart-type élite et l'incertitude de mesure.",
+        "en": "No deviation exceeds both one reference SD and the measurement uncertainty.",
+        "fr": "Aucun écart ne dépasse à la fois 1 écart-type de la référence et "
+        "l'incertitude de mesure.",
     },
     "measured": {"en": "Measured", "fr": "Mesuré"},
-    "elite": {"en": "Elite", "fr": "Élite"},
+    "elite": {"en": "Reference", "fr": "Référence"},
     "deviation": {"en": "Deviation", "fr": "Écart"},
     "why": {"en": "Why it matters", "fr": "Pourquoi c'est important"},
     "cue": {"en": "Cue", "fr": "Consigne"},
@@ -77,7 +78,7 @@ TEXT: dict[str, dict[Lang, str]] = {
     "sd": {"en": "SD", "fr": "ET"},
     "start_blocks": {"en": "block start", "fr": "départ en blocs"},
     "start_three_point": {"en": "three-point start", "fr": "départ trois appuis"},
-    "block_ref": {"en": "block-start reference", "fr": "réf. départs en blocs"},
+    "block_ref": {"en": "reference from another start", "fr": "réf. d'un autre type de départ"},
     "importance": {"en": "importance", "fr": "importance"},
     "measurement": {"en": "measurement", "fr": "mesure"},
     "reliability": {"en": "norm reliability", "fr": "fiabilité de la norme"},

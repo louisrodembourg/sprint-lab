@@ -6,12 +6,14 @@
 # so it is the closest published reference to our no-block (three-point) start. The hands are not
 # described: assumed two hands as in a usual crouch start, i.e. not strictly a three-point start.
 # Times come from force plates (1 kHz): movement onset = force exceeding 105 % of the set-position
-# baseline after the start signal (p. 669-670), earlier than the first VISIBLE movement we detect,
-# so push and block times may be slightly longer here than ours for the same start.
+# baseline after the start signal (p. 669-670), earlier than the first VISIBLE movement we detect.
+# Times measured from that onset (前足時間 0.40 ± 0.06 s, 両足局面時間 0.19 ± 0.05 s, Table 2) are
+# therefore NOT entered: they would make every start look short. Only onset-free durations are kept:
+# single-leg push (rear- to front-foot take-off) and the first two ground contacts.
 # No association with performance is reported (BS vs CS comparison only): descriptive references.
 
 _common: &common
-  start_type: three_point  # crouch start without blocks (see header: hands not described)
+  start_type: crouch_no_blocks  # hands not described: a proxy for, not a, three-point start
   population:
     level: "Male university sprinters, 100 m PB 10.89 ± 0.34 s (10.46-11.47 s)"
     sex: M
@@ -45,28 +47,6 @@ _t4: &t4
   accessed_via: "open-access J-STAGE PDF, table read directly"
 
 norms:
-  - <<: [*common]
-    norm_id: block_time__shinohara2015
-    metric_id: block_time
-    mean: 0.40
-    sd: 0.06
-    unit: s
-    source: *t2
-    definition_match: >-
-      前足時間 (front-foot time, t2): from force onset after the start signal to front-foot take-off.
-    notes: "Onset from force (earlier than visible movement); crouch start without blocks."
-
-  - <<: [*common]
-    norm_id: double_leg_push_time__shinohara2015
-    metric_id: double_leg_push_time
-    mean: 0.19
-    sd: 0.05
-    unit: s
-    source: *t2
-    definition_match: >-
-      両足局面時間 (double-support time, t9): from force onset to rear-foot take-off.
-    notes: "Onset from force (earlier than visible movement)."
-
   - <<: [*common]
     norm_id: single_leg_push_time__shinohara2015
     metric_id: single_leg_push_time

@@ -58,7 +58,7 @@ need real videos → "Pending real data" below).
 ## Phase 3 — Elite library & progression
 - [ ] TV clip ingestion: camera-motion compensation, usability filtering (posture-only metrics)
 - [x] Elite clip library: `sprintlab ingest-elite` (slow motion → real time with a verified capture rate, verdict full / posture_only / rejected), local only (ADR 0012)
-- [ ] Video-based elite profile (median/MAD, ≥ 5 athletes)
+- [x] Video-based elite profile (`sprintlab elite-profile`: median over athletes, robust SD, ≥ 5 athletes, aggregates only; used only where the literature has nothing, ADR 0013) — waiting for clips
 - [x] Three-point proxy references: Shinohara & Maeda 2015 (no-block crouch start: single-leg push, contacts 1–2, `reliability: low`, flagged as from another start); sources examined in `norms/README.md`
 - [ ] More literature norms (other cohorts: Ciacci 2017, Nagahara; three-point set-position angles — Lin 2025 and HAL 01467681 need the PDFs)
 - [ ] Intra-individual variability (3–5 starts/session), MDC-based significance

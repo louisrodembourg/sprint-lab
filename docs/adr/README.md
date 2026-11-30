@@ -17,3 +17,4 @@ Short records of structural choices (context, options, decision, consequences). 
 | [0010](0010-web-frontend-stack.md) | Web front-end stack and tooling | Accepted |
 | [0011](0011-packaging-and-e2e.md) | Packaging (Docker) and end-to-end tests | Accepted |
 | [0012](0012-elite-clip-library.md) | Elite clip library: local storage, slow-motion timing, usage verdicts | Accepted |
+| [0013](0013-video-elite-profile.md) | Elite profile from videos: aggregation and priority over the literature | Accepted |

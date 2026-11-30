@@ -107,6 +107,9 @@ export const MetricsTable = memo(function MetricsTable({ report, catalog }: Prop
                         {entry?.transferred && c && (
                           <span className="ml-1 text-xs text-stone-500">· {t("analysis.transferred")}</span>
                         )}
+                        {entry?.from_video && c && (
+                          <span className="ml-1 text-xs text-stone-500">· {t("analysis.fromVideo")}</span>
+                        )}
                       </td>
                       <td className="py-1.5 pr-3 text-right font-mono tabular-nums whitespace-nowrap">
                         {fmt(value, m.unit)}

@@ -123,6 +123,7 @@ export const en: Messages = {
     position: "Position relative to the reference",
     noNorm: "no reference",
     transferred: "reference from another start",
+    fromVideo: "video reference (elite library, low reliability)",
     significant: "significant deviation",
     advice: "Priority advice",
     noAdvice: "No significant unfavourable deviation from the references.",

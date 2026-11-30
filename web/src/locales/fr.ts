@@ -122,6 +122,7 @@ export const fr = {
     position: "Position par rapport à la référence",
     noNorm: "pas de référence",
     transferred: "référence d'un autre type de départ",
+    fromVideo: "référence vidéo (bibliothèque élite, fiabilité faible)",
     significant: "écart significatif",
     advice: "Conseils prioritaires",
     noAdvice: "Aucun écart significatif et défavorable par rapport aux références.",

@@ -17,7 +17,7 @@ import numpy.typing as npt
 
 from sprintlab import __version__
 from sprintlab.advice import load_cues, rank_advice
-from sprintlab.compare import applicable_norms, compare_all
+from sprintlab.compare import compare_all
 from sprintlab.events.detect import body_height
 from sprintlab.events.model import StartEvents
 from sprintlab.events.pipeline import detect_events
@@ -81,6 +81,13 @@ _CAMERA_UNVERIFIED = _ReasonTemplate(
     "camera_unverified",
     "Camera stability could not be verified (too little background texture)",
     "Stabilité de la caméra non vérifiable (arrière-plan trop uniforme)",
+)
+_VIDEO_REFERENCE = _ReasonTemplate(
+    "video_reference",
+    "No published reference for some metrics: compared with the Sprint Lab elite video library "
+    "(median over at least 5 athletes, low reliability)",
+    "Pas de référence publiée pour certaines mesures : comparées à la bibliothèque vidéo élite de "
+    "Sprint Lab (médiane sur au moins 5 athlètes, fiabilité faible)",
 )
 _SLOW_MOTION = _ReasonTemplate(
     "slow_motion",
@@ -309,9 +316,13 @@ def analyze(
         )
     else:
         step("advice")
-        norms, transferred = applicable_norms(load_norms(), start_type)
+        from sprintlab.elite_profile import load_profile, references
+
+        norms, transferred, from_video = references(start_type, load_norms(), load_profile())
         if transferred:
             report.reasons.append(_OTHER_START)
+        if from_video:
+            report.reasons.append(_VIDEO_REFERENCE.with_detail(", ".join(sorted(from_video))))
         report.comparisons = compare_all(report.metrics, norms)
         report.advice = rank_advice(report.comparisons, load_cues())
 

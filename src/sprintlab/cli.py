@@ -455,6 +455,29 @@ def elite_list() -> None:
     console.print(f"{len(clips)} clips, {len(athletes)} usable athletes")
 
 
+@app.command("elite-profile")
+def elite_profile(
+    min_athletes: Annotated[int, typer.Option(help="Athletes needed per metric")] = 5,
+) -> None:
+    """Aggregate the local elite library into artifacts/elite_profile.json (aggregates only)."""
+    from sprintlab.elite_profile import TABLE_PATH, build_profile, library_reports, write_profile
+
+    clips = library_reports()
+    profile = build_profile(clips, min_athletes=max(min_athletes, 5))
+    athletes = {m.athlete for m, _ in clips if m.usage != "rejected"}
+    console.print(f"{len(clips)} clips, {len(athletes)} usable athletes")
+    if not profile.entries:
+        console.print(
+            f"[yellow]no metric has {profile.min_athletes} usable athletes: nothing written"
+        )
+        return
+    write_profile(profile)
+    console.print(
+        f"[green]{len(profile.entries)} metrics[/] → artifacts/elite_profile.json and "
+        f"{TABLE_PATH.name}"
+    )
+
+
 @app.command("docs-metrics")
 def docs_metrics() -> None:
     """Regenerate docs/metrics from the metric registry and the norms."""

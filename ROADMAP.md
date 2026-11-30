@@ -41,7 +41,7 @@ need real videos → "Pending real data" below).
 - [ ] Within-athlete variability across the starts of a session
 - [ ] ~150 hand-annotated frames + hand-labelled events; pose and real-video event benchmarks
 
-## Phase 2 — Web app MVP (FastAPI + React) ⏳ in progress (plan validated 2026-11-29)
+## Phase 2 — Web app MVP (FastAPI + React) ✅ closed (2026-11-30)
 - [x] API: sessions, clip upload, analysis worker + SSE progress, reports (ADR 0009)
 - [x] API: H.264 browser proxy with original frame times, range requests, filtered keypoint track, metric catalogue with elite references, committed OpenAPI schema
 - [x] Web skeleton: Vite + React + TS strict, Tailwind light/dark, FR/EN, typed client generated from OpenAPI, Vitest + MSW, CI web job
@@ -51,6 +51,9 @@ need real videos → "Pending real data" below).
 - [x] Phase-normalised curves (event k at x = k) and measurement deltas B − A with the start closer to the elite
 - [x] Sessions and history: create / delete sessions, drag-and-drop upload (start type remembered), live analysis progress (SSE), inconclusive reasons FR/EN
 - [x] Playwright end-to-end tests (synthetic pose model, no weights); Dockerfile + docker compose (ADR 0011), both in CI
+- [x] Skeleton video also for inconclusive clips (best effort, never loses the report)
+- ➡️ Elite clip in the comparison (`ClipLike` ready) → Phase 3 elite library
+- ➡️ Analysis time ~60–170 s per phone clip on a laptop CPU: show the queue position / estimate → Phase 3
 
 ## Phase 3 — Elite library & progression
 - [ ] TV clip ingestion: camera-motion compensation, usability filtering (posture-only metrics)

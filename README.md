@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/louisrodembourg/sprint-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/louisrodembourg/sprint-lab/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
-![coverage 93%](https://img.shields.io/badge/coverage-93%25-brightgreen)
+![coverage 94%](https://img.shields.io/badge/coverage-94%25-brightgreen)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 
 **Biomechanical analysis of sprint starts from a single phone video — compared with elite athletes

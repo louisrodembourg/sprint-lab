@@ -8,11 +8,11 @@
 **Biomechanical analysis of sprint starts from a single phone video — compared with elite athletes
 from the sprint-science literature, with ranked, sourced and confidence-scored coaching cues.**
 
-![Skeleton overlay of a synthetic block start](docs/assets/demo.gif)
-<sub>Overlay renderer on a synthetic block start (known event times, used by the tests and benchmarks).</sub>
+<img src="docs/assets/demo.gif" alt="Skeleton tracked on the author's own three-point start" width="240">
 
-![The web app: upload, frame-accurate skeleton player, comparison of two starts](docs/assets/ui.gif)
-<sub>The web app (French UI) on the same synthetic start, recorded by the end-to-end test.</sub>
+<sub>The author's own three-point start with the detected skeleton (half speed). This clip was not
+filmed by the capture protocol (three-quarter view, the camera turns to follow the run): the
+tool tracks the athlete but flags the analysis as inconclusive instead of giving wrong numbers.</sub>
 
 > Phase 1 (CLI pipeline) and Phase 2 (web app) are built; validation on real protocol videos and the
 > hand-labelled benchmarks are pending. See [ROADMAP.md](ROADMAP.md).

@@ -28,4 +28,3 @@ Docker image and analyses a clip in it.
 - The whole pipeline is exercised on every PR without weights; the synthetic model's report is the
   same known start as the event benchmark.
 - The synthetic model must never be used on real footage: its provenance says so in every report.
-- The README animation comes from the same E2E run (`CAPTURE=1`, `tests/ui_gif.py`).

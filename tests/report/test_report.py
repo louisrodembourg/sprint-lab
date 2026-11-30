@@ -161,13 +161,15 @@ def test_inconclusive_clip_still_gets_its_skeleton_video(
     import sprintlab.render
 
     def broken(*args: object, **kwargs: object) -> Path:
-        raise ValueError("keypoints do not match the video")
+        raise OSError("No space left on device")
 
     monkeypatch.setattr(sprintlab.render, "render_overlay", broken)
-    report = analyze(video, tmp_path / "out2", keypoints=keypoints)
+    report = analyze(video, tmp_path / "out", keypoints=keypoints)  # same folder, re-run
     assert report.verdict == "inconclusive"
     assert "video" not in report.files
-    assert (tmp_path / "out2/report.json").exists()
+    assert not (tmp_path / "out/annotated.mp4").exists()  # no stale overlay of the first run
+    assert any(r.code == "render_failed" and "OSError" in r.detail for r in report.reasons)
+    assert (tmp_path / "out/report.json").exists()
 
 
 def test_pose_model_is_used_without_keypoints(tmp_path: Path) -> None:

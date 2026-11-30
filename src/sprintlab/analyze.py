@@ -116,6 +116,40 @@ def _inconclusive(report: Report, out_dir: Path, lang: Lang, reasons: list[Reaso
     return _finish(report, out_dir, lang)
 
 
+_RENDER_FAILED = _ReasonTemplate(
+    "render_failed",
+    "The skeleton video could not be drawn",
+    "La vidéo du squelette n'a pas pu être dessinée",
+)
+
+
+def _annotate(
+    video: Path, poses: PoseSequence, events: StartEvents | None, out_dir: Path, report: Report
+) -> None:
+    """Draw the skeleton video, best effort: a failure is reported, never loses the report."""
+    from sprintlab.render import render_overlay
+
+    out = out_dir / "annotated.mp4"
+    try:
+        render_overlay(video, poses, out, events)
+    except Exception as exc:  # disk, codec, OpenCV…: the measurements are still valid
+        out.unlink(missing_ok=True)  # no stale overlay of an earlier run next to this report
+        report.files.pop("video", None)
+        report.reasons.append(_RENDER_FAILED.with_detail(f"{type(exc).__name__}: {exc}"))
+        return
+    report.files["video"] = "annotated.mp4"
+
+
+def _annotate_anyway(video: Path, raw: PoseSequence, out_dir: Path, report: Report) -> None:
+    """Skeleton video of an inconclusive clip: the measurements are not trusted, but seeing the
+    detection explains why (camera moving, no start found). No phase labels: no event is trusted."""
+    try:
+        filtered, _ = clean_pose(raw)
+    except Exception:  # too few detections to filter: draw them as detected
+        filtered = raw
+    _annotate(video, filtered, None, out_dir, report)
+
+
 def implausible_events(events: StartEvents) -> list[str]:
     """Reasons why detected events cannot describe a block start (empty if plausible)."""
     reasons = []
@@ -211,6 +245,9 @@ def analyze(
     else:
         if report.camera.moved:  # every event assumes a fixed camera: nothing below is valid
             reason = _CAMERA_MOVED.with_detail(report.camera.describe())
+            if render:
+                step("annotated video")
+                _annotate_anyway(video, raw, out_dir, report)
             return _inconclusive(report, out_dir, lang, [reason])
         if not report.camera.verified:
             report.reasons.append(_CAMERA_UNVERIFIED.with_detail(report.camera.describe()))
@@ -219,9 +256,15 @@ def analyze(
     try:
         report.events = detect_events(raw, video)
     except ValueError as exc:
+        if render:
+            step("annotated video")
+            _annotate_anyway(video, raw, out_dir, report)
         return _inconclusive(report, out_dir, lang, [_NO_START.with_detail(str(exc))])
     implausible = implausible_events(report.events)
     if implausible:
+        if render:
+            step("annotated video")
+            _annotate_anyway(video, raw, out_dir, report)
         return _inconclusive(
             report, out_dir, lang, [_IMPLAUSIBLE.with_detail(r) for r in implausible]
         )
@@ -254,9 +297,6 @@ def analyze(
     report.curves = angle_curves(filtered, report.events)
     if render:
         step("annotated video")
-        from sprintlab.render import render_overlay
-
-        render_overlay(video, filtered, out_dir / "annotated.mp4", report.events)
-        report.files["video"] = "annotated.mp4"
+        _annotate(video, filtered, report.events, out_dir, report)
     step("report")
     return _finish(report, out_dir, lang)

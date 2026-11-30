@@ -396,6 +396,65 @@ def analyze(
         raise typer.Exit(code=EXIT_UNREADABLE)
 
 
+@app.command("ingest-elite")
+def ingest_elite(
+    video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    athlete: Annotated[str, typer.Option(help="Athlete name, e.g. 'Noah Lyles'")],
+    sex: Annotated[str, typer.Option(help="M or F")],
+    start: Annotated[str, typer.Option(help="Start type: blocks or three-point")] = "blocks",
+    capture_fps: Annotated[
+        float | None, typer.Option(help="Real camera frame rate of a slow motion (e.g. 240)")
+    ] = None,
+    capture_check: Annotated[
+        str, typer.Option(help="How the capture rate is known (required with --capture-fps)")
+    ] = "",
+    pb: Annotated[float | None, typer.Option(help="100 m personal best at the time (s)")] = None,
+    source: Annotated[str, typer.Option(help="Where the clip comes from (URL)")] = "",
+    overwrite: Annotated[
+        bool, typer.Option(help="Replace a clip already in the library (keypoints reused)")
+    ] = False,
+) -> None:
+    """Add an elite clip to the local library (data/elite/, never committed) with its verdict."""
+    from sprintlab.elite import ingest
+
+    if sex not in ("M", "F"):
+        raise typer.BadParameter("sex must be M or F")
+    with console.status("analysing the elite clip"):
+        try:
+            meta = ingest(
+                video,
+                athlete=athlete,
+                sex="M" if sex == "M" else "F",
+                start_type=_start_type(start),
+                capture_fps=capture_fps,
+                capture_fps_check=capture_check,
+                pb_100m_s=pb,
+                source_url=source,
+                overwrite=overwrite,
+            )
+        except ValueError as exc:
+            raise typer.BadParameter(str(exc)) from exc
+    colour = {"full": "green", "posture_only": "yellow", "rejected": "red"}[meta.usage]
+    console.print(f"[bold {colour}]{meta.usage}[/] {meta.clip_id} (time scale {meta.time_scale:g})")
+    for reason in meta.usage_reasons:
+        console.print(f"  - {reason.fr}" + (f": {reason.detail}" if reason.detail else ""))
+
+
+@app.command("elite-list")
+def elite_list() -> None:
+    """The local elite library: clips, athletes and what each clip may be used for."""
+    from sprintlab.elite import library
+
+    clips = library()
+    table = Table("clip", "athlete", "start", "capture fps", "usage")
+    for m in clips:
+        cap = f"{m.capture_fps:g}" if m.capture_fps else "?"
+        table.add_row(m.clip_id, m.athlete, m.start_type, cap, m.usage)
+    console.print(table)
+    athletes = {m.athlete for m in clips if m.usage != "rejected"}
+    console.print(f"{len(clips)} clips, {len(athletes)} usable athletes")
+
+
 @app.command("docs-metrics")
 def docs_metrics() -> None:
     """Regenerate docs/metrics from the metric registry and the norms."""

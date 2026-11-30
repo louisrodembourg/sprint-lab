@@ -7,6 +7,7 @@ Every stage that cannot support the analysis stops it with an explicit **inconcl
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -80,6 +81,11 @@ _CAMERA_UNVERIFIED = _ReasonTemplate(
     "camera_unverified",
     "Camera stability could not be verified (too little background texture)",
     "Stabilité de la caméra non vérifiable (arrière-plan trop uniforme)",
+)
+_SLOW_MOTION = _ReasonTemplate(
+    "slow_motion",
+    "Slow-motion clip: times converted to real time with the declared capture frame rate",
+    "Clip au ralenti : temps convertis en temps réel avec la cadence de capture déclarée",
 )
 _SYNTHETIC_POSE = Reason(
     code="synthetic_pose",
@@ -184,6 +190,7 @@ def analyze(
     start_type: StartType = "blocks",
     render: bool = True,
     progress: Progress | None = None,
+    time_scale: float = 1.0,
 ) -> Report:
     """Analyse ``video`` and write ``report.json``, ``report.html`` (and ``annotated.mp4``).
 
@@ -191,7 +198,12 @@ def analyze(
     that does not match the video (re-filmed or trimmed clip) is ignored and the pose recomputed.
     ``model`` defaults to RTMPose Halpe26 of ``pose_size``. ``start_type`` selects the elite
     references (a three-point start is not compared with block-start set and push values).
+    ``time_scale`` converts video time to real time for slow-motion clips (playback fps / capture
+    fps, e.g. 30 / 240): events, durations and curves are in real seconds; the camera check, the
+    keypoints file and the annotated video stay in video time; no audio start signal is read.
     """
+    if time_scale <= 0:
+        raise ValueError(f"time_scale must be positive, not {time_scale}")
     step = progress or (lambda _msg: None)
     report = Report(
         generated_at=_now(),
@@ -199,6 +211,7 @@ def analyze(
         video=video.name,
         verdict="ok",
         start_type=start_type,
+        time_scale=time_scale,
     )
 
     step("quality control")
@@ -239,6 +252,11 @@ def analyze(
     report.pose = {k: str(v) for k, v in raw.meta.items() if k in ("model", "pose_weights_sha256")}
     if report.pose.get("model", "").startswith("synthetic"):
         report.reasons.append(_SYNTHETIC_POSE)  # never mistaken for an analysis of the footage
+    slow = time_scale != 1.0
+    # Real time for events and metrics; `raw` keeps the video time (camera check, overlay).
+    timed = replace(raw, t=raw.t * time_scale) if slow else raw
+    if slow:
+        report.reasons.append(_SLOW_MOTION.with_detail(f"played {1 / time_scale:.3g}x slower"))
 
     step("camera motion")
     try:
@@ -258,7 +276,7 @@ def analyze(
 
     step("events")
     try:
-        report.events = detect_events(raw, video)
+        report.events = detect_events(timed, None if slow else video)  # slow motion: no audio
     except ValueError as exc:
         if render:
             step("annotated video")
@@ -275,7 +293,7 @@ def analyze(
     report.reasons += [_EVENT_WARNING.with_detail(w) for w in report.events.warnings]
 
     step("metrics")
-    report.metrics, report.noise_px = compute_metrics(raw, report.events)
+    report.metrics, report.noise_px = compute_metrics(timed, report.events)
     measured = [m for m in report.metrics if m.value is not None]
     share = len(measured) / max(len(report.metrics), 1)
     confs = sorted(m.confidence for m in measured)
@@ -297,10 +315,13 @@ def analyze(
         report.comparisons = compare_all(report.metrics, norms)
         report.advice = rank_advice(report.comparisons, load_cues())
 
-    filtered, _ = clean_pose(raw)
+    filtered, _ = clean_pose(timed)
     report.curves = angle_curves(filtered, report.events)
     if render:
         step("annotated video")
-        _annotate(video, filtered, report.events, out_dir, report)
+        if slow:  # drawn on the video's own frame times; phase labels need real-time events
+            _annotate(video, replace(filtered, t=raw.t), None, out_dir, report)
+        else:
+            _annotate(video, filtered, report.events, out_dir, report)
     step("report")
     return _finish(report, out_dir, lang)

@@ -49,6 +49,11 @@ class Report(BaseModel):
     video: str
     verdict: Literal["ok", "inconclusive"]
     start_type: StartType = "blocks"
+    time_scale: float = Field(
+        default=1.0,
+        gt=0,
+        description="real seconds per video second (< 1 for slow motion: playback / capture fps)",
+    )
     reasons: list[Reason] = Field(
         default_factory=list, description="why the result is inconclusive, or caveats if ok"
     )

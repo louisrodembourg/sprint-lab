@@ -16,3 +16,4 @@ Short records of structural choices (context, options, decision, consequences). 
 | [0009](0009-web-api-jobs-and-storage.md) | Web API: in-process analysis worker, SQLite, local storage | Accepted |
 | [0010](0010-web-frontend-stack.md) | Web front-end stack and tooling | Accepted |
 | [0011](0011-packaging-and-e2e.md) | Packaging (Docker) and end-to-end tests | Accepted |
+| [0012](0012-elite-clip-library.md) | Elite clip library: local storage, slow-motion timing, usage verdicts | Accepted |

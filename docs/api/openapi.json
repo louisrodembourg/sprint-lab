@@ -826,6 +826,106 @@
         "title": "MetricValue",
         "type": "object"
       },
+      "MetricVariability": {
+        "properties": {
+          "cv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SD / |mean|, None when the mean is ~0",
+            "title": "Cv"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          },
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "minimal_difference": {
+            "description": "SEM x 1.96 x sqrt(2) (Weir 2005, eq. 13)",
+            "title": "Minimal Difference",
+            "type": "number"
+          },
+          "n": {
+            "description": "starts where the metric was measured",
+            "title": "N",
+            "type": "integer"
+          },
+          "sd": {
+            "description": "SD of the athlete's starts = SEM (Weir 2005, p. 237)",
+            "title": "Sd",
+            "type": "number"
+          },
+          "trend": {
+            "description": "a trend (fatigue / learning) at alpha 0.10: not just noise",
+            "title": "Trend",
+            "type": "boolean"
+          },
+          "trend_p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trend P"
+          },
+          "trend_per_start": {
+            "description": "slope of the value over the order of the starts",
+            "title": "Trend Per Start",
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "deg",
+              "s",
+              "m",
+              "ratio"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "values": {
+            "description": "one per start, in session order",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "metric_id",
+          "unit",
+          "n",
+          "mean",
+          "sd",
+          "cv",
+          "minimal_difference",
+          "trend_per_start",
+          "trend_p",
+          "trend",
+          "values"
+        ],
+        "title": "MetricVariability",
+        "type": "object"
+      },
       "PoseTrack": {
         "description": "The athlete's filtered keypoints for the web overlay, in upright source pixels.\n\nThe player scales them by ``video.videoWidth / width`` (the proxy may be downscaled) and picks\nthe frame whose ``t`` is nearest to the video's current time.",
         "properties": {
@@ -1378,6 +1478,67 @@
           "contacts"
         ],
         "title": "StartEvents",
+        "type": "object"
+      },
+      "StartTypeSummary": {
+        "properties": {
+          "left_out": {
+            "description": "inconclusive starts, not used",
+            "items": {
+              "type": "string"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricVariability"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "start_type": {
+            "enum": [
+              "blocks",
+              "three_point"
+            ],
+            "title": "Start Type",
+            "type": "string"
+          },
+          "starts": {
+            "description": "labels of the conclusive starts used",
+            "items": {
+              "type": "string"
+            },
+            "title": "Starts",
+            "type": "array"
+          },
+          "typical_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the start closest to the session (smallest mean |value - mean| / SD)",
+            "title": "Typical Start"
+          }
+        },
+        "required": [
+          "start_type",
+          "starts",
+          "left_out",
+          "metrics",
+          "typical_start"
+        ],
+        "title": "StartTypeSummary",
         "type": "object"
       },
       "Status": {
@@ -2152,6 +2313,50 @@
           }
         },
         "summary": "Session Progress"
+      }
+    },
+    "/api/sessions/{session_id}/summary": {
+      "get": {
+        "description": "The athlete's own variability over the analysed starts of the session, per start type.\n\nStarts are labelled by clip id, in upload order; unfinished clips are not included yet.",
+        "operationId": "session_summary_api_sessions__session_id__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StartTypeSummary"
+                  },
+                  "title": "Response Session Summary Api Sessions  Session Id  Summary Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Session Summary"
       }
     }
   }

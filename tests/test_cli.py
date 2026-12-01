@@ -193,3 +193,37 @@ def test_commands_find_the_keypoints_of_analyze(
     seq.to_parquet(tmp_path / "data/derived/a/keypoints.parquet")  # written by `analyze`
     result = runner.invoke(app, ["events", str(video)])
     assert result.exit_code == 0, result.output
+
+
+def test_session_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+
+    from sprintlab.events.synthetic import synthetic_start
+
+    monkeypatch.chdir(tmp_path)
+    folder = tmp_path / "2026-12-02"
+    folder.mkdir()
+    for i, seed in enumerate((1, 2, 3, 4), start=1):
+        seq = synthetic_start(realistic=True, seed=seed)
+        write_video(
+            folder / f"start_{i}.mp4", constant(60, len(seq)), frame=checkerboard(720, 1280, 16)
+        )
+        seq.to_parquet(tmp_path / f"data/derived/start_{i}.keypoints.parquet")
+    (folder / "notes.txt").write_text("not a video")
+    result = runner.invoke(app, ["session", str(folder), "--start", "three-point"])
+    assert result.exit_code == 0, result.output
+    assert "4 conclusive starts" in result.output
+    payload = json.loads((tmp_path / "data/derived/session-2026-12-02.json").read_text())
+    (summary,) = payload
+    assert summary["start_type"] == "three_point"
+    assert summary["starts"] == ["start_1", "start_2", "start_3", "start_4"]
+    assert summary["metrics"]
+    assert set(summary["significant_with_own_variability"]) == set(summary["starts"])
+
+    # the second run reuses the reports
+    assert runner.invoke(app, ["session", str(folder), "--start", "three-point"]).exit_code == 0
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    result = runner.invoke(app, ["session", str(empty)])
+    assert result.exit_code == 1
+    assert "no video" in result.output

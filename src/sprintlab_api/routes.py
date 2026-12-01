@@ -14,6 +14,7 @@ from sqlmodel import Session, col, select
 from sse_starlette import EventSourceResponse, ServerSentEvent
 
 from sprintlab.report.model import Report
+from sprintlab.session import Start, StartTypeSummary, summarise
 from sprintlab_api.config import VIDEO_EXTENSIONS, Settings
 from sprintlab_api.db import TERMINAL, Clip, TrainingSession, delete_if_idle, transition
 from sprintlab_api.schemas import ClipRead, SessionCreate, SessionRead, StartTypeIn
@@ -188,6 +189,23 @@ def get_report(clip_id: int, db: Db, settings: Config) -> Report:
     if clip.status != "done" or not path.exists():
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"clip {clip_id} has no report yet")
     return Report.load(path)
+
+
+@router.get("/sessions/{session_id}/summary")
+def session_summary(session_id: int, db: Db, settings: Config) -> list[StartTypeSummary]:
+    """The athlete's own variability over the analysed starts of the session, per start type.
+
+    Starts are labelled by clip id, in upload order; unfinished clips are not included yet.
+    """
+    _get_session(db, session_id)
+    starts = []
+    for clip in _clips_of(db, session_id):
+        if clip.id is None or clip.status != "done":
+            continue
+        path = settings.clip_dir(clip.id) / "report.json"
+        if path.exists():
+            starts.append(Start(str(clip.id), Report.load(path)))
+    return summarise(starts)
 
 
 @router.get("/clips/{clip_id}/progress", response_class=EventSourceResponse)

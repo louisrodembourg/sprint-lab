@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse
 
 from sprintlab import __version__
-from sprintlab_api import media
+from sprintlab_api import elite, media
 from sprintlab_api.config import Settings
 from sprintlab_api.db import make_engine
 from sprintlab_api.routes import router
@@ -44,6 +44,8 @@ def create_app(
     app = FastAPI(title="Sprint Lab", version=__version__, lifespan=lifespan)
     app.include_router(router)
     app.include_router(media.router)
+    if config.elite_library:  # off for any public deployment
+        app.include_router(elite.router)
     if config.web_dist is not None:
         _serve_web(app, config.web_dist)
 

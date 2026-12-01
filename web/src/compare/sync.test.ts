@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { REPORT } from "../test/analysis";
-import { anchorsOf, commonAnchors, mapTime, normalise, phaseOf } from "./sync";
+import { anchorsOf, commonAnchors, mapTime, normalise, phaseOf, spanRatio } from "./sync";
 
 describe("piecewise sync on events", () => {
   const a = [
@@ -25,6 +25,15 @@ describe("piecewise sync on events", () => {
     expect(mapTime(pairs, 0.5)).toBeCloseTo(1.5);
     expect(mapTime(pairs, 2.0)).toBeCloseTo(3.2);
     expect(mapTime([], 0.7)).toBe(0.7);
+    // Unknown slow motion: outside the events, follow their average speed, not real time.
+    const slow = [
+      { ta: 1, tb: 8 },
+      { ta: 2, tb: 16 },
+    ];
+    expect(spanRatio(slow)).toBe(8);
+    expect(mapTime(slow, 0.5, spanRatio(slow))).toBeCloseTo(4);
+    expect(mapTime(slow, 2.5, spanRatio(slow))).toBeCloseTo(20);
+    expect(spanRatio([])).toBe(1);
   });
 
   it("puts each phase between consecutive events on [k, k+1]", () => {

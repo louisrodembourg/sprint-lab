@@ -9,10 +9,12 @@ interface Props {
   catalog: CatalogEntry[];
   /** Both starts are compared with the same norms (same start type): "closer" is meaningful. */
   sameNorms: boolean;
+  /** A clip is posture-only (elite, capture rate or camera unverified): angles only. */
+  anglesOnly?: boolean;
 }
 
 /** Measurements of both starts, B − A, and which one is closer to the elite mean (by |z|). */
-export function DeltaTable({ a, b, catalog, sameNorms }: Props) {
+export function DeltaTable({ a, b, catalog, sameNorms, anglesOnly = false }: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === "en" ? "en" : "fr";
   const names = new Map(catalog.map((c) => [c.metric_id, c[`name_${lang}`]]));
@@ -23,7 +25,7 @@ export function DeltaTable({ a, b, catalog, sameNorms }: Props) {
   const zB = new Map((b.comparisons ?? []).map((c) => [key(c.metric), c.z]));
   const order = new Map(catalog.map((c, i) => [c.metric_id, i]));
   const rows = (a.metrics ?? [])
-    .filter((m) => m.value !== null && inB.has(key(m)))
+    .filter((m) => m.value !== null && inB.has(key(m)) && !(anglesOnly && m.unit !== "deg"))
     .sort((p, q) => (order.get(p.metric_id) ?? 99) - (order.get(q.metric_id) ?? 99));
   const fmt = (v: number, unit: (typeof rows)[number]["unit"]) => formatValue(v, unit, i18n.language, t);
 

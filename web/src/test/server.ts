@@ -59,4 +59,5 @@ export function clip(over: Partial<ClipRead> = {}): ClipRead {
 export const server = setupServer(
   http.get(url("/api/health"), () => HttpResponse.json({ status: "ok" })),
   http.get(url("/api/sessions"), () => HttpResponse.json([SESSION])),
+  http.get(url("/api/elite"), () => HttpResponse.json([])),
 );

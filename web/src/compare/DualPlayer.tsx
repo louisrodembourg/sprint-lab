@@ -6,12 +6,14 @@ import { Segmented } from "../components/Segmented";
 import { subtle } from "../components/ui";
 import { frameAt, seekTime } from "../player/frames";
 import { useFrameClock, useSkeletonCanvas } from "../player/hooks";
-import { mapTime } from "./sync";
+import { mapTime, spanRatio } from "./sync";
 
 export interface Side {
   src: string;
   track: PoseTrack;
   label: string;
+  /** Real seconds per video second (< 1 for a slow-motion elite clip). */
+  timeScale: number;
 }
 
 interface Props {
@@ -19,6 +21,8 @@ interface Props {
   b: Side;
   pairs: { ta: number; tb: number }[];
   onTime: (time: number) => void;
+  /** a clock is not known to be real time: outside the events, follow their average speed */
+  unknownClock?: boolean;
 }
 
 type Mode = "side" | "overlay";
@@ -28,7 +32,7 @@ const SPEEDS = ["0.25", "0.5", "1"] as const;
  * Two videos, B following A: A plays or steps, and every frame A shows moves B (always paused)
  * to the matching instant, mapped piecewise between the shared events.
  */
-export function DualPlayer({ a, b, pairs, onTime }: Props) {
+export function DualPlayer({ a, b, pairs, onTime, unknownClock = false }: Props) {
   const { t } = useTranslation();
   const refA = useRef<HTMLVideoElement>(null);
   const refB = useRef<HTMLVideoElement>(null);
@@ -40,16 +44,18 @@ export function DualPlayer({ a, b, pairs, onTime }: Props) {
   const [playing, setPlaying] = useState(false);
 
   // Latest props in a ref: `follow` stays the same function, so the frame clock never re-subscribes.
-  const latest = useRef({ pairs, onTime, times: b.track.t });
+  const outside = unknownClock ? spanRatio(pairs) : 1;
+  const latest = useRef({ pairs, onTime, times: b.track.t, scaleA: a.timeScale, scaleB: b.timeScale, outside });
   useEffect(() => {
-    latest.current = { pairs, onTime, times: b.track.t };
+    latest.current = { pairs, onTime, times: b.track.t, scaleA: a.timeScale, scaleB: b.timeScale, outside };
   });
   const follow = useCallback((ta: number) => {
-    const { pairs: p, onTime: report, times } = latest.current;
+    const { pairs: p, onTime: report, times, scaleA, scaleB, outside: slope } = latest.current;
     report(ta);
     const video = refB.current;
     if (video === null) return;
-    const target = seekTime(times, frameAt(times, mapTime(p, ta)));
+    // Event times are real times: A's video time → real → B's real time → B's video time.
+    const target = seekTime(times, frameAt(times, mapTime(p, ta * scaleA, slope) / scaleB));
     if (Math.abs(video.currentTime - target) > 0.004) video.currentTime = target;
   }, []);
   const indexA = useFrameClock(refA, a.track.t, follow);

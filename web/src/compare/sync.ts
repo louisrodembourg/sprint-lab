@@ -64,18 +64,34 @@ export function commonAnchors(a: Anchor[], b: Anchor[]): { key: string; ta: numb
  * Time in B matching time `t` in A: linear between common anchors (piecewise sync on events),
  * same speed (slope 1) before the first and after the last one. Without anchors, `t` itself.
  */
-export function mapTime(pairs: { ta: number; tb: number }[], t: number): number {
+export function mapTime(
+  pairs: { ta: number; tb: number }[],
+  t: number,
+  /** B seconds per A second outside the shared events (1: both clocks are real time). */
+  outside = 1,
+): number {
   const first = pairs[0];
   const last = pairs.at(-1);
-  if (first === undefined || last === undefined) return t;
-  if (t <= first.ta) return first.tb + (t - first.ta);
-  if (t >= last.ta) return last.tb + (t - last.ta);
+  if (first === undefined || last === undefined) return t * outside;
+  if (t <= first.ta) return first.tb + (t - first.ta) * outside;
+  if (t >= last.ta) return last.tb + (t - last.ta) * outside;
   for (let i = 1; i < pairs.length; i++) {
     const p = pairs[i - 1];
     const q = pairs[i];
     if (p && q && t <= q.ta) return p.tb + ((t - p.ta) / (q.ta - p.ta)) * (q.tb - p.tb);
   }
   return t;
+}
+
+/**
+ * Speed of B's clock against A's over the shared events: used outside them when a clock is not
+ * known to be real time (posture-only clip of unknown slow motion). 1 without two events.
+ */
+export function spanRatio(pairs: { ta: number; tb: number }[]): number {
+  const first = pairs[0];
+  const last = pairs.at(-1);
+  if (first === undefined || last === undefined || last.ta <= first.ta) return 1;
+  return (last.tb - first.tb) / (last.ta - first.ta);
 }
 
 /**

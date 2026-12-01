@@ -48,7 +48,10 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   seeking goes through `seekTime` to land inside a frame. Analysis tests use a real report
   (`src/test/fixtures/report.json`, synthetic block start) and the API's catalogue; analysis step names are translated under `steps.*`.
   Comparison (`src/compare/`): anchors = start events in order (`touchdown_1`…), `mapTime` is linear
-  between shared anchors and slope 1 outside; B is never played, it is seeked to A's mapped time. Node ≥ 22.22; regenerate the lockfile with npm 11
+  between shared anchors and slope 1 outside; B is never played, it is seeked to A's mapped time.
+  Elite clips (`e:<clip_id>` in the URL) carry `time_scale`: map in real time, convert back to video
+  time; posture-only clips compare angles only. `SPRINTLAB_ELITE_LIBRARY=0` (Docker default) removes
+  the `/api/elite` routes: never serve per-athlete elite clips from a public deployment. Node ≥ 22.22; regenerate the lockfile with npm 11
   (`npx npm@11 install`: npm 10.9 crashes resolving vitest's optional peers), CI uses `npm ci`.
 - Lint/format: ruff (line length 100). Types: mypy `--strict`. Tests: pytest (+ pytest-cov).
 - Angles in degrees, times in seconds, distances in metres **and** normalised ratios (leg length / height).

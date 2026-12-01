@@ -1,7 +1,6 @@
 .git
 .venv
 data
-artifacts
 **/node_modules
 web/dist
 web/coverage

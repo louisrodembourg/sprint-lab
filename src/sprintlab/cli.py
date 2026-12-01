@@ -443,7 +443,7 @@ def ingest_elite(
 @app.command("elite-list")
 def elite_list() -> None:
     """The local elite library: clips, athletes and what each clip may be used for."""
-    from sprintlab.elite import library
+    from sprintlab.elite import library, slugify
 
     clips = library()
     table = Table("clip", "athlete", "start", "capture fps", "usage")
@@ -451,8 +451,35 @@ def elite_list() -> None:
         cap = f"{m.capture_fps:g}" if m.capture_fps else "?"
         table.add_row(m.clip_id, m.athlete, m.start_type, cap, m.usage)
     console.print(table)
-    athletes = {m.athlete for m in clips if m.usage != "rejected"}
+    athletes = {slugify(m.athlete) for m in clips if m.usage != "rejected"}
     console.print(f"{len(clips)} clips, {len(athletes)} usable athletes")
+
+
+@app.command("elite-profile")
+def elite_profile(
+    min_athletes: Annotated[int, typer.Option(help="Athletes needed per metric")] = 5,
+) -> None:
+    """Aggregate the local elite library into artifacts/elite_profile.json (aggregates only)."""
+    from sprintlab.elite import slugify
+    from sprintlab.elite_profile import TABLE_PATH, build_profile, library_reports, write_profile
+
+    if min_athletes < 5:
+        raise typer.BadParameter("at least 5 athletes per metric (ADR 0013)")
+
+    clips = library_reports()
+    profile = build_profile(clips, min_athletes=min_athletes)
+    athletes = {slugify(m.athlete) for m, _ in clips if m.usage != "rejected"}
+    console.print(f"{len(clips)} clips, {len(athletes)} usable athletes")
+    if not profile.entries:
+        console.print(
+            f"[yellow]no metric has {profile.min_athletes} usable athletes: nothing written"
+        )
+        return
+    write_profile(profile)
+    console.print(
+        f"[green]{len(profile.entries)} metrics[/] → artifacts/elite_profile.json and "
+        f"{TABLE_PATH.name}"
+    )
 
 
 @app.command("docs-metrics")

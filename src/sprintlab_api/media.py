@@ -10,7 +10,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import FileResponse
 
-from sprintlab.compare import aggregate, applicable_norms
+from sprintlab.compare import aggregate
+from sprintlab.elite_profile import load_profile, references
 from sprintlab.io.keypoints import PoseSequence
 from sprintlab.io.video import VideoReadError, probe_video
 from sprintlab.metrics.core import REGISTRY
@@ -104,7 +105,7 @@ def clip_keypoints(clip_id: int, settings: Config) -> PoseTrack:
 @router.get("/catalog")
 def catalog(start_type: StartTypeIn = "blocks") -> list[CatalogEntry]:
     """Every metric with its definition and the elite reference applicable to ``start_type``."""
-    norms, transferred = applicable_norms(load_norms(), start_type)
+    norms, transferred, from_video = references(start_type, load_norms(), load_profile())
     return [
         CatalogEntry(
             metric_id=spec.metric_id,
@@ -115,6 +116,7 @@ def catalog(start_type: StartTypeIn = "blocks") -> list[CatalogEntry]:
             definition=spec.definition,
             reference=aggregate(norms[spec.metric_id]) if norms.get(spec.metric_id) else None,
             transferred=spec.metric_id in transferred,
+            from_video=spec.metric_id in from_video,
         )
         for spec in REGISTRY.values()
     ]

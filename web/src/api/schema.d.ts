@@ -316,6 +316,11 @@ export interface components {
         CatalogEntry: {
             /** Definition */
             definition: string;
+            /**
+             * From Video
+             * @default false
+             */
+            from_video: boolean;
             /** Metric Id */
             metric_id: string;
             /** Name En */

@@ -224,6 +224,11 @@
             "title": "Definition",
             "type": "string"
           },
+          "from_video": {
+            "default": false,
+            "title": "From Video",
+            "type": "boolean"
+          },
           "metric_id": {
             "title": "Metric Id",
             "type": "string"

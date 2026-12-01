@@ -89,5 +89,7 @@ class CatalogEntry(BaseModel):
     unit: Unit
     definition: str
     reference: Reference | None
-    #: the reference comes from block starts while the clip is a three-point start
+    #: the reference comes from another start type (a flagged proxy for a three-point start)
     transferred: bool
+    #: no published reference: the reference is the aggregated elite video library
+    from_video: bool = False

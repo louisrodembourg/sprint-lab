@@ -17,7 +17,9 @@ produces ranked, sourced, confidence-scored coaching cues. Also a recruiter-faci
   keypoints / metrics (`artifacts/`) are versioned.
 - **No metric without a source and a test** → `add-biomech-metric` skill.
 - **No norm value without a verified citation** (paper, table/page, population, n) → `add-literature-norm`.
-  Never invent a number; mark unreliable norms `reliability: low`.
+  Never invent a number; mark unreliable norms `reliability: low`. Only exception: the computed
+  elite video profile (ADR 0013, cohort `video_library`, `reliability: low`, used only where nothing
+  is published), traceable to `artifacts/elite_profile.json` (commit, version, pose models).
 - Every structural choice gets an ADR → `decision-record` skill.
 - The tool gives indications, not a coach's verdict: every measurement carries a confidence, and
   low-quality videos get an explicit "inconclusive" result.
@@ -104,6 +106,7 @@ docker compose up --build          # the whole app on :8000
 - [0007](docs/adr/0007-comparison-and-advice.md) Same-cohort norms never pooled; advice only for significant unfavourable deviations, ranked `min(|z|,3) × importance × confidence`; inconclusive gates.
 - [0008](docs/adr/0008-camera-motion-gate.md) Fixed-camera check: background KLT flow (athlete masked), drift > 0.03 body height → inconclusive `camera_moved`.
 - [0009](docs/adr/0009-web-api-jobs-and-storage.md) Web API `sprintlab_api` (`api` extra): one in-process worker thread, clip status in SQLite, SSE progress, files in `data/app/`.
+- [0013](docs/adr/0013-video-elite-profile.md) Video elite profile: median over athletes, 1.4826 x MAD, ≥ 5 athletes, aggregates only; literature first, video only where nothing is published (`elite_profile.references`).
 - [0012](docs/adr/0012-elite-clip-library.md) Elite clips in `data/elite/` (never committed); slow motion via `analyze(time_scale=playback/capture)`; usage full / posture_only / rejected.
 - [0011](docs/adr/0011-packaging-and-e2e.md) One Docker image (web build + FastAPI serving `web/dist`), local-only compose; E2E with Playwright on the built app and `SPRINTLAB_POSE_MODEL=synthetic`.
 - [0010](docs/adr/0010-web-frontend-stack.md) Web: Tailwind 4 + own components, TanStack Query, React Router, i18next (FR reference), openapi-typescript/openapi-fetch, Vitest + MSW, TypeScript 5.9.

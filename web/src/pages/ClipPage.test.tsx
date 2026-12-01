@@ -145,4 +145,19 @@ describe("analysis page", () => {
     renderApp("/clips/2");
     expect(await screen.findByText("L'analyse a planté : RuntimeError: boom")).toBeInTheDocument();
   });
+
+  it("marks a measurement compared with the elite video library", async () => {
+    serveAnalysis();
+    server.use(
+      http.get(url("/api/catalog"), () =>
+        HttpResponse.json(
+          CATALOG.map((e) => (e.metric_id === "set_front_knee_angle" ? { ...e, from_video: true } : e)),
+        ),
+      ),
+    );
+    renderApp("/clips/1");
+    const table = await screen.findByRole("table");
+    const row = within(table).getByText("Angle du genou avant en position « prêts »").closest("tr");
+    expect(row).toHaveTextContent("référence vidéo (bibliothèque élite, fiabilité faible)");
+  });
 });

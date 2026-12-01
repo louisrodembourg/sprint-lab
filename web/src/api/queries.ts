@@ -13,6 +13,9 @@ export const keys = {
   clip: (clipId: number) => ["clip", clipId] as const,
   track: (clipId: number) => ["track", clipId] as const,
   catalog: (startType: StartType) => ["catalog", startType] as const,
+  elite: ["elite"] as const,
+  eliteReport: (clipId: string) => ["elite", clipId, "report"] as const,
+  eliteTrack: (clipId: string) => ["elite", clipId, "track"] as const,
 };
 
 export function useHealth() {
@@ -85,6 +88,36 @@ export function useCatalog(startType: StartType) {
     queryKey: keys.catalog(startType),
     queryFn: ({ signal }) =>
       unwrap(api.GET("/api/catalog", { params: { query: { start_type: startType } }, signal })),
+    staleTime: Infinity,
+  });
+}
+
+/** The local elite library (training slow motions), usable clips only. */
+export function useEliteClips() {
+  return useQuery({
+    queryKey: keys.elite,
+    queryFn: ({ signal }) => unwrap(api.GET("/api/elite", { signal })),
+  });
+}
+
+export function useEliteReport(clipId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.eliteReport(clipId),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/api/elite/{clip_id}/report", { params: { path: { clip_id: clipId } }, signal })),
+    enabled,
+    staleTime: Infinity,
+  });
+}
+
+export function useEliteTrack(clipId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.eliteTrack(clipId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/elite/{clip_id}/keypoints", { params: { path: { clip_id: clipId } }, signal }),
+      ),
+    enabled,
     staleTime: Infinity,
   });
 }

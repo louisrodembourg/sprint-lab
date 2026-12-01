@@ -119,6 +119,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/elite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Elite Clips
+         * @description Usable clips of the local library (rejected ones are left out).
+         */
+        get: operations["elite_clips_api_elite_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/elite/{clip_id}/keypoints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Elite Keypoints
+         * @description Keypoints on the video's own clock (the player's); the report's times are real times.
+         */
+        get: operations["elite_keypoints_api_elite__clip_id__keypoints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/elite/{clip_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Elite Report */
+        get: operations["elite_report_api_elite__clip_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/elite/{clip_id}/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Elite Video */
+        get: operations["elite_video_api_elite__clip_id__video_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -455,6 +529,31 @@ export interface components {
             unit: "deg";
             /** Values */
             values: (number | null)[];
+        };
+        /** EliteClipRead */
+        EliteClipRead: {
+            /** Athlete */
+            athlete: string;
+            /** Capture Fps */
+            capture_fps: number | null;
+            /** Clip Id */
+            clip_id: string;
+            /** Sex */
+            sex: string;
+            /**
+             * Start Type
+             * @enum {string}
+             */
+            start_type: "blocks" | "three_point";
+            /** Time Scale */
+            time_scale: number;
+            /**
+             * Usage
+             * @enum {string}
+             */
+            usage: "full" | "posture_only" | "rejected";
+            /** Usage Reasons */
+            usage_reasons: components["schemas"]["Reason"][];
         };
         /**
          * Event
@@ -1010,6 +1109,126 @@ export interface operations {
             header?: never;
             path: {
                 clip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "video/mp4": unknown;
+                };
+            };
+            /** @description range */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    elite_clips_api_elite_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EliteClipRead"][];
+                };
+            };
+        };
+    };
+    elite_keypoints_api_elite__clip_id__keypoints_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoseTrack"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    elite_report_api_elite__clip_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    elite_video_api_elite__clip_id__video_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
             };
             cookie?: never;
         };

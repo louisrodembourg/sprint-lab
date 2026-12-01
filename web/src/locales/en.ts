@@ -201,6 +201,12 @@ export const en: Messages = {
     closer: "Closer to the reference",
     same: "same",
     noShared: "No shared measurement.",
+    ownStarts: "My starts",
+    postureShort: "posture only",
+    eliteClips: "Elite (local library)",
+    postureOnly:
+      "{{side}}: posture-only elite clip (capture rate unknown): durations are not compared.",
+    slowMotion: "{{side}}: slow motion ×{{factor}}, lined up in real time.",
     mixedStarts: "Different start types: the references differ, so the “closer to the reference” column is left empty.",
     notReady: "{{side}}: this start is not analysed yet.",
   },

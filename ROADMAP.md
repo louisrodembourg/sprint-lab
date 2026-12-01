@@ -56,6 +56,7 @@ need real videos → "Pending real data" below).
 - ➡️ Analysis time ~60–170 s per phone clip on a laptop CPU: show the queue position / estimate → Phase 3
 
 ## Phase 3 — Elite library & progression
+- [x] Elite clips in the comparison page (local library, slow motion lined up in real time, posture-only clips compare angles only)
 - [ ] TV clip ingestion: camera-motion compensation, usability filtering (posture-only metrics)
 - [x] Elite clip library: `sprintlab ingest-elite` (slow motion → real time with a verified capture rate, verdict full / posture_only / rejected), local only (ADR 0012)
 - [x] Video-based elite profile (`sprintlab elite-profile`: median over athletes, robust SD, ≥ 5 athletes, aggregates only; used only where the literature has nothing, ADR 0013) — waiting for clips

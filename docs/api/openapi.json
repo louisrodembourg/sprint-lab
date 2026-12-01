@@ -599,6 +599,73 @@
         "title": "Curve",
         "type": "object"
       },
+      "EliteClipRead": {
+        "properties": {
+          "athlete": {
+            "title": "Athlete",
+            "type": "string"
+          },
+          "capture_fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capture Fps"
+          },
+          "clip_id": {
+            "title": "Clip Id",
+            "type": "string"
+          },
+          "sex": {
+            "title": "Sex",
+            "type": "string"
+          },
+          "start_type": {
+            "enum": [
+              "blocks",
+              "three_point"
+            ],
+            "title": "Start Type",
+            "type": "string"
+          },
+          "time_scale": {
+            "title": "Time Scale",
+            "type": "number"
+          },
+          "usage": {
+            "enum": [
+              "full",
+              "posture_only",
+              "rejected"
+            ],
+            "title": "Usage",
+            "type": "string"
+          },
+          "usage_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Usage Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "clip_id",
+          "athlete",
+          "sex",
+          "start_type",
+          "usage",
+          "usage_reasons",
+          "capture_fps",
+          "time_scale"
+        ],
+        "title": "EliteClipRead",
+        "type": "object"
+      },
       "Event": {
         "description": "One instant. ``t`` is in clip time (seconds from the first frame), sub-frame resolution.",
         "properties": {
@@ -1708,6 +1775,146 @@
           }
         },
         "summary": "Clip Video"
+      }
+    },
+    "/api/elite": {
+      "get": {
+        "description": "Usable clips of the local library (rejected ones are left out).",
+        "operationId": "elite_clips_api_elite_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EliteClipRead"
+                  },
+                  "title": "Response Elite Clips Api Elite Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Elite Clips"
+      }
+    },
+    "/api/elite/{clip_id}/keypoints": {
+      "get": {
+        "description": "Keypoints on the video's own clock (the player's); the report's times are real times.",
+        "operationId": "elite_keypoints_api_elite__clip_id__keypoints_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoseTrack"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Elite Keypoints"
+      }
+    },
+    "/api/elite/{clip_id}/report": {
+      "get": {
+        "operationId": "elite_report_api_elite__clip_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Elite Report"
+      }
+    },
+    "/api/elite/{clip_id}/video": {
+      "get": {
+        "operationId": "elite_video_api_elite__clip_id__video_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "video/mp4": {}
+            },
+            "description": "Successful Response"
+          },
+          "206": {
+            "description": "range"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Elite Video"
       }
     },
     "/api/health": {

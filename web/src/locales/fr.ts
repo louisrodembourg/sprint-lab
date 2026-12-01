@@ -200,6 +200,12 @@ export const fr = {
     closer: "Plus proche de la référence",
     same: "équivalent",
     noShared: "Aucune mesure commune.",
+    ownStarts: "Mes départs",
+    postureShort: "posture seulement",
+    eliteClips: "Élites (bibliothèque locale)",
+    postureOnly:
+      "{{side}} : clip élite en « posture seulement » (cadence de capture inconnue) : les durées ne sont pas comparées.",
+    slowMotion: "{{side}} : ralenti ×{{factor}}, calé en temps réel.",
     mixedStarts: "Types de départ différents : les références ne sont pas les mêmes, la colonne « plus proche de la référence » est laissée vide.",
     notReady: "{{side}} : ce départ n'est pas encore analysé.",
   },

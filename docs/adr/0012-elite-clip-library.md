@@ -28,3 +28,7 @@ moved, no start was found, the video failed QC or too few metrics were measurabl
 - No audio start signal for slow motions; their overlay has no phase labels.
 - The aggregated profile (Phase 3 PR C) reads only `meta.json` + `report.json`, and only aggregated
   numbers leave `data/`.
+- The local app lists usable clips (`GET /api/elite`, `SPRINTLAB_ELITE_DIR`) and serves their report,
+  keypoints (video clock) and an H.264 copy made at ingestion, for the comparison page only. In the
+  comparison, event times are real times: A's video time × its scale → shared events → B's real
+  time ÷ B's scale = B's video time.

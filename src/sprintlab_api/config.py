@@ -23,6 +23,8 @@ class Settings(BaseModel):
     pose_model: Literal["rtmpose", "synthetic"] = "rtmpose"
     #: Built web app (``web/dist``) served at ``/`` when set (Docker); otherwise run Vite.
     web_dist: Path | None = None
+    #: Local elite library (``sprintlab ingest-elite``), shown in the comparison page.
+    elite_dir: Path = Path("data/elite")
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -39,6 +41,7 @@ class Settings(BaseModel):
             pose_size="m" if size == "m" else "x",
             pose_model="synthetic" if model == "synthetic" else "rtmpose",
             web_dist=Path(dist) if dist else None,
+            elite_dir=Path(os.environ.get("SPRINTLAB_ELITE_DIR", "data/elite")),
         )
 
     @property

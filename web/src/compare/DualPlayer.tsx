@@ -12,6 +12,8 @@ export interface Side {
   src: string;
   track: PoseTrack;
   label: string;
+  /** Real seconds per video second (< 1 for a slow-motion elite clip). */
+  timeScale: number;
 }
 
 interface Props {
@@ -40,16 +42,17 @@ export function DualPlayer({ a, b, pairs, onTime }: Props) {
   const [playing, setPlaying] = useState(false);
 
   // Latest props in a ref: `follow` stays the same function, so the frame clock never re-subscribes.
-  const latest = useRef({ pairs, onTime, times: b.track.t });
+  const latest = useRef({ pairs, onTime, times: b.track.t, scaleA: a.timeScale, scaleB: b.timeScale });
   useEffect(() => {
-    latest.current = { pairs, onTime, times: b.track.t };
+    latest.current = { pairs, onTime, times: b.track.t, scaleA: a.timeScale, scaleB: b.timeScale };
   });
   const follow = useCallback((ta: number) => {
-    const { pairs: p, onTime: report, times } = latest.current;
+    const { pairs: p, onTime: report, times, scaleA, scaleB } = latest.current;
     report(ta);
     const video = refB.current;
     if (video === null) return;
-    const target = seekTime(times, frameAt(times, mapTime(p, ta)));
+    // Event times are real times: A's video time → real → B's real time → B's video time.
+    const target = seekTime(times, frameAt(times, mapTime(p, ta * scaleA) / scaleB));
     if (Math.abs(video.currentTime - target) > 0.004) video.currentTime = target;
   }, []);
   const indexA = useFrameClock(refA, a.track.t, follow);

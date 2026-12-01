@@ -117,4 +117,73 @@ describe("compare page", () => {
     renderApp("/compare?a=4&b=3");
     expect(await screen.findByRole("alert")).toHaveTextContent("A : ce départ n'est pas encore analysé.");
   });
+
+  it("lines one of my starts up with a slow-motion elite clip in real time", async () => {
+    serve();
+    // The elite clip: the same start filmed at 240 fps, played at 30 fps (8x slower video).
+    const SCALE = 30 / 240;
+    const slow = { ...TRACK, t: TRACK.t.map((x) => x / SCALE) }; // video clock of the slow clip
+    server.use(
+      http.get(url("/api/elite"), () =>
+        HttpResponse.json([
+          {
+            clip_id: "star-slowmo",
+            athlete: "Star",
+            sex: "M",
+            start_type: "blocks",
+            usage: "full",
+            usage_reasons: [],
+            capture_fps: 240,
+            time_scale: SCALE,
+          },
+        ]),
+      ),
+      http.get(url("/api/elite/star-slowmo/report"), () =>
+        HttpResponse.json({ ...REPORT, time_scale: SCALE }),
+      ),
+      http.get(url("/api/elite/star-slowmo/keypoints"), () => HttpResponse.json(slow)),
+    );
+    renderApp("/compare?a=1");
+    const pickB = await screen.findByLabelText("Départ B");
+    await within(pickB).findByRole("option", { name: /Star · star-slowmo/ });
+    await userEvent.selectOptions(pickB, "e:star-slowmo");
+    expect(await screen.findByText(/B : ralenti ×8, calé en temps réel/)).toBeInTheDocument();
+    expect(await screen.findByText(/Vidéos calées sur 11 événements communs/)).toBeInTheDocument();
+    const [a, b] = videos();
+    expect(b?.getAttribute("src")).toBe("/api/elite/star-slowmo/video");
+    act(() => {
+      if (!a) return;
+      a.currentTime = 0.8;
+      a.dispatchEvent(new Event("seeked"));
+    });
+    // Same events at the same real times: B shows real 0.8 s, i.e. 6.4 s of its slowed video.
+    expect(b?.currentTime ?? 0).toBeCloseTo(0.8 / SCALE, 1);
+  });
+
+  it("warns that a posture-only elite clip has no comparable durations", async () => {
+    serve();
+    server.use(
+      http.get(url("/api/elite"), () =>
+        HttpResponse.json([
+          {
+            clip_id: "star-tv",
+            athlete: "Star",
+            sex: "M",
+            start_type: "blocks",
+            usage: "posture_only",
+            usage_reasons: [],
+            capture_fps: null,
+            time_scale: 1,
+          },
+        ]),
+      ),
+      http.get(url("/api/elite/star-tv/report"), () => HttpResponse.json(REPORT)),
+      http.get(url("/api/elite/star-tv/keypoints"), () => HttpResponse.json(TRACK)),
+    );
+    renderApp("/compare?a=1&b=e:star-tv");
+    expect(await screen.findByRole("note")).toHaveTextContent("posture seulement");
+    const table = await screen.findByRole("table");
+    expect(table).toHaveTextContent("Angle du genou avant");
+    expect(table).not.toHaveTextContent("Temps de contact");
+  });
 });

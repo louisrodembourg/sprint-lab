@@ -40,6 +40,7 @@ need real videos → "Pending real data" below).
 - [ ] Calibration cascade (PR 3b) + clip metadata, 2D CoM (de Leva 1996), touchdown distance, block-exit velocity
 - [ ] Within-athlete variability across the starts of a session
 - [ ] ~150 hand-annotated frames + hand-labelled events; pose and real-video event benchmarks
+- [ ] Progression: intra-individual variability (3–5 starts/session), MDC-based significance, best-start comparison, 5/10 m split proxy, PDF report (from Phase 3)
 
 ## Phase 2 — Web app MVP (FastAPI + React) ✅ closed (2026-11-30)
 - [x] API: sessions, clip upload, analysis worker + SSE progress, reports (ADR 0009)
@@ -55,15 +56,18 @@ need real videos → "Pending real data" below).
 - ➡️ Elite clip in the comparison (`ClipLike` ready) → Phase 3 elite library
 - ➡️ Analysis time ~60–170 s per phone clip on a laptop CPU: show the queue position / estimate → Phase 3
 
-## Phase 3 — Elite library & progression
-- [x] Elite clips in the comparison page (local library, slow motion lined up in real time, posture-only clips compare angles only)
-- [ ] TV clip ingestion: camera-motion compensation, usability filtering (posture-only metrics)
-- [x] Elite clip library: `sprintlab ingest-elite` (slow motion → real time with a verified capture rate, verdict full / posture_only / rejected), local only (ADR 0012)
-- [x] Video-based elite profile (`sprintlab elite-profile`: median over athletes, robust SD, ≥ 5 athletes, aggregates only; used only where the literature has nothing, ADR 0013) — waiting for clips
+## Phase 3 — Three-point references & elite library ✅ closed (2026-12-01), data-dependent items carried over
+Scope set on 2026-11-30: three-point references first, then an elite library from training slow motions;
+no personal progression before protocol videos; no queue/estimate PR (dropped).
 - [x] Three-point proxy references: Shinohara & Maeda 2015 (no-block crouch start: single-leg push, contacts 1–2, `reliability: low`, flagged as from another start); sources examined in `norms/README.md`
-- [ ] More literature norms (other cohorts: Ciacci 2017, Nagahara; three-point set-position angles — Lin 2025 and HAL 01467681 need the PDFs)
-- [ ] Intra-individual variability (3–5 starts/session), MDC-based significance
-- [ ] Progression tracking, best-start comparison, 5/10 m split proxy, PDF report
+- [x] Elite clip library: `sprintlab ingest-elite` (slow motion → real time with a verified capture rate, verdict full / posture_only / rejected), local only (ADR 0012)
+- [x] Video-based elite profile (`sprintlab elite-profile`: median over athletes, robust SD, ≥ 5 athletes, aggregates only; used only where the literature has nothing, ADR 0013)
+- [x] Elite clips in the comparison page (local library, slow motion lined up in real time, posture-only clips compare angles only; off in Docker)
+- ➡️ Fill the library (≥ 5 athletes of training slow motions, side view, fixed camera) and publish the first profile → needs the user's clips
+- ➡️ Three-point set-position angles (Lin 2025, HAL 01467681 need the PDFs); other cohorts (Ciacci 2017, Nagahara) → Phase 4 / when PDFs are available
+- ➡️ TV clip ingestion with camera-motion compensation → Phase 4 (training slow motions chosen instead)
+- ➡️ Intra-individual variability, MDC-based significance, progression tracking, best start, split proxy, PDF report → "Pending real data"
+- ❌ Queue position / time estimate in the web app (dropped on 2026-11-30)
 
 ## Phase 4 — Extensions
 - [ ] Acceleration / max-velocity analysis (second camera position)

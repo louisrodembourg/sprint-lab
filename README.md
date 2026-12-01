@@ -14,8 +14,9 @@ from the sprint-science literature, with ranked, sourced and confidence-scored c
 filmed by the capture protocol (three-quarter view, the camera turns to follow the run): the
 tool tracks the athlete but flags the analysis as inconclusive instead of giving wrong numbers.</sub>
 
-> Phase 1 (CLI pipeline) and Phase 2 (web app) are built; validation on real protocol videos and the
-> hand-labelled benchmarks are pending. See [ROADMAP.md](ROADMAP.md).
+> Phase 1 (CLI pipeline), Phase 2 (web app) and Phase 3 (three-point references, elite clip library)
+> are built; validation on real protocol videos, the hand-labelled benchmarks and the first elite
+> video profile are pending. See [ROADMAP.md](ROADMAP.md).
 
 ## What it does
 - **Quality gate first:** real frame rate and timing from decoded PTS, blur, resolution, and a
@@ -27,15 +28,24 @@ tool tracks the athlete but flags the analysis as inconclusive instead of giving
   (sub-frame), optional clap start signal from the audio track.
 - **25 metrics** (set-position angles, push time, contact/flight times, first-stance angles), each
   with a definition, an uncertainty and a synthetic test — [docs/metrics](docs/metrics/).
-- **Comparison with elite norms** from verified citations (Bezodis 2019, Walker 2021): a deviation
-  is significant only if it exceeds both one elite SD and the measurement uncertainty; advice is
-  ranked by `min(|z|, 3) × importance × confidence` and shows the full calculation.
+- **Comparison with reference norms** from verified citations (Bezodis 2019, Walker 2021; Shinohara
+  & Maeda 2015 for starts without blocks): a deviation is significant only if it exceeds both one
+  reference SD and the measurement uncertainty; advice is ranked by
+  `min(|z|, 3) × importance × confidence` and shows the full calculation. A three-point start uses
+  the closest published start type, flagged as borrowed and never pooled with another cohort.
+- **Elite clip library (local only):** `sprintlab ingest-elite` analyses training slow motions in
+  real time (verified capture rate, e.g. 240 fps played at 30 fps → ×0.125) and records what each
+  clip may be used for (full / posture only / rejected, with reasons). `sprintlab elite-profile`
+  publishes only aggregates (median over ≥ 5 athletes, robust SD) and the profile is used only where
+  the literature has nothing ([ADR 0012](docs/adr/0012-elite-clip-library.md),
+  [ADR 0013](docs/adr/0013-video-elite-profile.md)). Clips and per-athlete data never leave the machine.
 - **Outputs:** `report.json`, a bilingual (FR/EN) static HTML report with angle curves, and an
   annotated video. Block and three-point starts are supported.
 - **Web app (FR/EN, light/dark):** training sessions, drag-and-drop upload with live analysis
   progress, a frame-accurate skeleton player (`requestVideoFrameCallback` media time → keypoint
   PTS), event timeline, synced angle curves, measurements against elite bands, advice cards with
-  their calculation, and the comparison of two starts synced piecewise on their shared events.
+  their calculation, and the comparison of two starts synced piecewise on their shared events —
+  including a local elite slow motion lined up in real time (disabled in the Docker image).
 
 ## Architecture
 ```mermaid
@@ -46,7 +56,8 @@ flowchart LR
   S --> G[geometry: direction, front leg, sagittal frame]
   G --> E[events: set, push, contacts 1-4]
   E --> M[metrics registry]
-  M --> C[compare: elite norms YAML]
+  M --> C[compare: literature norms + video profile]
+  L[elite slow motions, local] --> C
   C --> A[advice: ranked cues FR/EN]
   A --> R[report: JSON, HTML, annotated video]
   R --> API[FastAPI: sessions, worker, SSE, H.264 proxy]
@@ -73,10 +84,13 @@ Event detection on 20 synthetic starts with known times ([full tables](docs/benc
 - The first movement is the least precise event (±20 ms on synthetic data).
 - Distances, centre of mass and velocities need the calibration step (not built yet): today's
   metrics are angles and times.
-- Elite references come from one cohort of 8 world-class athletes (block starts); three-point
-  start set/push values are measured but not compared.
+- Block-start references come from one cohort of 8 world-class athletes. For a three-point start,
+  15 of 25 metrics have a reference, all borrowed from another start type (no-block crouch start,
+  n = 9 university sprinters, `reliability: low`; or blocks); set-position angles have none.
+- The elite video library is empty until training slow motions of ≥ 5 athletes are ingested, so no
+  video profile is published yet.
 - Pose accuracy and event timing on real videos are not benchmarked yet (hand annotations pending).
-- Hand-held or panning clips are rejected (camera-motion compensation is planned for Phase 3).
+- Hand-held or panning clips are rejected (camera-motion compensation is not built).
 
 ## Quickstart
 With Docker (the web app at http://localhost:8000; videos stay in a local volume):

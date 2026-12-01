@@ -205,7 +205,9 @@ export const en: Messages = {
     postureShort: "posture only",
     eliteClips: "Elite (local library)",
     postureOnly:
-      "{{side}}: posture-only elite clip (capture rate unknown): durations are not compared.",
+      "{{side}}: posture-only elite clip (capture rate or camera stability not verified): angles only.",
+    noVideo: "{{side}}: no video for this elite clip (run “sprintlab ingest-elite --overwrite” again).",
+    eliteMissing: "{{side}}: this elite clip is not (or no longer) in the local library.",
     slowMotion: "{{side}}: slow motion ×{{factor}}, lined up in real time.",
     mixedStarts: "Different start types: the references differ, so the “closer to the reference” column is left empty.",
     notReady: "{{side}}: this start is not analysed yet.",

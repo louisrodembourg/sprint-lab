@@ -25,6 +25,9 @@ class Settings(BaseModel):
     web_dist: Path | None = None
     #: Local elite library (``sprintlab ingest-elite``), shown in the comparison page.
     elite_dir: Path = Path("data/elite")
+    #: Serve per-athlete elite clips (videos, keypoints): local personal use only, never in a
+    #: public deployment (CLAUDE.md: aggregated elite statistics only). Off in the Docker image.
+    elite_library: bool = True
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -42,6 +45,7 @@ class Settings(BaseModel):
             pose_model="synthetic" if model == "synthetic" else "rtmpose",
             web_dist=Path(dist) if dist else None,
             elite_dir=Path(os.environ.get("SPRINTLAB_ELITE_DIR", "data/elite")),
+            elite_library=os.environ.get("SPRINTLAB_ELITE_LIBRARY", "1") == "1",
         )
 
     @property

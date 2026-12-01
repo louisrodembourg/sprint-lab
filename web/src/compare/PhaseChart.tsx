@@ -17,7 +17,7 @@ interface Props {
   a: ClipLike;
   b: ClipLike;
   anchors: { a: Anchor[]; b: Anchor[] };
-  /** A's current video time (cursor). */
+  /** A's current time in REAL seconds (video time × A's time scale): the events' clock. */
   time: number;
 }
 

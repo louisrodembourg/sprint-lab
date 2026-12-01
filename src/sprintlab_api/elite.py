@@ -32,10 +32,14 @@ class EliteClipRead(BaseModel):
     usage_reasons: list[Reason]
     capture_fps: float | None
     time_scale: float
+    #: the browser copy exists (ingestion makes it, best effort)
+    has_video: bool = False
 
     @classmethod
-    def of(cls, meta: ClipMetadata) -> EliteClipRead:
-        return cls.model_validate(meta, from_attributes=True)
+    def of(cls, meta: ClipMetadata, root: Path) -> EliteClipRead:
+        read = cls.model_validate(meta, from_attributes=True)
+        proxy = root / slugify(meta.athlete) / meta.clip_id / PROXY
+        return read.model_copy(update={"has_video": proxy.is_file()})
 
 
 def _folder(root: Path, clip_id: str) -> Path:
@@ -57,7 +61,8 @@ def _file(root: Path, clip_id: str, name: str) -> Path:
 @router.get("")
 def elite_clips(settings: Config) -> list[EliteClipRead]:
     """Usable clips of the local library (rejected ones are left out)."""
-    return [EliteClipRead.of(m) for m in library(settings.elite_dir) if m.usage != "rejected"]
+    root = settings.elite_dir
+    return [EliteClipRead.of(m, root) for m in library(root) if m.usage != "rejected"]
 
 
 @router.get("/{clip_id}/report")

@@ -44,7 +44,8 @@ def create_app(
     app = FastAPI(title="Sprint Lab", version=__version__, lifespan=lifespan)
     app.include_router(router)
     app.include_router(media.router)
-    app.include_router(elite.router)
+    if config.elite_library:  # off for any public deployment
+        app.include_router(elite.router)
     if config.web_dist is not None:
         _serve_web(app, config.web_dist)
 

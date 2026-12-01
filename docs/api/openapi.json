@@ -620,6 +620,11 @@
             "title": "Clip Id",
             "type": "string"
           },
+          "has_video": {
+            "default": false,
+            "title": "Has Video",
+            "type": "boolean"
+          },
           "sex": {
             "title": "Sex",
             "type": "string"

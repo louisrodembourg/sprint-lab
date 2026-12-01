@@ -538,6 +538,11 @@ export interface components {
             capture_fps: number | null;
             /** Clip Id */
             clip_id: string;
+            /**
+             * Has Video
+             * @default false
+             */
+            has_video: boolean;
             /** Sex */
             sex: string;
             /**

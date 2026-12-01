@@ -44,6 +44,7 @@ def test_elite_library_is_served_for_the_comparison(settings: Settings, library_
         clips = client.get("/api/elite").json()
         assert [c["clip_id"] for c in clips] == ["test-sprinter-slowmo"]  # rejected left out
         assert clips[0]["usage"] == "full"
+        assert clips[0]["has_video"] is True  # browser copy made at ingestion
         assert clips[0]["time_scale"] == pytest.approx(PLAYBACK / CAPTURE)
         report = client.get("/api/elite/test-sprinter-slowmo/report").json()
         assert report["time_scale"] == pytest.approx(0.125)
@@ -60,3 +61,21 @@ def test_elite_library_is_served_for_the_comparison(settings: Settings, library_
 def test_empty_library(settings: Settings, tmp_path: Path) -> None:
     with make_client(settings.model_copy(update={"elite_dir": tmp_path / "none"})) as client:
         assert client.get("/api/elite").json() == []
+
+
+def test_elite_clips_are_never_served_when_the_library_is_off(
+    settings: Settings, library_dir: Path
+) -> None:
+    """Public deployments (the Docker image) show aggregated elite statistics only."""
+    off = settings.model_copy(update={"elite_dir": library_dir, "elite_library": False})
+    with make_client(off) as client:
+        assert client.get("/api/elite").status_code == 404
+        assert client.get("/api/elite/test-sprinter-slowmo/keypoints").status_code == 404
+        assert client.get("/api/elite/test-sprinter-slowmo/video").status_code == 404
+
+
+def test_elite_library_switch_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SPRINTLAB_ELITE_LIBRARY", "0")
+    assert Settings.from_env().elite_library is False
+    monkeypatch.delenv("SPRINTLAB_ELITE_LIBRARY")
+    assert Settings.from_env().elite_library is True

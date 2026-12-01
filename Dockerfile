@@ -32,6 +32,7 @@ COPY --from=web /web/dist web/dist
 ENV PATH="/app/.venv/bin:$PATH" \
     SPRINTLAB_APP_DATA=/data \
     SPRINTLAB_ELITE_DIR=/data/elite \
+    SPRINTLAB_ELITE_LIBRARY=0 \
     SPRINTLAB_CACHE=/models \
     SPRINTLAB_WEB_DIST=/app/web/dist
 # Before VOLUME: the volumes are created from these folders, owned by the app user.

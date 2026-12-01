@@ -9,7 +9,7 @@ interface Props {
   catalog: CatalogEntry[];
   /** Both starts are compared with the same norms (same start type): "closer" is meaningful. */
   sameNorms: boolean;
-  /** A clip's durations are not real times (posture-only elite clip): leave them out. */
+  /** A clip is posture-only (elite, capture rate or camera unverified): angles only. */
   anglesOnly?: boolean;
 }
 
@@ -25,7 +25,7 @@ export function DeltaTable({ a, b, catalog, sameNorms, anglesOnly = false }: Pro
   const zB = new Map((b.comparisons ?? []).map((c) => [key(c.metric), c.z]));
   const order = new Map(catalog.map((c, i) => [c.metric_id, i]));
   const rows = (a.metrics ?? [])
-    .filter((m) => m.value !== null && inB.has(key(m)) && !(anglesOnly && m.unit === "s"))
+    .filter((m) => m.value !== null && inB.has(key(m)) && !(anglesOnly && m.unit !== "deg"))
     .sort((p, q) => (order.get(p.metric_id) ?? 99) - (order.get(q.metric_id) ?? 99));
   const fmt = (v: number, unit: (typeof rows)[number]["unit"]) => formatValue(v, unit, i18n.language, t);
 

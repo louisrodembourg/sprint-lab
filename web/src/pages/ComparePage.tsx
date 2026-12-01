@@ -34,6 +34,9 @@ interface Choice {
 interface Side {
   /** the clip exists but is not analysed yet */
   pending: boolean;
+  /** an elite clip that the library does not have (stale link) or cannot serve */
+  missing: boolean;
+  hasVideo: boolean;
   report?: Report;
   track?: PoseTrack;
   src: string;
@@ -43,6 +46,7 @@ interface Side {
 }
 
 const ELITE = "e:";
+const ELITE_ID = /^[a-z0-9-]+$/;
 
 function useChoices(): Choice[] {
   const { t, i18n } = useTranslation();
@@ -67,7 +71,8 @@ function useChoices(): Choice[] {
 
 /** Both kinds of start behind one shape (hooks always called, enabled by the kind). */
 function useSide(value: string | null): Side {
-  const elite = value?.startsWith(ELITE) ? value.slice(ELITE.length) : undefined;
+  const raw = value?.startsWith(ELITE) ? value.slice(ELITE.length) : undefined;
+  const elite = raw === undefined ? undefined : ELITE_ID.test(raw) ? raw : "";
   const ownId = elite === undefined ? Number(value) : NaN;
   const own = Number.isInteger(ownId) && ownId > 0 ? ownId : undefined;
 
@@ -77,15 +82,19 @@ function useSide(value: string | null): Side {
   const ownTrack = useTrack(own ?? 0, own !== undefined && done);
   const library = useEliteClips();
   const meta = library.data?.find((c) => c.clip_id === elite);
-  const eliteReport = useEliteReport(elite ?? "", elite !== undefined);
-  const eliteTrack = useEliteTrack(elite ?? "", elite !== undefined);
+  const valid = elite !== undefined && elite !== "";
+  const eliteReport = useEliteReport(elite ?? "", valid);
+  const eliteTrack = useEliteTrack(elite ?? "", valid);
 
   if (elite !== undefined) {
+    const known = library.data === undefined || meta !== undefined;
     return {
       pending: false,
+      missing: !valid || !known || eliteReport.isError || eliteTrack.isError,
+      hasVideo: meta?.has_video ?? false,
       report: eliteReport.data,
       track: eliteTrack.data,
-      src: `/api/elite/${elite}/video`,
+      src: `/api/elite/${encodeURIComponent(elite)}/video`,
       startType: meta?.start_type,
       timeScale: eliteReport.data?.time_scale ?? meta?.time_scale ?? 1,
       postureOnly: meta?.usage === "posture_only",
@@ -93,6 +102,8 @@ function useSide(value: string | null): Side {
   }
   return {
     pending: own !== undefined && clip.data !== undefined && !done,
+    missing: false,
+    hasVideo: true,
     report: ownReport.data,
     track: ownTrack.data,
     src: `/api/clips/${String(own ?? 0)}/video`,
@@ -187,6 +198,16 @@ export function ComparePage() {
         const name = side.toUpperCase();
         return (
           <div key={side} className="space-y-1">
+            {s.missing && (
+              <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">
+                {t("compare.eliteMissing", { side: name })}
+              </p>
+            )}
+            {!s.missing && s.report && !s.hasVideo && (
+              <p role="note" className="text-sm text-amber-700 dark:text-amber-400">
+                {t("compare.noVideo", { side: name })}
+              </p>
+            )}
             {s.pending && (
               <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">
                 {t("compare.notReady", { side: name })}
@@ -219,13 +240,14 @@ export function ComparePage() {
                 })
               : t("compare.unsynced")}
           </p>
-          {a.track && b.track && (
+          {a.track && b.track && a.hasVideo && b.hasVideo && (
             <DualPlayer
               key={`${values.a ?? ""}-${values.b ?? ""}`}
               a={{ src: a.src, track: a.track, label: la.label, timeScale: a.timeScale }}
               b={{ src: b.src, track: b.track, label: lb.label, timeScale: b.timeScale }}
               pairs={pairs}
               onTime={onTime}
+              unknownClock={a.postureOnly || b.postureOnly}
             />
           )}
           <div className={card}>

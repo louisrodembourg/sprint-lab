@@ -32,3 +32,7 @@ moved, no start was found, the video failed QC or too few metrics were measurabl
   keypoints (video clock) and an H.264 copy made at ingestion, for the comparison page only. In the
   comparison, event times are real times: A's video time × its scale → shared events → B's real
   time ÷ B's scale = B's video time.
+- Serving per-athlete clips is a switch, `SPRINTLAB_ELITE_LIBRARY` (on for `sprintlab serve`, **off in
+  the Docker image**): any public deployment shows aggregated elite statistics only. CLI and app
+  share one library root (`SPRINTLAB_ELITE_DIR`). A posture-only clip has an unknown clock: outside
+  the shared events, B follows their average speed instead of real time.

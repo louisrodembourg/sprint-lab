@@ -204,7 +204,9 @@ export const fr = {
     postureShort: "posture seulement",
     eliteClips: "Élites (bibliothèque locale)",
     postureOnly:
-      "{{side}} : clip élite en « posture seulement » (cadence de capture inconnue) : les durées ne sont pas comparées.",
+      "{{side}} : clip élite en « posture seulement » (cadence de capture ou stabilité de la caméra non vérifiée) : seuls les angles sont comparés.",
+    noVideo: "{{side}} : pas de vidéo pour ce clip élite (relance « sprintlab ingest-elite --overwrite »).",
+    eliteMissing: "{{side}} : ce clip élite n'est pas (ou plus) dans la bibliothèque locale.",
     slowMotion: "{{side}} : ralenti ×{{factor}}, calé en temps réel.",
     mixedStarts: "Types de départ différents : les références ne sont pas les mêmes, la colonne « plus proche de la référence » est laissée vide.",
     notReady: "{{side}} : ce départ n'est pas encore analysé.",

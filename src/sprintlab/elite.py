@@ -14,6 +14,7 @@ only aggregated statistics (Phase 3, PR C).
 from __future__ import annotations
 
 import logging
+import os
 import re
 import shutil
 import unicodedata
@@ -29,7 +30,8 @@ from sprintlab.norms import StartType
 from sprintlab.pose.base import PoseModel
 from sprintlab.report.model import Reason, Report
 
-ELITE_DIR = Path("data/elite")
+#: One library for the CLI and the app (``SPRINTLAB_ELITE_DIR``, ``/data/elite`` in Docker).
+ELITE_DIR = Path(os.environ.get("SPRINTLAB_ELITE_DIR", "data/elite"))
 PROXY = "proxy.mp4"
 log = logging.getLogger(__name__)
 Usage = Literal["full", "posture_only", "rejected"]
@@ -176,14 +178,15 @@ def ingest(
         usage_reasons=reasons,
         analysed_at=datetime.now(UTC).isoformat(timespec="seconds"),
     )
-    if usage != "rejected":
+    if usage != "rejected" and not (out / PROXY).exists():  # re-ingesting keeps the copy
         _browser_copy(video, out / PROXY)
     (out / "meta.json").write_text(meta.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return meta
 
 
 def _browser_copy(video: Path, out: Path) -> None:
-    """H.264 copy for the web comparison (video frame times kept); best effort."""
+    """H.264 copy for the web comparison (video frame times kept); best effort. ``make_proxy``
+    writes a ``.part`` file and renames it, so a server streaming the old copy never reads half."""
     from sprintlab.render import make_proxy
 
     try:

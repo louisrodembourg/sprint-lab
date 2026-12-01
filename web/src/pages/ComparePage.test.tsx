@@ -135,6 +135,7 @@ describe("compare page", () => {
             usage_reasons: [],
             capture_fps: 240,
             time_scale: SCALE,
+            has_video: true,
           },
         ]),
       ),
@@ -174,6 +175,7 @@ describe("compare page", () => {
             usage_reasons: [],
             capture_fps: null,
             time_scale: 1,
+            has_video: false,
           },
         ]),
       ),
@@ -181,9 +183,20 @@ describe("compare page", () => {
       http.get(url("/api/elite/star-tv/keypoints"), () => HttpResponse.json(TRACK)),
     );
     renderApp("/compare?a=1&b=e:star-tv");
-    expect(await screen.findByRole("note")).toHaveTextContent("posture seulement");
+    const notes = await screen.findAllByRole("note");
+    expect(notes.map((n) => n.textContent).join(" ")).toMatch(/posture seulement.*seuls les angles/);
+    expect(await screen.findByText(/pas de vidéo pour ce clip élite/)).toBeInTheDocument();
+    expect(document.querySelectorAll("video")).toHaveLength(0); // no black player
     const table = await screen.findByRole("table");
     expect(table).toHaveTextContent("Angle du genou avant");
     expect(table).not.toHaveTextContent("Temps de contact");
+  });
+
+  it("says when an elite link is stale or malformed", async () => {
+    serve();
+    renderApp("/compare?a=1&b=e:renamed-clip");
+    expect(await screen.findByRole("alert")).toHaveTextContent("n'est pas (ou plus) dans la bibliothèque");
+    renderApp("/compare?a=1&b=e:../clips/3");
+    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
   });
 });

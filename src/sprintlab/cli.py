@@ -69,7 +69,22 @@ DERIVED = Path("data/derived")
 
 
 def _keypoints_path(video: Path) -> Path:
+    """Where `sprintlab pose` writes the keypoints of ``video``."""
     return DERIVED / f"{video.stem}.keypoints.parquet"
+
+
+def _saved_keypoints(video: Path) -> Path:
+    """Keypoints already extracted for ``video`` by `sprintlab analyze` or `sprintlab pose`.
+
+    Exits with a clear message when there are none (no traceback)."""
+    for path in (DERIVED / video.stem / "keypoints.parquet", _keypoints_path(video)):
+        if path.exists():
+            return path
+    console.print(
+        f"[red]no keypoints for {video.name}[/]: run `sprintlab pose {video}` or "
+        f"`sprintlab analyze {video}` first"
+    )
+    raise typer.Exit(1)
 
 
 @app.command()
@@ -111,7 +126,7 @@ def pose(
 def render(
     video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
     keypoints: Annotated[
-        Path | None, typer.Argument(help="Defaults to data/derived/<video>.keypoints.parquet")
+        Path | None, typer.Argument(help="Defaults to the keypoints of `pose` or `analyze`")
     ] = None,
     out: Annotated[Path | None, typer.Option(help="Output video")] = None,
 ) -> None:
@@ -120,7 +135,7 @@ def render(
     from sprintlab.io.keypoints import PoseSequence
     from sprintlab.render import render_overlay
 
-    poses = PoseSequence.from_parquet(keypoints or _keypoints_path(video))
+    poses = PoseSequence.from_parquet(keypoints or _saved_keypoints(video))
     events_file = DERIVED / f"{video.stem}.events.json"
     events = StartEvents.load(events_file) if events_file.exists() else None
     path = render_overlay(video, poses, out or DERIVED / f"{video.stem}.overlay.mp4", events)
@@ -137,7 +152,7 @@ def annotate_export(
     from sprintlab.annotation.cvat import export_preannotations
     from sprintlab.io.keypoints import PoseSequence
 
-    clips = [(v, PoseSequence.from_parquet(_keypoints_path(v))) for v in videos]
+    clips = [(v, PoseSequence.from_parquet(_saved_keypoints(v))) for v in videos]
     path = export_preannotations(clips, out, frames_per_clip=frames)
     console.print(f"[green]saved[/] {path} (images in {out / 'images'})")
 
@@ -156,7 +171,7 @@ def clean(
     from sprintlab.io.keypoints import PoseSequence
     from sprintlab.signal.clean import clean_pose
 
-    raw = PoseSequence.from_parquet(_keypoints_path(video))
+    raw = PoseSequence.from_parquet(_saved_keypoints(video))
     cleaned, report = clean_pose(raw, cutoff=cutoff)
 
     # Orientation is informative but optional: an occluded far-side ankle in the blocks or a
@@ -209,7 +224,7 @@ def events(
     from sprintlab.events.pipeline import detect_events
     from sprintlab.io.keypoints import PoseSequence
 
-    raw = PoseSequence.from_parquet(_keypoints_path(video))
+    raw = PoseSequence.from_parquet(_saved_keypoints(video))
     try:
         result = detect_events(raw, video)
     except ValueError as exc:  # EventDetectionError and orientation failures
@@ -274,7 +289,7 @@ def metrics(
     from sprintlab.norms import load_norms
 
     start_type = _start_type(start)
-    raw = PoseSequence.from_parquet(_keypoints_path(video))
+    raw = PoseSequence.from_parquet(_saved_keypoints(video))
     events_file = DERIVED / f"{video.stem}.events.json"
     if not events_file.exists():
         console.print("[red]run `sprintlab events` first[/]")
@@ -332,7 +347,7 @@ def analyze(
     ] = None,
     lang: Annotated[str, typer.Option(help="Report language: fr or en")] = "fr",
     reuse: Annotated[
-        bool, typer.Option(help="Reuse data/derived/<video>.keypoints.parquet if it exists")
+        bool, typer.Option(help="Reuse keypoints from a previous `analyze` or `pose` if any")
     ] = True,
     size: Annotated[str, typer.Option(help="RTMPose size: m (fast) or x (accurate)")] = "m",
     no_video: Annotated[bool, typer.Option("--no-video", help="Skip the annotated video")] = False,

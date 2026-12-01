@@ -176,3 +176,20 @@ def test_events_then_metrics_commands(tmp_path: Path, monkeypatch: pytest.Monkey
     assert result.exit_code == 0, result.output
     assert "three-point start" in result.output
     assert (tmp_path / "data/derived/s.metrics.json").exists()
+
+
+def test_commands_find_the_keypoints_of_analyze(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sprintlab.events.synthetic import synthetic_start
+
+    monkeypatch.chdir(tmp_path)
+    seq = synthetic_start()
+    video = write_video(tmp_path / "a.mp4", constant(60, len(seq)))
+    result = runner.invoke(app, ["events", str(video)], catch_exceptions=False)
+    assert result.exit_code == 1
+    assert "no keypoints for a.mp4" in result.output  # a clear message, not a traceback
+
+    seq.to_parquet(tmp_path / "data/derived/a/keypoints.parquet")  # written by `analyze`
+    result = runner.invoke(app, ["events", str(video)])
+    assert result.exit_code == 0, result.output

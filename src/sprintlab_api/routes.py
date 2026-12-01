@@ -203,8 +203,10 @@ def session_summary(session_id: int, db: Db, settings: Config) -> list[StartType
         if clip.id is None or clip.status != "done":
             continue
         path = settings.clip_dir(clip.id) / "report.json"
-        if path.exists():
+        try:
             starts.append(Start(str(clip.id), Report.load(path)))
+        except (OSError, ValueError):  # missing or from an older schema: leave it out
+            continue
     return summarise(starts)
 
 

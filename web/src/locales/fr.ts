@@ -57,6 +57,7 @@ export const fr = {
     leftOut_one: "{{count}} non concluant écarté",
     leftOut_other: "{{count}} non concluants écartés",
     tooFew: "Il faut au moins 3 départs concluants pour mesurer ta régularité.",
+    noMetric: "Aucune mesure n'est assez fiable sur au moins 3 départs (vérifie le cadrage et la netteté).",
     metric: "Mesure (n)",
     mean: "Moyenne",
     sd: "Écart-type",

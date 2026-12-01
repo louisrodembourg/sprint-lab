@@ -38,8 +38,17 @@ function StartTypeBlock({ summary: s, names }: { summary: Summary; names: Map<st
   const metrics = [...s.metrics].sort(
     (p, q) => (order.get(p.metric_id) ?? 99) - (order.get(q.metric_id) ?? 99),
   );
-  const fmt = (v: number, unit: Summary["metrics"][number]["unit"]) =>
-    formatValue(v, unit, i18n.language, t);
+  type Unit = Summary["metrics"][number]["unit"];
+  const fmt = (v: number, unit: Unit) => formatValue(v, unit, i18n.language, t);
+  // A slope is small: signed, 2 significant digits ("+0,0004 s"), never rounded to zero.
+  const slope = (v: number, unit: Unit) => {
+    const n = new Intl.NumberFormat(i18n.language, {
+      maximumSignificantDigits: 2,
+      signDisplay: "exceptZero",
+    }).format(v);
+    const symbol = t(`units.${unit as "deg"}`);
+    return unit === "deg" || symbol === "" ? `${n}${symbol}` : `${n} ${symbol}`;
+  };
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-medium">
@@ -48,7 +57,9 @@ function StartTypeBlock({ summary: s, names }: { summary: Summary; names: Map<st
         {s.left_out.length > 0 && ` · ${t("summary.leftOut", { count: s.left_out.length })}`}
       </h3>
       {s.metrics.length === 0 ? (
-        <p className="text-sm text-amber-700 dark:text-amber-400">{t("summary.tooFew")}</p>
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          {s.starts.length < 3 ? t("summary.tooFew") : t("summary.noMetric")}
+        </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -79,7 +90,7 @@ function StartTypeBlock({ summary: s, names }: { summary: Summary; names: Map<st
                     {m.trend ? (
                       <span className="text-amber-700 dark:text-amber-400">
                         {t("summary.trendFound", {
-                          slope: fmt(m.trend_per_start, m.unit),
+                          slope: slope(m.trend_per_start, m.unit),
                         })}
                       </span>
                     ) : (

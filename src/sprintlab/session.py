@@ -169,5 +169,5 @@ def still_significant(report: Report, own_sd: dict[str, float]) -> list[str]:
     return [
         c.metric.metric_id
         for c in compare_all(report.metrics, norms, within_sd=own_sd)
-        if c.significant
+        if c.significant and c.metric.confidence >= MIN_CONFIDENCE  # as the advice does
     ]

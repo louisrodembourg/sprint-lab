@@ -460,16 +460,22 @@ def session(
     if not videos:
         console.print(f"[red]no video in {folder}[/] (.mov, .mp4, .m4v)")
         raise typer.Exit(1)
+    stems = [v.stem for v in videos]
+    if len(set(stems)) != len(stems):
+        console.print(f"[red]two videos share a name in {folder}[/] (e.g. start_1.mov and .mp4)")
+        raise typer.Exit(1)
+    day = folder.resolve().name
     starts = []
     for video in videos:
-        out_dir = DERIVED / video.stem
+        # One folder per session: start_1 of two sessions never share a cached report.
+        out_dir = DERIVED / "sessions" / day / video.stem
         saved = out_dir / "report.json"
-        if reuse and saved.exists():
-            report = Report.load(saved)
-        else:
+        report = Report.load(saved) if reuse and saved.exists() else None
+        if report is not None and report.start_type != start_type:
+            console.print(f"{video.name}: analysed earlier as {report.start_type}, re-analysing")
+            report = None
+        if report is None:
             kp = out_dir / "keypoints.parquet"
-            if not (reuse and kp.exists()):
-                kp = _keypoints_path(video)
             with console.status(f"{video.name}: analysing") as status:
                 report = run_analysis(
                     video,
@@ -481,10 +487,6 @@ def session(
                     render=False,
                     progress=_status_updater(status, video.name),
                 )
-        if report.start_type != start_type:
-            console.print(
-                f"[yellow]{video.name}[/]: analysed earlier as {report.start_type}, kept as is"
-            )
         console.print(f"{video.name}: {report.verdict}")
         if report.verdict != "ok":
             for r in report.reasons:
@@ -518,7 +520,6 @@ def session(
         reports = {st.label: st.report for st in starts}
         significant = {label: still_significant(reports[label], own) for label in s.starts}
         payload.append({**s.model_dump(), "significant_with_own_variability": significant})
-    day = folder.name
     out = DERIVED / f"session-{day}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

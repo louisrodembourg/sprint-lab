@@ -127,7 +127,22 @@ def test_own_variability_raises_the_significance_threshold() -> None:
     plain = compare(value, ref)
     assert plain is not None
     assert plain.significant
+    # the own SD already contains the measurement noise: the larger of the two, not their sum
+    edge = compare(value, ref, within_sd=0.024)
+    assert edge is not None
+    assert edge.threshold == pytest.approx(0.024)
+    assert edge.significant
     noisy = compare(value, ref, within_sd=0.03)
     assert noisy is not None
     assert not noisy.significant
     assert "own variability" in noisy.reason
+
+
+def test_still_significant_ignores_unreliable_values() -> None:
+    from sprintlab.session import still_significant
+
+    far = 0.30  # far above every contact-time reference
+    sure = _report({"contact_time_1": far})
+    unsure = _report({"contact_time_1": far}, confidence=0.1)
+    assert still_significant(sure, {"contact_time_1": 0.001}) == ["contact_time_1"]
+    assert still_significant(unsure, {"contact_time_1": 0.001}) == []

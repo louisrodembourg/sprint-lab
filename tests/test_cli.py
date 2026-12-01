@@ -208,20 +208,31 @@ def test_session_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         write_video(
             folder / f"start_{i}.mp4", constant(60, len(seq)), frame=checkerboard(720, 1280, 16)
         )
-        seq.to_parquet(tmp_path / f"data/derived/start_{i}.keypoints.parquet")
+        seq.to_parquet(tmp_path / f"data/derived/sessions/2026-12-02/start_{i}/keypoints.parquet")
     (folder / "notes.txt").write_text("not a video")
     result = runner.invoke(app, ["session", str(folder), "--start", "three-point"])
     assert result.exit_code == 0, result.output
     assert "4 conclusive starts" in result.output
     payload = json.loads((tmp_path / "data/derived/session-2026-12-02.json").read_text())
+    assert (tmp_path / "data/derived/sessions/2026-12-02/start_1/report.json").exists()
     (summary,) = payload
     assert summary["start_type"] == "three_point"
     assert summary["starts"] == ["start_1", "start_2", "start_3", "start_4"]
     assert summary["metrics"]
     assert set(summary["significant_with_own_variability"]) == set(summary["starts"])
 
-    # the second run reuses the reports
+    # the second run reuses the reports, unless they were analysed as another start type
     assert runner.invoke(app, ["session", str(folder), "--start", "three-point"]).exit_code == 0
+    result = runner.invoke(app, ["session", str(folder), "--start", "blocks"])
+    assert result.exit_code == 0, result.output
+    assert "re-analysing" in result.output
+    (blocks,) = json.loads((tmp_path / "data/derived/session-2026-12-02.json").read_text())
+    assert blocks["start_type"] == "blocks"
+    (folder / "start_1.mov").write_bytes((folder / "start_1.mp4").read_bytes())
+    result = runner.invoke(app, ["session", str(folder)])
+    assert result.exit_code == 1
+    assert "share a name" in result.output
+
     empty = tmp_path / "empty"
     empty.mkdir()
     result = runner.invoke(app, ["session", str(empty)])

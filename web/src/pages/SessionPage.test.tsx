@@ -293,7 +293,7 @@ describe("session summary", () => {
     const section = await screen.findByRole("region", { name: "Régularité de la séance" });
     expect(within(section).getByText(/3 départs analysés/)).toBeInTheDocument();
     expect(within(section).getByText("0,028 s")).toBeInTheDocument();
-    expect(within(section).getByText(/par départ \(fatigue/)).toBeInTheDocument();
+    expect(within(section).getByText(/\+0,012 s par départ \(fatigue/)).toBeInTheDocument();
     expect(within(section).getByText(/représentatif : start_2\.mov/)).toBeInTheDocument();
     expect(within(section).getByRole("link", { name: "Le comparer" })).toHaveAttribute(
       "href",

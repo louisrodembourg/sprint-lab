@@ -19,10 +19,14 @@ One athlete films 3–8 starts per session; there is no group, so no ICC can be 
 
 ## Decision
 `sprintlab.session.summarise` computes per start type and metric: n, mean, SD (= SEM), CV, MD and
-trend. `sprintlab session <folder>` analyses a folder, prints the table, writes
+trend. `sprintlab session <folder>` analyses a folder (cached per session in
+`data/derived/sessions/<folder>/<start>/`), prints the table, writes
 `data/derived/session-<folder>.json` and lists, per start, which deviations stay significant once
 the own SD is passed to `compare_all(within_sd=...)`. The API serves it at
 `/api/sessions/{id}/summary`; the session page shows it with a link to compare the typical start.
+
+Comparing a start with a reference, the threshold uses `max(measurement uncertainty, own SD)`,
+not their quadrature sum: the SD of the athlete's starts already contains the measurement noise.
 
 ## Consequences
 - With 3–8 starts the SD is a rough estimate: the n is shown next to every metric.

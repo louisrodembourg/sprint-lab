@@ -44,6 +44,15 @@ def test_session_summary(client: TestClient, settings: Settings) -> None:
             db.refresh(clip)
             assert clip.id is not None
             _report(value, verdict or "ok").save(settings.clip_dir(clip.id) / "report.json")
+    with Session(client.app.state.engine) as db:  # type: ignore[attr-defined]
+        broken = Clip(session_id=sid, filename="old.mov", status="done", verdict="ok")
+        db.add(broken)
+        db.commit()
+        db.refresh(broken)
+        assert broken.id is not None
+    path = settings.clip_dir(broken.id) / "report.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"schema_version": 0}')  # an older, unreadable report is left out
     body = client.get(f"/api/sessions/{sid}/summary").json()
     (summary,) = body
     assert summary["start_type"] == "three_point"

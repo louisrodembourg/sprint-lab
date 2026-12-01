@@ -58,6 +58,7 @@ export const en: Messages = {
     leftOut_one: "{{count}} inconclusive left out",
     leftOut_other: "{{count}} inconclusive left out",
     tooFew: "At least 3 conclusive starts are needed to measure your consistency.",
+    noMetric: "No metric is reliable enough in at least 3 starts (check framing and sharpness).",
     metric: "Metric (n)",
     mean: "Mean",
     sd: "SD",

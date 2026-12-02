@@ -21,8 +21,11 @@ from sprintlab.compare import compare_all
 from sprintlab.events.detect import body_height
 from sprintlab.events.model import StartEvents
 from sprintlab.events.pipeline import detect_events
+from sprintlab.geometry.calibration import CalibrationInput, from_cones
+from sprintlab.io.athlete import AthleteProfile
 from sprintlab.io.keypoints import PoseSequence, check_alignment
 from sprintlab.io.video import VideoReadError
+from sprintlab.metrics.core import REGISTRY
 from sprintlab.metrics.pipeline import compute_metrics
 from sprintlab.norms import StartType, load_norms
 from sprintlab.pose.base import PoseModel
@@ -105,6 +108,11 @@ _IMPLAUSIBLE = _ReasonTemplate(
 )
 _EVENT_WARNING = _ReasonTemplate(
     "event_warning", "Event detection warning", "Avertissement de détection des événements"
+)
+_BAD_CALIBRATION = _ReasonTemplate(
+    "calibration_failed",
+    "The clicked cones could not be used: distances in metres left out",
+    "Les cônes cliqués sont inutilisables : pas de distances en mètres",
 )
 _FEW_METRICS = _ReasonTemplate(
     "few_metrics",
@@ -198,6 +206,8 @@ def analyze(
     render: bool = True,
     progress: Progress | None = None,
     time_scale: float = 1.0,
+    calibration: CalibrationInput | None = None,
+    athlete: AthleteProfile | None = None,
 ) -> Report:
     """Analyse ``video`` and write ``report.json``, ``report.html`` (and ``annotated.mp4``).
 
@@ -208,6 +218,8 @@ def analyze(
     ``time_scale`` converts video time to real time for slow-motion clips (playback fps / capture
     fps, e.g. 30 / 240): events, durations and curves are in real seconds; the camera check, the
     keypoints file and the annotated video stay in video time; no audio start signal is read.
+    ``calibration`` (cones clicked on a frame of this fixed camera) or the ``athlete`` profile
+    (taped thigh + shank) give distances in metres (ADR 0015); without either, ratios only.
     """
     if time_scale <= 0:
         raise ValueError(f"time_scale must be positive, not {time_scale}")
@@ -242,6 +254,8 @@ def analyze(
         try:
             raw = PoseSequence.from_parquet(keypoints)
             check_alignment(video, raw)
+            if keypoints.parent == out_dir:
+                report.files["keypoints"] = keypoints.name
         except (ValueError, OSError) as exc:  # stale file (clip re-filmed / trimmed): recompute
             report.reasons.append(_STALE_KEYPOINTS.with_detail(str(exc)))
             raw = None
@@ -300,9 +314,23 @@ def analyze(
     report.reasons += [_EVENT_WARNING.with_detail(w) for w in report.events.warnings]
 
     step("metrics")
-    report.metrics, report.noise_px = compute_metrics(timed, report.events)
-    measured = [m for m in report.metrics if m.value is not None]
-    share = len(measured) / max(len(report.metrics), 1)
+    if calibration is not None:
+        try:
+            from_cones(calibration)
+        except ValueError as exc:  # unusable cones: analyse without them, say why
+            report.reasons.append(_BAD_CALIBRATION.with_detail(str(exc)))
+            calibration = None
+    report.metrics, report.noise_px, report.scale = compute_metrics(
+        timed, report.events, calibration=calibration, athlete=athlete
+    )
+    # Metres need a scale: without one they are not "missing", they were never measurable.
+    expected = [
+        m
+        for m in report.metrics
+        if report.scale is not None or not REGISTRY[m.metric_id].needs_scale
+    ]
+    measured = [m for m in expected if m.value is not None]
+    share = len(measured) / max(len(expected), 1)
     confs = sorted(m.confidence for m in measured)
     median_conf = confs[len(confs) // 2] if confs else 0.0
     if share < MIN_MEASURED_SHARE or median_conf < MIN_MEDIAN_CONFIDENCE:
@@ -310,8 +338,7 @@ def analyze(
         report.verdict = "inconclusive"
         report.reasons.append(
             _FEW_METRICS.with_detail(
-                f"{len(measured)}/{len(report.metrics)} measurable, "
-                f"median confidence {median_conf:.2f}"
+                f"{len(measured)}/{len(expected)} measurable, median confidence {median_conf:.2f}"
             )
         )
     else:

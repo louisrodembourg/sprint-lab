@@ -228,6 +228,20 @@ def test_session_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     assert "re-analysing" in result.output
     (blocks,) = json.loads((tmp_path / "data/derived/session-2026-12-02.json").read_text())
     assert blocks["start_type"] == "blocks"
+
+    # a profile added later: the cached reports have no scale, so they are recomputed
+    from sprintlab.events.synthetic import PX_PER_M, SHANK, THIGH
+
+    (tmp_path / "data/athlete.yaml").write_text(
+        f"name: test\nsex: M\nheight: 1.8\nmass_kg: 75\n"
+        f"segments: {{thigh: {THIGH / PX_PER_M:.3f}, shank: {SHANK / PX_PER_M:.3f}}}\n"
+    )
+    result = runner.invoke(app, ["session", str(folder), "--start", "blocks"])
+    assert result.exit_code == 0, result.output
+    report = json.loads(
+        (tmp_path / "data/derived/sessions/2026-12-02/start_1/report.json").read_text()
+    )
+    assert report["scale"]["method"] == "anthropometric"
     (folder / "start_1.mov").write_bytes((folder / "start_1.mp4").read_bytes())
     result = runner.invoke(app, ["session", str(folder)])
     assert result.exit_code == 1
@@ -238,3 +252,38 @@ def test_session_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     result = runner.invoke(app, ["session", str(empty)])
     assert result.exit_code == 1
     assert "no video" in result.output
+
+
+def test_analyze_with_cones(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+
+    from sprintlab.events.synthetic import PX_PER_M, synthetic_start
+
+    monkeypatch.chdir(tmp_path)
+    seq = synthetic_start(realistic=True)
+    video = write_video(
+        tmp_path / "c.mp4", constant(60, len(seq)), frame=checkerboard(720, 1280, 16)
+    )
+    seq.to_parquet(tmp_path / "data/derived/c.keypoints.parquet")
+    cones = tmp_path / "cones.json"
+    cones.write_text(
+        json.dumps(
+            {"cones": [{"x": 100, "y": 430, "distance_m": 0},
+                       {"x": 100 + 5 * PX_PER_M, "y": 430, "distance_m": 5}]}
+        )
+    )  # fmt: skip
+    result = runner.invoke(app, ["analyze", str(video), "--no-video", "--cones", str(cones)])
+    assert result.exit_code == 0, result.output
+    report = json.loads((tmp_path / "data/derived/c/report.json").read_text())
+    assert report["scale"]["method"] == "cones_no_depth"
+    same = tmp_path / "same.json"  # valid JSON, unusable cones: analysed without them
+    same.write_text(json.dumps({"cones": [{"x": x, "y": 1, "distance_m": 2} for x in (1, 9)]}))
+    result = runner.invoke(app, ["analyze", str(video), "--no-video", "--cones", str(same)])
+    assert result.exit_code == 0, result.output
+    report = json.loads((tmp_path / "data/derived/c/report.json").read_text())
+    assert report["scale"] is None
+    assert "calibration_failed" in {r["code"] for r in report["reasons"]}
+    bad = tmp_path / "bad.json"
+    bad.write_text('{"cones": []}')
+    result = runner.invoke(app, ["analyze", str(video), "--no-video", "--cones", str(bad)])
+    assert result.exit_code != 0

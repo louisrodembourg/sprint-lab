@@ -16,10 +16,12 @@ interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
   /** Called with the media time of every frame put on screen. */
   onTime: (time: number) => void;
+  /** Pick mode (calibration): a click gives image coordinates instead of play / pause. */
+  pick?: { marks: { x: number; y: number; label: string }[]; onPick: (x: number, y: number) => void };
 }
 
 /** The browser video with the skeleton drawn above it frame-accurately, and its controls. */
-export function VideoPlayer({ src, track, videoRef, onTime }: Props) {
+export function VideoPlayer({ src, track, videoRef, onTime, pick }: Props) {
   const { t, i18n } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -97,8 +99,19 @@ export function VideoPlayer({ src, track, videoRef, onTime }: Props) {
             onError={() => {
               setFailed(true);
             }}
-            onClick={toggle}
-            className="absolute inset-0 size-full object-contain"
+            onClick={(e) => {
+              if (!pick) {
+                toggle();
+                return;
+              }
+              // The box has the image's aspect ratio: a fraction of it is a fraction of the image.
+              const box = e.currentTarget.getBoundingClientRect();
+              pick.onPick(
+                ((e.clientX - box.left) / box.width) * track.width,
+                ((e.clientY - box.top) / box.height) * track.height,
+              );
+            }}
+            className={"absolute inset-0 size-full object-contain" + (pick ? " cursor-crosshair" : "")}
           />
         )}
         <canvas
@@ -106,6 +119,22 @@ export function VideoPlayer({ src, track, videoRef, onTime }: Props) {
           data-testid="overlay"
           className="pointer-events-none absolute inset-0 size-full"
         />
+        {pick && (
+          <svg
+            viewBox={`0 0 ${String(track.width)} ${String(track.height)}`}
+            className="pointer-events-none absolute inset-0 size-full"
+            aria-hidden
+          >
+            {pick.marks.map((m, i) => (
+              <g key={i}>
+                <circle cx={m.x} cy={m.y} r={track.width / 120} className="fill-none stroke-amber-400" strokeWidth={track.width / 400} />
+                <text x={m.x} y={m.y - track.width / 80} textAnchor="middle" fontSize={track.width / 50} className="fill-amber-300">
+                  {m.label}
+                </text>
+              </g>
+            ))}
+          </svg>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" className={subtle} onClick={() => { step(-1); }}>

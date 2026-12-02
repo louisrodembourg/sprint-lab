@@ -28,7 +28,7 @@ répond « non concluant » (« la caméra a bougé ») s'il dérive : tous les 
 ## 3. Repères de calibration (conversion pixels → mètres)
 - Pose **4 plots sur la ligne de couloir la plus proche de la caméra**, à **0 m (ligne de départ), 2 m, 5 m et 10 m**, ou aussi loin que le cadre le permet. Mesure au mètre ruban.
 - Note la **distance entre la caméra et cette ligne de couloir** (au mètre ruban, ou nombre de couloirs × 1,22 m) et le couloir utilisé par l'athlète.
-- Laisse les plots dans le champ pendant toute la séance. Sans plots, l'analyse se rabat sur les marques de la piste, puis sur les mensurations, avec une confiance plus faible.
+- Laisse les plots dans le champ pendant toute la séance. Dans l'appli, ouvre un départ et utilise **Étalonner avec les cônes** : clique sur le pied de chaque plot, indique sa distance et la distance de la caméra ; tous les départs de la séance sont réanalysés. En ligne de commande : `--cones cones.json`. Sans plots, les distances viennent de ta cuisse et ta jambe mesurées (`data/athlete.yaml`, confiance plus faible), sinon seulement en rapports.
 
 ## 4. À chaque séance
 1. **Clip de référence debout** (3 s) : immobile, de profil, au niveau du plot des 2 m. Il sert à vérifier l'échelle et les longueurs de segments.

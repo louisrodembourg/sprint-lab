@@ -11,6 +11,7 @@ export const keys = {
   session: (id: number) => ["sessions", id] as const,
   /** `done`: the finished clips, so the summary is re-read when an analysis ends. */
   summary: (id: number, done: string) => ["summary", id, done] as const,
+  calibration: (id: number) => ["calibration", id] as const,
   report: (clipId: number) => ["report", clipId] as const,
   clip: (clipId: number) => ["clip", clipId] as const,
   track: (clipId: number) => ["track", clipId] as const,
@@ -51,15 +52,16 @@ export function useReport(clipId: number, enabled: boolean) {
     queryFn: ({ signal }) =>
       unwrap(api.GET("/api/clips/{clip_id}/report", { params: { path: { clip_id: clipId } }, signal })),
     enabled,
-    staleTime: Infinity, // a report never changes once written
+    staleTime: Infinity, // rewritten only by a re-analysis, which removes this query
   });
 }
 
 /** The athlete's own variability over the analysed starts of a session (per start type). */
 export function useSessionSummary(session: SessionRead) {
+  // Finish times too: a clip analysed again (new calibration) changes the summary.
   const done = session.clips
     .filter((c) => c.status === "done")
-    .map((c) => c.id)
+    .map((c) => `${String(c.id)}@${c.finished_at ?? ""}`)
     .join(",");
   return useQuery({
     queryKey: keys.summary(session.id, done),
@@ -190,5 +192,43 @@ export function storeClip(client: ReturnType<typeof useQueryClient>, clip: ClipR
     if (session === undefined) return session;
     const others = session.clips.filter((c) => c.id !== clip.id);
     return { ...session, clips: [...others, clip].sort((a, b) => a.id - b.id) };
+  });
+}
+
+export type CalibrationInput = Schemas["CalibrationInput"];
+
+/** The cones clicked for a session (null: not calibrated). */
+export function useCalibration(sessionId: number) {
+  return useQuery({
+    queryKey: keys.calibration(sessionId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/sessions/{session_id}/calibration", {
+          params: { path: { session_id: sessionId } },
+          signal,
+        }),
+      ),
+  });
+}
+
+/** Save (or with `null` remove) the session's cones; its clips are analysed again. */
+export function useSaveCalibration(sessionId: number) {
+  const client = useQueryClient();
+  const path = { params: { path: { session_id: sessionId } } };
+  return useMutation({
+    mutationFn: async (body: CalibrationInput | null) => {
+      if (body === null) {
+        await unwrap(api.DELETE("/api/sessions/{session_id}/calibration", path));
+        return null;
+      }
+      return unwrap(api.PUT("/api/sessions/{session_id}/calibration", { ...path, body }));
+    },
+    onSuccess: () => {
+      // Every report may be rewritten (the page may not hold the session to know which).
+      client.removeQueries({ queryKey: ["report"] });
+      void client.invalidateQueries({ queryKey: keys.calibration(sessionId) });
+      void client.invalidateQueries({ queryKey: keys.session(sessionId) });
+      void client.invalidateQueries({ queryKey: ["clip"] });
+    },
   });
 }

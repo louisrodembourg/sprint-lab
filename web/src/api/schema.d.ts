@@ -246,6 +246,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calibration
+         * @description The cones clicked for this session, or null when it is not calibrated.
+         */
+        get: operations["get_calibration_api_sessions__session_id__calibration_get"];
+        /**
+         * Put Calibration
+         * @description Save the clicked cones and re-analyse the session's clips with distances in metres.
+         */
+        put: operations["put_calibration_api_sessions__session_id__calibration_put"];
+        post?: never;
+        /**
+         * Delete Calibration
+         * @description Forget the cones (distances fall back to the athlete profile or ratios) and re-analyse.
+         */
+        delete: operations["delete_calibration_api_sessions__session_id__calibration_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/clips": {
         parameters: {
             query?: never;
@@ -388,6 +416,34 @@ export interface components {
             start_type: "blocks" | "three_point";
         };
         /**
+         * CalibrationInput
+         * @description What the user gives for one session (fixed camera): clicked cones and the camera distance.
+         */
+        CalibrationInput: {
+            /**
+             * Athlete Offset M
+             * @description cone line to the athlete's running line
+             * @default 0.61
+             */
+            athlete_offset_m: number;
+            /**
+             * Camera To Cones M
+             * @description camera to the cone line (tape, or lanes x 1.22 m)
+             */
+            camera_to_cones_m?: number | null;
+            /** Cones */
+            cones: components["schemas"]["Cone"][];
+        };
+        /**
+         * CalibrationResult
+         * @description The scale the cones give and the clips queued again to use it.
+         */
+        CalibrationResult: {
+            /** Reanalysed */
+            reanalysed: number[];
+            scale: components["schemas"]["Scale"];
+        };
+        /**
          * CameraMotion
          * @description How much the background moved while the athlete was visible.
          */
@@ -435,7 +491,7 @@ export interface components {
              * Unit
              * @enum {string}
              */
-            unit: "deg" | "s" | "m" | "ratio";
+            unit: "deg" | "s" | "m" | "m/s" | "ratio";
         };
         /** Check */
         Check: {
@@ -506,6 +562,24 @@ export interface components {
             threshold: number;
             /** Z */
             z: number;
+        };
+        /** Cone */
+        Cone: {
+            /**
+             * Distance M
+             * @description distance from the start line along the lane
+             */
+            distance_m: number;
+            /**
+             * X
+             * @description pixel column in the keypoint image (upright)
+             */
+            x: number;
+            /**
+             * Y
+             * @description pixel row, y down
+             */
+            y: number;
         };
         /** Contact */
         Contact: {
@@ -642,7 +716,7 @@ export interface components {
              * Unit
              * @enum {string}
              */
-            unit: "deg" | "s" | "m" | "ratio";
+            unit: "deg" | "s" | "m" | "m/s" | "ratio";
             /** Value */
             value: number | null;
         };
@@ -688,7 +762,7 @@ export interface components {
              * Unit
              * @enum {string}
              */
-            unit: "deg" | "s" | "m" | "ratio";
+            unit: "deg" | "s" | "m" | "m/s" | "ratio";
             /**
              * Values
              * @description one per start, in session order
@@ -833,6 +907,8 @@ export interface components {
              * @description why the result is inconclusive, or caveats if ok
              */
             reasons?: components["schemas"]["Reason"][];
+            /** @description pixel → metre scale (ADR 0015) */
+            scale?: components["schemas"]["Scale"] | null;
             /**
              * Schema Version
              * @default 1
@@ -859,6 +935,28 @@ export interface components {
             verdict: "ok" | "inconclusive";
             /** Video */
             video: string;
+        };
+        /**
+         * Scale
+         * @description Metres per pixel on the athlete's plane, with its relative uncertainty and origin.
+         */
+        Scale: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** M Per Px */
+            m_per_px: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "cones" | "cones_no_depth" | "anthropometric";
+            /** Rel Uncertainty */
+            rel_uncertainty: number;
+            /** Residual M */
+            residual_m?: number | null;
         };
         /** SessionCreate */
         SessionCreate: {
@@ -1474,6 +1572,101 @@ export interface operations {
         };
     };
     delete_session_api_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calibration_api_sessions__session_id__calibration_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationInput"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_calibration_api_sessions__session_id__calibration_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalibrationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_calibration_api_sessions__session_id__calibration_delete: {
         parameters: {
             query?: never;
             header?: never;

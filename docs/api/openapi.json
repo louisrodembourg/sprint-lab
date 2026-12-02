@@ -178,6 +178,65 @@
         "title": "Body_upload_clip_api_sessions__session_id__clips_post",
         "type": "object"
       },
+      "CalibrationInput": {
+        "description": "What the user gives for one session (fixed camera): clicked cones and the camera distance.",
+        "properties": {
+          "athlete_offset_m": {
+            "default": 0.61,
+            "description": "cone line to the athlete's running line",
+            "minimum": 0.0,
+            "title": "Athlete Offset M",
+            "type": "number"
+          },
+          "camera_to_cones_m": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "camera to the cone line (tape, or lanes x 1.22 m)",
+            "title": "Camera To Cones M"
+          },
+          "cones": {
+            "items": {
+              "$ref": "#/components/schemas/Cone"
+            },
+            "minItems": 2,
+            "title": "Cones",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cones"
+        ],
+        "title": "CalibrationInput",
+        "type": "object"
+      },
+      "CalibrationResult": {
+        "description": "The scale the cones give and the clips queued again to use it.",
+        "properties": {
+          "reanalysed": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Reanalysed",
+            "type": "array"
+          },
+          "scale": {
+            "$ref": "#/components/schemas/Scale"
+          }
+        },
+        "required": [
+          "scale",
+          "reanalysed"
+        ],
+        "title": "CalibrationResult",
+        "type": "object"
+      },
       "CameraMotion": {
         "description": "How much the background moved while the athlete was visible.",
         "properties": {
@@ -272,6 +331,7 @@
               "deg",
               "s",
               "m",
+              "m/s",
               "ratio"
             ],
             "title": "Unit",
@@ -484,6 +544,33 @@
           "reason"
         ],
         "title": "Comparison",
+        "type": "object"
+      },
+      "Cone": {
+        "properties": {
+          "distance_m": {
+            "description": "distance from the start line along the lane",
+            "minimum": 0.0,
+            "title": "Distance M",
+            "type": "number"
+          },
+          "x": {
+            "description": "pixel column in the keypoint image (upright)",
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "description": "pixel row, y down",
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "distance_m"
+        ],
+        "title": "Cone",
         "type": "object"
       },
       "Contact": {
@@ -801,6 +888,7 @@
               "deg",
               "s",
               "m",
+              "m/s",
               "ratio"
             ],
             "title": "Unit",
@@ -889,6 +977,7 @@
               "deg",
               "s",
               "m",
+              "m/s",
               "ratio"
             ],
             "title": "Unit",
@@ -1275,6 +1364,17 @@
             "title": "Reasons",
             "type": "array"
           },
+          "scale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scale"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "pixel → metre scale (ADR 0015)"
+          },
           "schema_version": {
             "default": 1,
             "title": "Schema Version",
@@ -1320,6 +1420,53 @@
           "verdict"
         ],
         "title": "Report",
+        "type": "object"
+      },
+      "Scale": {
+        "description": "Metres per pixel on the athlete's plane, with its relative uncertainty and origin.",
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "m_per_px": {
+            "exclusiveMinimum": 0.0,
+            "title": "M Per Px",
+            "type": "number"
+          },
+          "method": {
+            "enum": [
+              "cones",
+              "cones_no_depth",
+              "anthropometric"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "rel_uncertainty": {
+            "minimum": 0.0,
+            "title": "Rel Uncertainty",
+            "type": "number"
+          },
+          "residual_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residual M"
+          }
+        },
+        "required": [
+          "m_per_px",
+          "rel_uncertainty",
+          "method"
+        ],
+        "title": "Scale",
         "type": "object"
       },
       "SessionCreate": {
@@ -2230,6 +2377,133 @@
           }
         },
         "summary": "Get Session"
+      }
+    },
+    "/api/sessions/{session_id}/calibration": {
+      "delete": {
+        "description": "Forget the cones (distances fall back to the athlete profile or ratios) and re-analyse.",
+        "operationId": "delete_calibration_api_sessions__session_id__calibration_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Calibration"
+      },
+      "get": {
+        "description": "The cones clicked for this session, or null when it is not calibrated.",
+        "operationId": "get_calibration_api_sessions__session_id__calibration_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CalibrationInput"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Calibration Api Sessions  Session Id  Calibration Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Calibration"
+      },
+      "put": {
+        "description": "Save the clicked cones and re-analyse the session's clips with distances in metres.",
+        "operationId": "put_calibration_api_sessions__session_id__calibration_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalibrationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalibrationResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Calibration"
       }
     },
     "/api/sessions/{session_id}/clips": {

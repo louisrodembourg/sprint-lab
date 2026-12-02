@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from sprintlab.compare import Reference
+from sprintlab.geometry.calibration import Scale
 from sprintlab.metrics.core import Phase, Unit
 from sprintlab_api.db import Clip, TrainingSession
 
@@ -37,6 +38,13 @@ class ClipRead(BaseModel):
     @classmethod
     def of(cls, clip: Clip) -> ClipRead:
         return cls.model_validate(clip, from_attributes=True)
+
+
+class CalibrationResult(BaseModel):
+    """The scale the cones give and the clips queued again to use it."""
+
+    scale: Scale
+    reanalysed: list[int]
 
 
 class SessionRead(BaseModel):

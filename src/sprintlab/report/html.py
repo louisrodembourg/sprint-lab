@@ -95,7 +95,7 @@ TEXT: dict[str, dict[Lang, str]] = {
 
 #: Advice shown as detailed cards; the others are listed in a compact table.
 TOP_CARDS = 5
-_UNITS = {"deg": "°", "s": " s", "m": " m", "ratio": ""}
+_UNITS = {"deg": "°", "s": " s", "m": " m", "m/s": " m/s", "ratio": ""}
 
 
 EVENT_NAMES: dict[str, dict[Lang, str]] = {

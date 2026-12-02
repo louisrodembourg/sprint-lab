@@ -238,3 +238,31 @@ def test_session_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     result = runner.invoke(app, ["session", str(empty)])
     assert result.exit_code == 1
     assert "no video" in result.output
+
+
+def test_analyze_with_cones(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+
+    from sprintlab.events.synthetic import PX_PER_M, synthetic_start
+
+    monkeypatch.chdir(tmp_path)
+    seq = synthetic_start(realistic=True)
+    video = write_video(
+        tmp_path / "c.mp4", constant(60, len(seq)), frame=checkerboard(720, 1280, 16)
+    )
+    seq.to_parquet(tmp_path / "data/derived/c.keypoints.parquet")
+    cones = tmp_path / "cones.json"
+    cones.write_text(
+        json.dumps(
+            {"cones": [{"x": 100, "y": 430, "distance_m": 0},
+                       {"x": 100 + 5 * PX_PER_M, "y": 430, "distance_m": 5}]}
+        )
+    )  # fmt: skip
+    result = runner.invoke(app, ["analyze", str(video), "--no-video", "--cones", str(cones)])
+    assert result.exit_code == 0, result.output
+    report = json.loads((tmp_path / "data/derived/c/report.json").read_text())
+    assert report["scale"]["method"] == "cones_no_depth"
+    bad = tmp_path / "bad.json"
+    bad.write_text('{"cones": []}')
+    result = runner.invoke(app, ["analyze", str(video), "--no-video", "--cones", str(bad)])
+    assert result.exit_code != 0

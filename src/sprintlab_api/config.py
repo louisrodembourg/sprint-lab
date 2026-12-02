@@ -28,6 +28,9 @@ class Settings(BaseModel):
     #: Serve per-athlete elite clips (videos, keypoints): local personal use only, never in a
     #: public deployment (CLAUDE.md: aggregated elite statistics only). Off in the Docker image.
     elite_library: bool = True
+    #: Athlete profile (sex for the CM model, taped thigh + shank as a fallback scale);
+    #: ``data/athlete.yaml`` when run from the environment (``SPRINTLAB_ATHLETE``).
+    athlete_file: Path | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -46,11 +49,16 @@ class Settings(BaseModel):
             web_dist=Path(dist) if dist else None,
             elite_dir=Path(os.environ.get("SPRINTLAB_ELITE_DIR", "data/elite")),
             elite_library=os.environ.get("SPRINTLAB_ELITE_LIBRARY", "1") == "1",
+            athlete_file=Path(os.environ.get("SPRINTLAB_ATHLETE", "data/athlete.yaml")),
         )
 
     @property
     def db_path(self) -> Path:
         return self.data_dir / "sprintlab.db"
+
+    def calibration_file(self, session_id: int) -> Path:
+        """Cones clicked for one session (fixed camera: one calibration for all its clips)."""
+        return self.data_dir / "sessions" / str(session_id) / "calibration.json"
 
     def clip_dir(self, clip_id: int) -> Path:
         """Folder of one clip: ``source.<ext>`` and the ``sprintlab.analyze`` outputs."""

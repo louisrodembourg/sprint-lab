@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { frameAt, seekTime } from "../player/frames";
 import { REPORT, serveAnalysis, TRACK } from "../test/analysis";
@@ -159,5 +159,72 @@ describe("analysis page", () => {
     const table = await screen.findByRole("table");
     const row = within(table).getByText("Angle du genou avant en position « prêts »").closest("tr");
     expect(row).toHaveTextContent("référence vidéo (bibliothèque élite, fiabilité faible)");
+  });
+});
+
+describe("calibration", () => {
+  it("clicks the cones on the video and saves them for the session", async () => {
+    serveAnalysis();
+    let body: unknown;
+    server.use(
+      http.put(url("/api/sessions/2/calibration"), async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          scale: { m_per_px: 0.006, rel_uncertainty: 0.02, method: "cones", residual_m: null, detail: "" },
+          reanalysed: [1],
+        });
+      }),
+    );
+    renderApp("/clips/1");
+    await screen.findByRole("heading", { name: "synthetic-start.mp4" });
+    const panel = screen.getByRole("region", { name: "Distances" });
+    expect(within(panel).getByText("ratios seulement (pas d'étalonnage)")).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("button", { name: "Étalonner avec les cônes" }));
+    expect(within(panel).getByText(/Clique sur le premier cône/)).toBeInTheDocument();
+
+    // jsdom has no layout: the video box is 640 x 360 at the origin of the page.
+    video().getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 640, height: 360 });
+    const before = video().paused;
+    fireEvent.click(video(), { clientX: 64, clientY: 300 });
+    fireEvent.click(video(), { clientX: 576, clientY: 300 });
+    expect(video().paused).toBe(before); // a click picks a cone, it does not play
+    const [, second] = within(panel).getAllByRole("textbox", { name: /Distance du cône/ });
+    const values = within(panel).getAllByRole<HTMLInputElement>("textbox", { name: /Distance du cône/ });
+    expect(values.map((d) => d.value)).toEqual(["0", "2"]);
+    if (second === undefined) throw new Error("second cone missing");
+    await userEvent.clear(second);
+    await userEvent.type(second, "10");
+    await userEvent.type(within(panel).getByRole("textbox", { name: /Distance caméra/ }), "8");
+    await userEvent.click(within(panel).getByRole("button", { name: "Enregistrer et réanalyser" }));
+
+    const scaleX = TRACK.width / 640;
+    const scaleY = TRACK.height / 360;
+    await vi.waitFor(() => {
+      expect(body).toEqual({
+        cones: [
+          { x: 64 * scaleX, y: 300 * scaleY, distance_m: 0 },
+          { x: 576 * scaleX, y: 300 * scaleY, distance_m: 10 },
+        ],
+        camera_to_cones_m: 8,
+        athlete_offset_m: 0.61,
+      });
+    });
+  });
+
+  it("refuses two cones at the same distance", async () => {
+    serveAnalysis();
+    renderApp("/clips/1");
+    await screen.findByRole("heading", { name: "synthetic-start.mp4" });
+    const panel = screen.getByRole("region", { name: "Distances" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Étalonner avec les cônes" }));
+    video().getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 640, height: 360 });
+    fireEvent.click(video(), { clientX: 10, clientY: 10 });
+    fireEvent.click(video(), { clientX: 20, clientY: 10 });
+    const [, second] = within(panel).getAllByRole("textbox", { name: /Distance du cône/ });
+    if (second === undefined) throw new Error("second cone missing");
+    await userEvent.clear(second);
+    await userEvent.type(second, "0");
+    expect(within(panel).getByText(/distance différente/)).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Enregistrer et réanalyser" })).toBeDisabled();
   });
 });

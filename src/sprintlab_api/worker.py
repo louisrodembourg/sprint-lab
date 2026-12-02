@@ -17,6 +17,8 @@ from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
 from sprintlab.analyze import analyze
+from sprintlab.geometry.calibration import CalibrationInput
+from sprintlab.io.athlete import AthleteProfile, load_athlete
 from sprintlab.io.video import VideoReadError
 from sprintlab.norms import StartType
 from sprintlab.pose.base import PoseModel
@@ -109,12 +111,30 @@ class Worker:
                 self._model = RTMPoseHalpe26(size=self._settings.pose_size)
         return self._model
 
+    def _inputs(self, session_id: int) -> tuple[CalibrationInput | None, AthleteProfile | None]:
+        """The session's clicked cones and the athlete profile; an unreadable file is ignored."""
+        calibration = athlete = None
+        path = self._settings.calibration_file(session_id)
+        if path.exists():
+            try:
+                calibration = CalibrationInput.model_validate_json(path.read_text("utf-8"))
+            except (OSError, ValueError):
+                log.exception("calibration of session %s ignored", session_id)
+        profile = self._settings.athlete_file
+        if profile is not None and profile.exists():
+            try:
+                athlete = load_athlete(profile)
+            except (OSError, ValueError):
+                log.exception("athlete profile %s ignored", profile)
+        return calibration, athlete
+
     def _process(self, clip_id: int) -> None:
         with Session(self._engine) as db:
             clip = db.get(Clip, clip_id)
             if clip is None:
                 return
             start_type: StartType = "three_point" if clip.start_type == "three_point" else "blocks"
+            session_id = clip.session_id
             # Claim atomically: a delete request may have removed the clip since it was read.
             claimed = transition(db, clip_id, ("queued",), status="running", step="starting")
             db.commit()
@@ -130,9 +150,11 @@ class Worker:
                 finished_at=datetime.now(UTC),
             )
             return
+        calibration, athlete = self._inputs(session_id)
         self._update(clip_id, step="browser video")
         try:
-            make_proxy(video, folder / PROXY)
+            if not (folder / PROXY).exists():  # re-analysis after a new calibration: keep it
+                make_proxy(video, folder / PROXY)
         except VideoReadError as exc:  # the analysis below reports the unreadable video
             log.warning("no browser video for clip %s: %s", clip_id, exc)
         except Exception:  # the player needs it, the analysis does not: never stop the queue here
@@ -143,6 +165,9 @@ class Worker:
                 folder,
                 model=self._pose_model(),
                 start_type=start_type,
+                keypoints=folder / "keypoints.parquet",  # re-analysis: no new pose estimation
+                calibration=calibration,
+                athlete=athlete,
                 render=False,  # the web player draws the skeleton itself
                 progress=lambda step: self._update(clip_id, step=step),
             )

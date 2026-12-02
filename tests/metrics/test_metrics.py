@@ -173,7 +173,7 @@ def test_end_to_end_timing_matches_synthetic_truth() -> None:
     truth = StartTruth()
     raw = synthetic_start(truth, realistic=True, seed=2)
     ev = detect_start(clean_pose(raw, cutoff=15.0)[0], unfiltered=clean_pose(raw, lowpass=False)[0])
-    values, noise = compute_metrics(raw, ev)
+    values, noise, _ = compute_metrics(raw, ev)
     v = {x.metric_id: x for x in values}
     assert 0 < noise < 3
     assert v["block_time"].value == pytest.approx(truth.t_front_off - truth.t_move, abs=0.04)

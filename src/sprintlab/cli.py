@@ -11,7 +11,8 @@ from rich.console import Console
 from rich.status import Status as Status_
 from rich.table import Table
 
-from sprintlab.io.athlete import load_athlete
+from sprintlab.geometry.calibration import CalibrationInput
+from sprintlab.io.athlete import AthleteProfile, load_athlete
 from sprintlab.io.video import VideoReadError
 from sprintlab.norms import StartType
 from sprintlab.quality.video_qc import Status, assess_video
@@ -269,6 +270,23 @@ def bench_events(
     console.print(f"[green]saved[/] {out}")
 
 
+ATHLETE_FILE = Path("data/athlete.yaml")
+
+
+def _scale_inputs(
+    cones: Path | None, athlete: Path | None
+) -> tuple[CalibrationInput | None, AthleteProfile | None]:
+    """Clicked cones (JSON) and the athlete profile (``data/athlete.yaml`` when present)."""
+    calibration = None
+    if cones is not None:
+        try:
+            calibration = CalibrationInput.model_validate_json(cones.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            raise typer.BadParameter(f"{cones}: {exc}") from exc
+    path = athlete if athlete is not None else (ATHLETE_FILE if ATHLETE_FILE.exists() else None)
+    return calibration, load_athlete(path) if path is not None else None
+
+
 def _start_type(value: str) -> StartType:
     if value == "blocks":
         return "blocks"
@@ -296,7 +314,7 @@ def metrics(
     if not events_file.exists():
         console.print("[red]run `sprintlab events` first[/]")
         raise typer.Exit(code=1)
-    values, noise = compute_metrics(raw, StartEvents.load(events_file))
+    values, noise, _ = compute_metrics(raw, StartEvents.load(events_file))
     norms, transferred = applicable_norms(load_norms(), start_type)
     table = Table(
         "metric", "value ± unc.", "conf", "elite mean ± sd", "vs elite", "source / reliability"
@@ -356,6 +374,16 @@ def analyze(
     start: Annotated[
         str, typer.Option(help="Start type: blocks or three-point (no blocks, one hand down)")
     ] = "blocks",
+    cones: Annotated[
+        Path | None,
+        typer.Option(exists=True, dir_okay=False, help="Clicked cones (JSON): distances in metres"),
+    ] = None,
+    athlete: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True, dir_okay=False, help="Athlete profile (default data/athlete.yaml)"
+        ),
+    ] = None,
 ) -> None:
     """Full analysis: QC, pose, events, metrics, ranked advice, HTML report and annotated video.
 
@@ -369,6 +397,7 @@ def analyze(
     if size not in ("m", "x"):
         raise typer.BadParameter("size must be m or x")
     start_type = _start_type(start)
+    calibration, profile = _scale_inputs(cones, athlete)
     out_dir = out or DERIVED / video.stem
     keypoints = None
     if reuse:  # keypoints saved by a previous `analyze`, else by `sprintlab pose`
@@ -384,6 +413,8 @@ def analyze(
             pose_size="m" if size == "m" else "x",
             start_type=start_type,
             render=not no_video,
+            calibration=calibration,
+            athlete=profile,
             progress=lambda msg: status.update(msg),
         )
     if report.verdict == "inconclusive":
@@ -436,6 +467,16 @@ def session(
     reuse: Annotated[
         bool, typer.Option(help="Reuse reports and keypoints of a previous analysis")
     ] = True,
+    cones: Annotated[
+        Path | None,
+        typer.Option(exists=True, dir_okay=False, help="Clicked cones (JSON): distances in metres"),
+    ] = None,
+    athlete: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True, dir_okay=False, help="Athlete profile (default data/athlete.yaml)"
+        ),
+    ] = None,
 ) -> None:
     """Analyse every start of a session folder and report the athlete's own variability.
 
@@ -465,12 +506,15 @@ def session(
         console.print(f"[red]two videos share a name in {folder}[/] (e.g. start_1.mov and .mp4)")
         raise typer.Exit(1)
     day = folder.resolve().name
+    calibration, profile = _scale_inputs(cones, athlete)
+    # New cones: recompute the metrics (the keypoints are still reused).
+    reuse_reports = reuse and calibration is None
     starts = []
     for video in videos:
         # One folder per session: start_1 of two sessions never share a cached report.
         out_dir = DERIVED / "sessions" / day / video.stem
         saved = out_dir / "report.json"
-        report = Report.load(saved) if reuse and saved.exists() else None
+        report = Report.load(saved) if reuse_reports and saved.exists() else None
         if report is not None and report.start_type != start_type:
             console.print(f"{video.name}: analysed earlier as {report.start_type}, re-analysing")
             report = None
@@ -486,6 +530,8 @@ def session(
                     start_type=start_type,
                     render=False,
                     progress=_status_updater(status, video.name),
+                    calibration=calibration,
+                    athlete=profile,
                 )
         console.print(f"{video.name}: {report.verdict}")
         if report.verdict != "ok":

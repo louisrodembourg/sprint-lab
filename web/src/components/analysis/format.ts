@@ -4,7 +4,7 @@ import type { Schemas } from "../../api/client";
 
 type Unit = Schemas["MetricValue"]["unit"];
 
-const DECIMALS: Record<string, number> = { deg: 1, s: 3, m: 2, ratio: 2 };
+const DECIMALS: Record<string, number> = { deg: 1, s: 3, m: 2, "m/s": 2, ratio: 2 };
 
 /** "103.5°", "0.387 s", "0.42" in the UI language's number format. */
 export function formatValue(

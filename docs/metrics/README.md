@@ -4,6 +4,19 @@ Generated from the metric registry and `norms/` — do not edit by hand (`uv run
 
 | metric | phase | unit | elite norm |
 |---|---|---|---|
+| [Centre-of-mass speed at front foot off](com_speed_front_foot_off.md) | block | m/s | none |
+| [Step 1 length](step_length_1.md) | step_1 | m | none |
+| [Foot-to-CM distance at touchdown 1](touchdown_distance_1.md) | step_1 | m | none |
+| [Step 1 length (ratio)](step_length_1_ratio.md) | step_1 | ratio | none |
+| [Foot-to-CM distance at touchdown 1 (ratio)](touchdown_distance_1_ratio.md) | step_1 | ratio | none |
+| [Step 2 length](step_length_2.md) | step_2 | m | none |
+| [Foot-to-CM distance at touchdown 2](touchdown_distance_2.md) | step_2 | m | none |
+| [Step 2 length (ratio)](step_length_2_ratio.md) | step_2 | ratio | none |
+| [Foot-to-CM distance at touchdown 2 (ratio)](touchdown_distance_2_ratio.md) | step_2 | ratio | none |
+| [Step 3 length](step_length_3.md) | step_3 | m | none |
+| [Step 3 length (ratio)](step_length_3_ratio.md) | step_3 | ratio | none |
+| [Step 4 length](step_length_4.md) | step_4 | m | none |
+| [Step 4 length (ratio)](step_length_4_ratio.md) | step_4 | ratio | none |
 | [Front knee angle in the set position](set_front_knee_angle.md) | set | deg | 93 ± 5 (target) |
 | [Front hip angle in the set position](set_front_hip_angle.md) | set | deg | 45 ± 7 (target) |
 | [Rear knee angle in the set position](set_rear_knee_angle.md) | set | deg | 121 ± 10 (target) |

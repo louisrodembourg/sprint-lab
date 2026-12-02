@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sprintlab.advice import Advice
 from sprintlab.compare import Comparison
 from sprintlab.events.model import StartEvents
+from sprintlab.geometry.calibration import Scale
 from sprintlab.metrics.core import MetricValue
 from sprintlab.norms import StartType
 from sprintlab.quality.camera_motion import CameraMotion
@@ -64,6 +65,7 @@ class Report(BaseModel):
     pose: dict[str, Any] = Field(default_factory=dict, description="pose model provenance")
     events: StartEvents | None = None
     noise_px: float | None = None
+    scale: Scale | None = Field(default=None, description="pixel → metre scale (ADR 0015)")
     metrics: list[MetricValue] = Field(default_factory=list)
     comparisons: list[Comparison] = Field(default_factory=list)
     advice: list[Advice] = Field(default_factory=list)

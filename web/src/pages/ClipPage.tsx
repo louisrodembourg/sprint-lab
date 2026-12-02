@@ -5,6 +5,8 @@ import { Link, useParams } from "react-router";
 import { type ClipRead, isClientError } from "../api/client";
 import { useCatalog, useClip, useReport, useTrack } from "../api/queries";
 import { AdviceCards } from "../components/analysis/AdviceCards";
+import { nextDistance, type Point } from "../components/analysis/calibration";
+import { CalibrationPanel } from "../components/analysis/CalibrationPanel";
 import { CurvesChart } from "../components/analysis/CurvesChart";
 import { MetricsTable } from "../components/analysis/MetricsTable";
 import { QualityPanel } from "../components/analysis/QualityPanel";
@@ -64,6 +66,7 @@ function Done({ clip }: { clip: ClipRead }) {
   const catalog = useCatalog(clip.start_type);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [time, setTime] = useState(0);
+  const [points, setPoints] = useState<Point[] | null>(null);
   const onTime = useCallback((s: number) => {
     setTime(s);
   }, []);
@@ -144,6 +147,16 @@ function Done({ clip }: { clip: ClipRead }) {
               track={track.data}
               videoRef={videoRef}
               onTime={onTime}
+              pick={
+                points === null
+                  ? undefined
+                  : {
+                      marks: points.map((p, i) => ({ x: p.x, y: p.y, label: String(i + 1) })),
+                      onPick: (x, y) => {
+                        setPoints([...points, { x, y, distance: nextDistance(points) }]);
+                      },
+                    }
+              }
             />
           ) : (
             <>
@@ -166,6 +179,14 @@ function Done({ clip }: { clip: ClipRead }) {
             </>
           )}
           {r.events && !track.isPending && <Timeline events={r.events} duration={duration} time={time} onSeek={seek} />}
+          {track.data && (
+            <CalibrationPanel
+              sessionId={clip.session_id}
+              report={r}
+              points={points}
+              onPoints={setPoints}
+            />
+          )}
         </div>
         <div className={card}>
           <QualityPanel report={r} />

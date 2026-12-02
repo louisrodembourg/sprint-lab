@@ -29,7 +29,7 @@ returns *inconclusive* ("the camera moved") if it drifts: every timing assumes a
 ## 3. Calibration markers (pixel → metre)
 - Place **4 cones on the lane line closest to the camera**, at **0 m (start line), 2 m, 5 m and 10 m** (or as far as the frame allows). Measure with a tape.
 - Write down the **camera-to-lane-line distance** (tape, or number of lanes × 1.22 m) and which lane the athlete uses.
-- Keep the cones in frame for the whole session. Without cones, analysis falls back to track markings, then to body dimensions (lower confidence).
+- Keep the cones in frame for the whole session. In the web app, open one start and use **Calibrate with the cones**: click the base of each cone, type its distance and the camera distance; every start of the session is re-analysed. CLI: `--cones cones.json`. Without cones, distances come from your taped thigh + shank (`data/athlete.yaml`, lower confidence), else only as ratios.
 
 ## 4. Each session
 1. **Standing reference clip** (3 s): stand still, side-on, at the 2 m cone (used to check scale and segment lengths).

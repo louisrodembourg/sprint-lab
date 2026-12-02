@@ -13,11 +13,18 @@ from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 from sse_starlette import EventSourceResponse, ServerSentEvent
 
+from sprintlab.geometry.calibration import CalibrationInput, from_cones
 from sprintlab.report.model import Report
 from sprintlab.session import Start, StartTypeSummary, summarise
 from sprintlab_api.config import VIDEO_EXTENSIONS, Settings
 from sprintlab_api.db import TERMINAL, Clip, TrainingSession, delete_if_idle, transition
-from sprintlab_api.schemas import ClipRead, SessionCreate, SessionRead, StartTypeIn
+from sprintlab_api.schemas import (
+    CalibrationResult,
+    ClipRead,
+    SessionCreate,
+    SessionRead,
+    StartTypeIn,
+)
 from sprintlab_api.worker import Worker
 
 router = APIRouter(prefix="/api")
@@ -111,6 +118,7 @@ def delete_session(session_id: int, db: Db, settings: Config) -> None:
     db.commit()
     for clip_id in ids:
         shutil.rmtree(settings.clip_dir(clip_id), ignore_errors=True)
+    shutil.rmtree(settings.calibration_file(session_id).parent, ignore_errors=True)
 
 
 @router.post("/sessions/{session_id}/clips", status_code=status.HTTP_201_CREATED)
@@ -189,6 +197,66 @@ def get_report(clip_id: int, db: Db, settings: Config) -> Report:
     if clip.status != "done" or not path.exists():
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"clip {clip_id} has no report yet")
     return Report.load(path)
+
+
+@router.get("/sessions/{session_id}/calibration")
+def get_calibration(session_id: int, db: Db, settings: Config) -> CalibrationInput | None:
+    """The cones clicked for this session, or null when it is not calibrated."""
+    _get_session(db, session_id)
+    path = settings.calibration_file(session_id)
+    if not path.exists():
+        return None
+    try:
+        return CalibrationInput.model_validate_json(path.read_text("utf-8"))
+    except ValueError:
+        return None
+
+
+def _reanalyse(db: Session, worker: Worker, session_id: int) -> list[int]:
+    """Queue the finished clips of the session again (keypoints reused): new calibration."""
+    queued = []
+    for clip in _clips_of(db, session_id):
+        if clip.id is not None and transition(
+            db, clip.id, ("done", "failed"), status="queued", step="", verdict=None, error=None,
+            finished_at=None,
+        ):  # fmt: skip
+            queued.append(clip.id)
+    db.commit()
+    for clip_id in queued:
+        worker.submit(clip_id)
+    return queued
+
+
+@router.put("/sessions/{session_id}/calibration")
+def put_calibration(
+    session_id: int,
+    body: CalibrationInput,
+    db: Db,
+    settings: Config,
+    worker: Annotated[Worker, Depends(_worker)],
+) -> CalibrationResult:
+    """Save the clicked cones and re-analyse the session's clips with distances in metres."""
+    _get_session(db, session_id)
+    try:
+        scale = from_cones(body)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    path = settings.calibration_file(session_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    return CalibrationResult(scale=scale, reanalysed=_reanalyse(db, worker, session_id))
+
+
+@router.delete("/sessions/{session_id}/calibration", status_code=status.HTTP_204_NO_CONTENT)
+def delete_calibration(
+    session_id: int, db: Db, settings: Config, worker: Annotated[Worker, Depends(_worker)]
+) -> None:
+    """Forget the cones (distances fall back to the athlete profile or ratios) and re-analyse."""
+    _get_session(db, session_id)
+    path = settings.calibration_file(session_id)
+    if path.exists():
+        path.unlink()
+        _reanalyse(db, worker, session_id)
 
 
 @router.get("/sessions/{session_id}/summary")

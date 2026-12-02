@@ -43,12 +43,14 @@ export function CalibrationPanel({ sessionId, report, points, onPoints }: Props)
     distances.every((d) => Number.isFinite(d) && d >= 0) &&
     new Set(distances).size === distances.length;
   const cameraM = Number(camera.replace(",", "."));
+  const cameraOk = camera.trim() === "" || (Number.isFinite(cameraM) && cameraM > 0);
+  const ready = valid && cameraOk;
 
   const submit = () => {
-    if (!points || !valid) return;
+    if (!points || !ready) return;
     const body: CalibrationInput = {
       cones: points.map((p, i) => ({ x: p.x, y: p.y, distance_m: distances[i] ?? 0 })),
-      camera_to_cones_m: camera.trim() !== "" && cameraM > 0 ? cameraM : null,
+      camera_to_cones_m: camera.trim() === "" ? null : cameraM,
       athlete_offset_m: saved.data?.athlete_offset_m ?? HALF_LANE_M,
     };
     save.mutate(body, {
@@ -124,6 +126,9 @@ export function CalibrationPanel({ sessionId, report, points, onPoints }: Props)
               className={input + " mt-1 w-40"}
             />
           </label>
+          {!cameraOk && (
+            <p className="text-amber-700 dark:text-amber-400">{t("calibration.badCamera")}</p>
+          )}
           {points.length >= 2 && !valid && (
             <p className="text-amber-700 dark:text-amber-400">{t("calibration.invalid")}</p>
           )}
@@ -133,7 +138,7 @@ export function CalibrationPanel({ sessionId, report, points, onPoints }: Props)
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={primary} disabled={!valid || save.isPending} onClick={submit}>
+            <button type="button" className={primary} disabled={!ready || save.isPending} onClick={submit}>
               {t("calibration.save")}
             </button>
             <button

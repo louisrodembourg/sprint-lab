@@ -128,6 +128,13 @@ class Worker:
                 log.exception("athlete profile %s ignored", profile)
         return calibration, athlete
 
+    def _cones_text(self, session_id: int) -> str | None:
+        path = self._settings.calibration_file(session_id)
+        try:
+            return path.read_text("utf-8")
+        except OSError:
+            return None
+
     def _process(self, clip_id: int) -> None:
         with Session(self._engine) as db:
             clip = db.get(Clip, clip_id)
@@ -151,6 +158,7 @@ class Worker:
             )
             return
         calibration, athlete = self._inputs(session_id)
+        cones_before = self._cones_text(session_id)
         self._update(clip_id, step="browser video")
         try:
             if not (folder / PROXY).exists():  # re-analysis after a new calibration: keep it
@@ -181,6 +189,11 @@ class Worker:
                 finished_at=datetime.now(UTC),
             )
         else:
+            if self._cones_text(session_id) != cones_before:
+                # The cones changed while this clip was analysed: run it again with the new ones.
+                self._update(clip_id, status="queued", step="")
+                self.submit(clip_id)
+                return
             self._update(
                 clip_id,
                 status="done",

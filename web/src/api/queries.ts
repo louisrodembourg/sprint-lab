@@ -224,10 +224,8 @@ export function useSaveCalibration(sessionId: number) {
       return unwrap(api.PUT("/api/sessions/{session_id}/calibration", { ...path, body }));
     },
     onSuccess: () => {
-      const session = client.getQueryData<SessionRead>(keys.session(sessionId));
-      for (const clip of session?.clips ?? []) {
-        client.removeQueries({ queryKey: keys.report(clip.id) });
-      }
+      // Every report may be rewritten (the page may not hold the session to know which).
+      client.removeQueries({ queryKey: ["report"] });
       void client.invalidateQueries({ queryKey: keys.calibration(sessionId) });
       void client.invalidateQueries({ queryKey: keys.session(sessionId) });
       void client.invalidateQueries({ queryKey: ["clip"] });

@@ -21,7 +21,7 @@ from sprintlab.compare import compare_all
 from sprintlab.events.detect import body_height
 from sprintlab.events.model import StartEvents
 from sprintlab.events.pipeline import detect_events
-from sprintlab.geometry.calibration import CalibrationInput
+from sprintlab.geometry.calibration import CalibrationInput, from_cones
 from sprintlab.io.athlete import AthleteProfile
 from sprintlab.io.keypoints import PoseSequence, check_alignment
 from sprintlab.io.video import VideoReadError
@@ -254,6 +254,8 @@ def analyze(
         try:
             raw = PoseSequence.from_parquet(keypoints)
             check_alignment(video, raw)
+            if keypoints.parent == out_dir:
+                report.files["keypoints"] = keypoints.name
         except (ValueError, OSError) as exc:  # stale file (clip re-filmed / trimmed): recompute
             report.reasons.append(_STALE_KEYPOINTS.with_detail(str(exc)))
             raw = None
@@ -312,15 +314,15 @@ def analyze(
     report.reasons += [_EVENT_WARNING.with_detail(w) for w in report.events.warnings]
 
     step("metrics")
-    try:
-        report.metrics, report.noise_px, report.scale = compute_metrics(
-            timed, report.events, calibration=calibration, athlete=athlete
-        )
-    except ValueError as exc:  # unusable cones: analyse without metres, say why
-        report.reasons.append(_BAD_CALIBRATION.with_detail(str(exc)))
-        report.metrics, report.noise_px, report.scale = compute_metrics(
-            timed, report.events, athlete=athlete
-        )
+    if calibration is not None:
+        try:
+            from_cones(calibration)
+        except ValueError as exc:  # unusable cones: analyse without them, say why
+            report.reasons.append(_BAD_CALIBRATION.with_detail(str(exc)))
+            calibration = None
+    report.metrics, report.noise_px, report.scale = compute_metrics(
+        timed, report.events, calibration=calibration, athlete=athlete
+    )
     # Metres need a scale: without one they are not "missing", they were never measurable.
     expected = [
         m
@@ -336,8 +338,7 @@ def analyze(
         report.verdict = "inconclusive"
         report.reasons.append(
             _FEW_METRICS.with_detail(
-                f"{len(measured)}/{len(report.metrics)} measurable, "
-                f"median confidence {median_conf:.2f}"
+                f"{len(measured)}/{len(expected)} measurable, median confidence {median_conf:.2f}"
             )
         )
     else:

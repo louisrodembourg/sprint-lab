@@ -224,7 +224,11 @@ describe("calibration", () => {
     if (second === undefined) throw new Error("second cone missing");
     await userEvent.clear(second);
     await userEvent.type(second, "0");
-    expect(within(panel).getByText(/distance différente/)).toBeInTheDocument();
+    expect(within(panel).getByText(/différente des autres/)).toBeInTheDocument();
+    await userEvent.clear(second);
+    await userEvent.type(second, "5");
+    await userEvent.type(within(panel).getByRole("textbox", { name: /Distance caméra/ }), "8 m");
+    expect(within(panel).getByText(/un nombre de mètres/)).toBeInTheDocument();
     expect(within(panel).getByRole("button", { name: "Enregistrer et réanalyser" })).toBeDisabled();
   });
 });

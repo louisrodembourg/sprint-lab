@@ -509,12 +509,16 @@ def session(
     calibration, profile = _scale_inputs(cones, athlete)
     # New cones: recompute the metrics (the keypoints are still reused).
     reuse_reports = reuse and calibration is None
+    seg = profile.segments if profile is not None else None
+    source = "anthropometric" if seg is not None and seg.thigh and seg.shank else None
     starts = []
     for video in videos:
         # One folder per session: start_1 of two sessions never share a cached report.
         out_dir = DERIVED / "sessions" / day / video.stem
         saved = out_dir / "report.json"
         report = Report.load(saved) if reuse_reports and saved.exists() else None
+        if report is not None and (report.scale.method if report.scale else None) != source:
+            report = None  # the scale source changed (profile added, cones removed): recompute
         if report is not None and report.start_type != start_type:
             console.print(f"{video.name}: analysed earlier as {report.start_type}, re-analysing")
             report = None

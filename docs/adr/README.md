@@ -18,3 +18,4 @@ Short records of structural choices (context, options, decision, consequences). 
 | [0011](0011-packaging-and-e2e.md) | Packaging (Docker) and end-to-end tests | Accepted |
 | [0012](0012-elite-clip-library.md) | Elite clip library: local storage, slow-motion timing, usage verdicts | Accepted |
 | [0013](0013-video-elite-profile.md) | Elite profile from videos: aggregation and priority over the literature | Accepted |
+| [0014](0014-session-variability.md) | Within-athlete variability over a session and the minimal real change | Accepted |

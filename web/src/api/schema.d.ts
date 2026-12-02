@@ -289,6 +289,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Session Summary
+         * @description The athlete's own variability over the analysed starts of the session, per start type.
+         *
+         *     Starts are labelled by clip id, in upload order; unfinished clips are not included yet.
+         */
+        get: operations["session_summary_api_sessions__session_id__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -624,6 +646,55 @@ export interface components {
             /** Value */
             value: number | null;
         };
+        /** MetricVariability */
+        MetricVariability: {
+            /**
+             * Cv
+             * @description SD / |mean|, None when the mean is ~0
+             */
+            cv: number | null;
+            /** Mean */
+            mean: number;
+            /** Metric Id */
+            metric_id: string;
+            /**
+             * Minimal Difference
+             * @description SEM x 1.96 x sqrt(2) (Weir 2005, eq. 13)
+             */
+            minimal_difference: number;
+            /**
+             * N
+             * @description starts where the metric was measured
+             */
+            n: number;
+            /**
+             * Sd
+             * @description SD of the athlete's starts = SEM (Weir 2005, p. 237)
+             */
+            sd: number;
+            /**
+             * Trend
+             * @description a trend (fatigue / learning) at alpha 0.10: not just noise
+             */
+            trend: boolean;
+            /** Trend P */
+            trend_p: number | null;
+            /**
+             * Trend Per Start
+             * @description slope of the value over the order of the starts
+             */
+            trend_per_start: number;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "deg" | "s" | "m" | "ratio";
+            /**
+             * Values
+             * @description one per start, in session order
+             */
+            values: (number | null)[];
+        };
         /**
          * PoseTrack
          * @description The athlete's filtered keypoints for the web overlay, in upright source pixels.
@@ -868,6 +939,36 @@ export interface components {
             video?: string | null;
             /** Warnings */
             warnings?: string[];
+        };
+        /** StartTypeSummary */
+        StartTypeSummary: {
+            /**
+             * Left Out
+             * @description inconclusive starts, not used
+             */
+            left_out: string[];
+            /** Metrics */
+            metrics: components["schemas"]["MetricVariability"][];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Start Type
+             * @enum {string}
+             */
+            start_type: "blocks" | "three_point";
+            /**
+             * Starts
+             * @description labels of the conclusive starts used
+             */
+            starts: string[];
+            /**
+             * Typical Start
+             * @description the start closest to the session (smallest mean |value - mean| / SD)
+             */
+            typical_start: string | null;
         };
         /**
          * Status
@@ -1453,6 +1554,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    session_summary_api_sessions__session_id__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartTypeSummary"][];
+                };
             };
             /** @description Validation Error */
             422: {

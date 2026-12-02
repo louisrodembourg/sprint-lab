@@ -38,9 +38,9 @@ need real videos → "Pending real data" below).
 ## Pending real data (from Phase 1, done as soon as a protocol session is filmed)
 - [ ] Analyse a protocol session end to end; validate the camera-motion threshold on tripod clips
 - [ ] Calibration cascade (PR 3b) + clip metadata, 2D CoM (de Leva 1996), touchdown distance, block-exit velocity
-- [ ] Within-athlete variability across the starts of a session
 - [ ] ~150 hand-annotated frames + hand-labelled events; pose and real-video event benchmarks
-- [ ] Progression: intra-individual variability (3–5 starts/session), MDC-based significance, best-start comparison, 5/10 m split proxy, PDF report (from Phase 3)
+- [x] Within-athlete variability over a session: SD (= SEM), minimal real change (Weir 2005), trend, typical start (`sprintlab session`, session page, ADR 0014) — to validate on the first protocol session
+- [ ] Progression: best-start comparison, 5/10 m split proxy, PDF report (from Phase 3)
 
 ## Phase 2 — Web app MVP (FastAPI + React) ✅ closed (2026-11-30)
 - [x] API: sessions, clip upload, analysis worker + SSE progress, reports (ADR 0009)

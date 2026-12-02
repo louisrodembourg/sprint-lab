@@ -9,6 +9,8 @@ export const keys = {
   health: ["health"] as const,
   sessions: ["sessions"] as const,
   session: (id: number) => ["sessions", id] as const,
+  /** `done`: the finished clips, so the summary is re-read when an analysis ends. */
+  summary: (id: number, done: string) => ["summary", id, done] as const,
   report: (clipId: number) => ["report", clipId] as const,
   clip: (clipId: number) => ["clip", clipId] as const,
   track: (clipId: number) => ["track", clipId] as const,
@@ -50,6 +52,26 @@ export function useReport(clipId: number, enabled: boolean) {
       unwrap(api.GET("/api/clips/{clip_id}/report", { params: { path: { clip_id: clipId } }, signal })),
     enabled,
     staleTime: Infinity, // a report never changes once written
+  });
+}
+
+/** The athlete's own variability over the analysed starts of a session (per start type). */
+export function useSessionSummary(session: SessionRead) {
+  const done = session.clips
+    .filter((c) => c.status === "done")
+    .map((c) => c.id)
+    .join(",");
+  return useQuery({
+    queryKey: keys.summary(session.id, done),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/sessions/{session_id}/summary", {
+          params: { path: { session_id: session.id } },
+          signal,
+        }),
+      ),
+    enabled: done !== "",
+    staleTime: Infinity, // the key changes when a clip finishes
   });
 }
 

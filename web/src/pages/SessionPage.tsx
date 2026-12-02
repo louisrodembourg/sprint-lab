@@ -7,6 +7,7 @@ import { useSessionProgress } from "../api/progress";
 import { useDeleteSession, useSession } from "../api/queries";
 import { ClipRow } from "../components/ClipRow";
 import { ConfirmButton } from "../components/ConfirmButton";
+import { SessionSummary } from "../components/SessionSummary";
 import { card } from "../components/ui";
 import { UploadZone } from "../components/UploadZone";
 import { errorText } from "../errors";
@@ -94,6 +95,7 @@ function SessionView({ session: s }: { session: SessionRead }) {
           </ul>
         )}
       </section>
+      <SessionSummary session={s} />
     </div>
   );
 }

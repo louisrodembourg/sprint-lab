@@ -38,9 +38,12 @@ returns *inconclusive* ("the camera moved") if it drifts: every timing assumes a
 4. Note for each start: block settings (front/rear block distance from the line), how it felt, any hand/gate time, wind, shoes.
 
 **Without blocks (three-point start)?** Same setup and camera position. Analyse with
-`sprintlab analyze <video> --start three-point`: the set position and push are measured but not
-compared with the elite references (all published ones are block starts); the first steps are still
-compared, flagged as block-start references.
+`sprintlab analyze <video> --start three-point`: metrics without a published three-point reference
+are compared with the closest one (crouch start without blocks, else block starts for the first
+steps), always flagged as borrowed; set-position angles are not compared.
+
+**Whole session:** `sprintlab session data/raw/own/<date>/ --start three-point` analyses every start
+and reports your consistency (SD, minimal real change) — at least 3 conclusive starts are needed.
 
 ## 5. Transfer and check
 - Transfer the **original files** (AirDrop with *All Photos Data* / USB). **Never via WhatsApp or social apps** — they recompress and change the frame rate.

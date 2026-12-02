@@ -251,3 +251,53 @@ describe("session page", () => {
     expect(FakeEventSource.open("/api/sessions/2/progress")).not.toBe(first);
   });
 });
+
+describe("session summary", () => {
+  it("shows the athlete's own variability and the most typical start", async () => {
+    const done = (id: number, name: string): ClipRead => ({
+      ...clip(),
+      id,
+      session_id: 2,
+      filename: name,
+      start_type: "three_point",
+      status: "done",
+      verdict: "ok",
+    });
+    withSession({
+      ...EMPTY,
+      clips: [done(21, "start_1.mov"), done(22, "start_2.mov"), done(23, "start_3.mov")],
+    });
+    const metric = {
+      metric_id: "contact_time_1",
+      unit: "s",
+      n: 3,
+      mean: 0.2,
+      sd: 0.01,
+      cv: 0.05,
+      minimal_difference: 0.0277,
+      trend_per_start: 0.012,
+      trend_p: 0.05,
+      trend: true,
+      values: [0.19, 0.2, 0.21],
+    };
+    const summary = {
+      start_type: "three_point",
+      starts: ["21", "22", "23"],
+      left_out: [],
+      typical_start: "22",
+      note: "",
+      metrics: [metric],
+    };
+    server.use(http.get(url("/api/sessions/2/summary"), () => HttpResponse.json([summary])));
+    renderApp("/sessions/2");
+    const section = await screen.findByRole("region", { name: "Régularité de la séance" });
+    expect(within(section).getByText(/3 départs analysés/)).toBeInTheDocument();
+    expect(within(section).getByText("0,028 s")).toBeInTheDocument();
+    expect(within(section).getByText(/\+0,012 s par départ \(fatigue/)).toBeInTheDocument();
+    expect(within(section).getByText(/représentatif : start_2\.mov/)).toBeInTheDocument();
+    expect(within(section).getByRole("link", { name: "Le comparer" })).toHaveAttribute(
+      "href",
+      "/compare?a=22",
+    );
+  });
+});

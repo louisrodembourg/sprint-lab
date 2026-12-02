@@ -37,9 +37,14 @@ répond « non concluant » (« la caméra a bougé ») s'il dérive : tous les 
 4. Note pour chaque départ : réglages des blocs (distance du bloc avant et du bloc arrière à la ligne), ressenti, temps chronométré éventuel (main ou cellules), vent, chaussures.
 
 **Sans blocs (départ trois appuis) ?** Même installation, même position du téléphone. Lance
-l'analyse avec `sprintlab analyze <vidéo> --start three-point` : la position de départ et la poussée
-sont mesurées mais pas comparées aux élites (toutes les références publiées sont des départs en
-blocs) ; les premiers appuis restent comparés, signalés comme références « départs en blocs ».
+l'analyse avec `sprintlab analyze <vidéo> --start three-point` : les mesures sans référence trois
+appuis publiée sont comparées à la référence la plus proche (départ accroupi sans blocs, sinon
+départs en blocs pour les premiers appuis), toujours signalée comme empruntée ; les angles de la
+position de départ ne sont pas comparés.
+
+**Toute la séance :** `sprintlab session data/raw/own/<date>/ --start three-point` analyse chaque
+départ et donne ta régularité (écart-type, changement minimal réel) — il faut au moins 3 départs
+concluants.
 
 ## 5. Transfert et contrôle
 - Transfère les **fichiers originaux** (AirDrop avec l'option *Toutes les données de photos*, ou câble USB). **Jamais via WhatsApp ni un réseau social** : ils recompressent la vidéo et changent le fps.

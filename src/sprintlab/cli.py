@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
 import typer
 from rich.console import Console
+from rich.status import Status as Status_
 from rich.table import Table
 
 from sprintlab.io.athlete import load_athlete
@@ -409,6 +411,119 @@ def analyze(
     console.print(f"[green]saved[/] {out_dir / 'report.html'}")
     if report.verdict == "inconclusive":
         raise typer.Exit(code=EXIT_UNREADABLE)
+
+
+VIDEO_SUFFIXES = frozenset({".mov", ".mp4", ".m4v"})
+
+
+def _natural(path: Path) -> list[object]:
+    """``start_2`` before ``start_10``."""
+    import re
+
+    return [int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", path.stem)]
+
+
+def _status_updater(status: Status_, name: str) -> Callable[[str], None]:
+    return lambda msg: status.update(f"{name}: {msg}")
+
+
+@app.command()
+def session(
+    folder: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
+    start: Annotated[str, typer.Option(help="Start type: blocks or three-point")] = "blocks",
+    lang: Annotated[str, typer.Option(help="Language of the reasons: fr or en")] = "fr",
+    size: Annotated[str, typer.Option(help="RTMPose size: m (fast) or x (accurate)")] = "m",
+    reuse: Annotated[
+        bool, typer.Option(help="Reuse reports and keypoints of a previous analysis")
+    ] = True,
+) -> None:
+    """Analyse every start of a session folder and report the athlete's own variability.
+
+    Per metric (>= 3 conclusive starts): mean, SD (= SEM, Weir 2005), CV, the minimal difference
+    to call a change real (SEM x 1.96 x sqrt 2) and a fatigue / learning trend over the starts.
+    """
+    import json
+
+    from sprintlab.analyze import analyze as run_analysis
+    from sprintlab.report.html import Lang, metric_name
+    from sprintlab.report.model import Report
+    from sprintlab.session import Start, still_significant, summarise, within_sd
+
+    if lang not in ("fr", "en"):
+        raise typer.BadParameter("lang must be fr or en")
+    if size not in ("m", "x"):
+        raise typer.BadParameter("size must be m or x")
+    start_type = _start_type(start)
+    videos = sorted(
+        (p for p in folder.iterdir() if p.suffix.lower() in VIDEO_SUFFIXES), key=_natural
+    )
+    if not videos:
+        console.print(f"[red]no video in {folder}[/] (.mov, .mp4, .m4v)")
+        raise typer.Exit(1)
+    stems = [v.stem for v in videos]
+    if len(set(stems)) != len(stems):
+        console.print(f"[red]two videos share a name in {folder}[/] (e.g. start_1.mov and .mp4)")
+        raise typer.Exit(1)
+    day = folder.resolve().name
+    starts = []
+    for video in videos:
+        # One folder per session: start_1 of two sessions never share a cached report.
+        out_dir = DERIVED / "sessions" / day / video.stem
+        saved = out_dir / "report.json"
+        report = Report.load(saved) if reuse and saved.exists() else None
+        if report is not None and report.start_type != start_type:
+            console.print(f"{video.name}: analysed earlier as {report.start_type}, re-analysing")
+            report = None
+        if report is None:
+            kp = out_dir / "keypoints.parquet"
+            with console.status(f"{video.name}: analysing") as status:
+                report = run_analysis(
+                    video,
+                    out_dir,
+                    keypoints=kp if reuse and kp.exists() else None,
+                    lang="fr" if lang == "fr" else "en",
+                    pose_size="m" if size == "m" else "x",
+                    start_type=start_type,
+                    render=False,
+                    progress=_status_updater(status, video.name),
+                )
+        console.print(f"{video.name}: {report.verdict}")
+        if report.verdict != "ok":
+            for r in report.reasons:
+                console.print(f"  - {r.fr if lang == 'fr' else r.en}")
+        starts.append(Start(video.stem, report))
+
+    summaries = summarise(starts)
+    language: Lang = "fr" if lang == "fr" else "en"
+    payload = []
+    for s in summaries:
+        console.print(f"\n[bold]{s.start_type}[/]: {len(s.starts)} conclusive starts")
+        if s.note:
+            console.print(f"[yellow]{s.note}[/]")
+        table = Table("metric", "n", "mean", "SD (SEM)", "CV", "min. real change", "trend")
+        for m in s.metrics:
+            trend = f"{m.trend_per_start:+.3g}/start" + (" [yellow]![/]" if m.trend else "")
+            table.add_row(
+                metric_name(m.metric_id, language),
+                str(m.n),
+                f"{m.mean:.3g} {m.unit}",
+                f"{m.sd:.3g}",
+                "-" if m.cv is None else f"{m.cv:.1%}",
+                f"{m.minimal_difference:.3g} {m.unit}",
+                trend,
+            )
+        if s.metrics:
+            console.print(table)
+        if s.typical_start:
+            console.print(f"most typical start: {s.typical_start}")
+        own = within_sd(s)
+        reports = {st.label: st.report for st in starts}
+        significant = {label: still_significant(reports[label], own) for label in s.starts}
+        payload.append({**s.model_dump(), "significant_with_own_variability": significant})
+    out = DERIVED / f"session-{day}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    console.print(f"[green]saved[/] {out}")
 
 
 @app.command("ingest-elite")

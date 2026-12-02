@@ -125,7 +125,9 @@ def compare(
     else:
         score = z if reference.better == "higher" else -z
         reading = "better" if score >= 0 else "worse"
-    noise = math.hypot(value.uncertainty or 0.0, within_sd or 0.0)
+    # The SD of the athlete's own starts already contains the measurement noise (ADR 0014):
+    # take the larger of the two, never their sum.
+    noise = max(value.uncertainty or 0.0, within_sd or 0.0)
     threshold = max(reference.sd, noise)
     exceeds = abs(diff) > threshold
     if not exceeds:

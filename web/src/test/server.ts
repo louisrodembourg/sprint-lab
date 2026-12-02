@@ -60,4 +60,5 @@ export const server = setupServer(
   http.get(url("/api/health"), () => HttpResponse.json({ status: "ok" })),
   http.get(url("/api/sessions"), () => HttpResponse.json([SESSION])),
   http.get(url("/api/elite"), () => HttpResponse.json([])),
+  http.get(url("/api/sessions/:id/summary"), () => HttpResponse.json([])),
 );

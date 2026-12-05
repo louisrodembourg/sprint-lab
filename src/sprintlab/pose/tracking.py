@@ -4,6 +4,10 @@ Detections are linked into tracks by bounding-box overlap between consecutive fr
 is the track that is present longest, largest in the image and whose **limbs move the most**
 relative to body size: limb motion separates a sprinter (or a treadmill runner) from a larger but
 static coach or spectator. Tracks whose box is mostly cut by the image border are penalised.
+
+Limb motion is how fast a person moves *when they move* (ADR 0016): a sprinter holds the set
+position for most of a clip, so any statistic over all frames (median, percentile) lets a runner
+crossing the image for 2 s win over the athlete visible for 20 s (seen on real footage).
 """
 
 from __future__ import annotations
@@ -18,10 +22,17 @@ from sprintlab.pose.base import Detection, FloatArray
 IOU_LINK = 0.3
 #: Only keypoints above this confidence count for limb motion (hallucinated joints jitter).
 MOTION_MIN_CONF = 0.5
-#: Limb motion is this percentile of the per-frame motion, not the median: a sprinter holds the
-#: set position (still) for most of a clip, and a median then lets a runner crossing the image
-#: for 2 s win over the athlete visible for 20 s (seen on real footage, IMG_6520).
-MOTION_PERCENTILE = 90
+#: Keypoints are compared this far apart in time, not frame to frame: per-frame keypoint jitter
+#: does not shrink with the frame rate, so a fixed lag keeps speeds comparable at 30 and 240 fps.
+MOTION_LAG_S = 0.1
+#: A sample counts as moving above this mean keypoint speed (body heights per second). A still
+#: athlete's keypoint jitter is ~0.1 h/s over the lag; a sprinter's limbs exceed 2 h/s.
+MOVING_SPEED_H = 0.5
+#: Movement must last this long without interruption (seconds): single-frame spikes (left/right
+#: swaps, a bad link while two people overlap) never do, however frequent.
+MIN_MOVING_S = 0.3
+#: Frame period assumed when no frame times are given (tests, synthetic input).
+DEFAULT_FRAME_DT = 1 / 30
 MAX_GAP_FRAMES = 5
 STITCH_MAX_GAP_FRAMES = 15
 STITCH_MAX_OVERLAP_FRAMES = 5
@@ -47,27 +58,54 @@ class Track:
     def last_bbox(self) -> FloatArray:
         return self.detections[-1].bbox
 
-    def limb_motion(self) -> float:
-        """High percentile of the frame-to-frame displacement of *confident* keypoints, relative
-        to box height (``MOTION_PERCENTILE``: how much the person moves when they move).
+    def limb_motion(self, times: FloatArray | None = None) -> float:
+        """Median speed of *confident* keypoints while the person moves, in body heights per
+        second, over continuous movements of at least ``MIN_MOVING_S``; 0 when there is none.
 
+        ``times`` are the frame times (s) indexed by frame; without them frames are assumed
+        ``DEFAULT_FRAME_DT`` apart. Each detection is compared with the first one at least
+        ``MOTION_LAG_S`` later (pairs more than twice the lag apart are skipped: detection gap).
         Low-confidence keypoints are ignored: on a partially visible or static person they are
         hallucinated and jitter from frame to frame, which would look like motion.
         """
         if len(self.detections) < 2:
             return 0.0
+        frames = np.asarray(self.frames)
+        t = times[frames] if times is not None else frames * DEFAULT_FRAME_DT
+        j = np.arange(len(t))
+        k = np.searchsorted(t, t + MOTION_LAG_S - 1e-9)
+        ok = k < len(t)
+        j, k = j[ok], k[ok]
+        dt = t[k] - t[j]
+        keep = dt <= 2 * MOTION_LAG_S
+        j, k, dt = j[keep], k[keep], dt[keep]
+        if j.size == 0:
+            return 0.0
         kp = np.stack([d.keypoints for d in self.detections])
         sc = np.stack([d.scores for d in self.detections])
         heights = np.array([d.height for d in self.detections])
-        both = (sc[1:] >= MOTION_MIN_CONF) & (sc[:-1] >= MOTION_MIN_CONF)
-        dist = np.linalg.norm(np.diff(kp, axis=0), axis=-1)
+        both = (sc[j] >= MOTION_MIN_CONF) & (sc[k] >= MOTION_MIN_CONF)
+        dist = np.linalg.norm(kp[k] - kp[j], axis=-1)
         n_ok = both.sum(axis=1)
         valid = n_ok > 0
         if not valid.any():
             return 0.0
         step = (dist * both).sum(axis=1)[valid] / n_ok[valid]
-        rel = step / np.maximum(heights[1:][valid], 1e-6)
-        return float(np.percentile(rel, MOTION_PERCENTILE))
+        speed = step / np.maximum(heights[j][valid], 1e-6) / dt[valid]
+        # Each sample stands for one frame period (the lag windows overlap): only continuous runs
+        # of movement lasting MIN_MOVING_S count, so even frequent isolated spikes never do.
+        period = np.diff(t)
+        frame_dt = float(np.median(period)) if period.size else DEFAULT_FRAME_DT
+        min_run = max(1, int(np.ceil(MIN_MOVING_S / frame_dt - 1e-9)))
+        moving = speed > MOVING_SPEED_H
+        kept = np.zeros_like(moving)
+        edges = np.flatnonzero(np.diff(np.concatenate([[0], moving.astype(np.int8), [0]])))
+        for start, stop in zip(edges[::2], edges[1::2], strict=True):
+            if stop - start >= min_run:
+                kept[start:stop] = True
+        if not kept.any():
+            return 0.0
+        return float(np.median(speed[kept]))
 
     def mean_confidence(self) -> float:
         return float(np.mean([d.scores.mean() for d in self.detections]))
@@ -87,10 +125,12 @@ class Track:
         ]
         return float(np.mean(touches))
 
-    def score(self, image_size: tuple[int, int] | None = None) -> float:
+    def score(
+        self, image_size: tuple[int, int] | None = None, times: FloatArray | None = None
+    ) -> float:
         """Presence x height x (limb motion + floor) x mean confidence x border penalty."""
         median_h = float(np.median([d.height for d in self.detections]))
-        motion = self.limb_motion() + 1e-3  # floor so single-frame tracks still rank by size
+        motion = self.limb_motion(times) + 1e-3  # floor so single-frame tracks still rank by size
         penalty = 1.0 - 0.8 * self.border_fraction(image_size)
         return len(self.frames) * median_h * motion * self.mean_confidence() * penalty
 
@@ -124,19 +164,23 @@ def build_tracks(per_frame: Sequence[Sequence[Detection]]) -> list[Track]:
 
 
 def select_athlete(
-    per_frame: Sequence[Sequence[Detection]], image_size: tuple[int, int] | None = None
+    per_frame: Sequence[Sequence[Detection]],
+    image_size: tuple[int, int] | None = None,
+    times: Sequence[float] | None = None,
 ) -> list[Detection | None]:
     """The athlete's detection for every frame (``None`` where the athlete is not detected).
 
-    ``image_size`` is ``(width, height)``; when given, truncated tracks are penalised. The best
-    track is then extended with whole tracks that continue it (see ``stitch``); frames that no
+    ``image_size`` is ``(width, height)``; when given, truncated tracks are penalised. ``times``
+    are the decoded-frame times (s), one per frame, used to measure limb speed in real time. The
+    best track is then extended with whole tracks that continue it (see ``stitch``); frames that no
     compatible track covers stay ``None`` rather than being guessed.
     """
     out: list[Detection | None] = [None] * len(per_frame)
     tracks = build_tracks(per_frame)
     if not tracks:
         return out
-    best = max(tracks, key=lambda t: t.score(image_size))
+    t = np.asarray(times, dtype=np.float64) if times is not None else None
+    best = max(tracks, key=lambda tr: tr.score(image_size, t))
     for track in stitch(best, tracks):
         for frame_idx, det in zip(track.frames, track.detections, strict=True):
             out[frame_idx] = det

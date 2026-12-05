@@ -18,6 +18,10 @@ from sprintlab.pose.base import Detection, FloatArray
 IOU_LINK = 0.3
 #: Only keypoints above this confidence count for limb motion (hallucinated joints jitter).
 MOTION_MIN_CONF = 0.5
+#: Limb motion is this percentile of the per-frame motion, not the median: a sprinter holds the
+#: set position (still) for most of a clip, and a median then lets a runner crossing the image
+#: for 2 s win over the athlete visible for 20 s (seen on real footage, IMG_6520).
+MOTION_PERCENTILE = 90
 MAX_GAP_FRAMES = 5
 STITCH_MAX_GAP_FRAMES = 15
 STITCH_MAX_OVERLAP_FRAMES = 5
@@ -44,7 +48,8 @@ class Track:
         return self.detections[-1].bbox
 
     def limb_motion(self) -> float:
-        """Median frame-to-frame displacement of *confident* keypoints, relative to box height.
+        """High percentile of the frame-to-frame displacement of *confident* keypoints, relative
+        to box height (``MOTION_PERCENTILE``: how much the person moves when they move).
 
         Low-confidence keypoints are ignored: on a partially visible or static person they are
         hallucinated and jitter from frame to frame, which would look like motion.
@@ -62,7 +67,7 @@ class Track:
             return 0.0
         step = (dist * both).sum(axis=1)[valid] / n_ok[valid]
         rel = step / np.maximum(heights[1:][valid], 1e-6)
-        return float(np.median(rel))
+        return float(np.percentile(rel, MOTION_PERCENTILE))
 
     def mean_confidence(self) -> float:
         return float(np.mean([d.scores.mean() for d in self.detections]))

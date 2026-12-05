@@ -33,6 +33,27 @@ def test_moving_athlete_beats_larger_static_person() -> None:
     assert all(d is not None and d.center[0] < 300 for d in chosen)
 
 
+def test_athlete_holding_the_set_position_beats_a_runner_crossing_briefly() -> None:
+    # Seen on real footage (IMG_6520): the athlete is still for most of the clip, then starts;
+    # a larger runner crosses the image fast for a few frames. A median motion picked the runner.
+    per_frame: list[list[Detection]] = []
+    for i in range(200):
+        still = i < 170
+        athlete = detection(
+            150 + (0 if still else 6 * (i - 170)),
+            100,
+            200,
+            phase=0.0 if still else 0.5 * i,
+            conf=0.8,
+        )
+        frame = [athlete]
+        if 20 <= i < 40:
+            frame.append(detection(300 + 20 * (i - 20), 40, 300, phase=0.6 * i, conf=0.8))
+        per_frame.append(frame)
+    chosen = select_athlete(per_frame, image_size=(1200, 480))
+    assert all(d is not None and d.bbox[3] - d.bbox[1] < 250 for d in chosen)
+
+
 def test_truncated_track_is_penalised() -> None:
     # Two equally moving people; one is cut by the left image border on every frame.
     per_frame = [

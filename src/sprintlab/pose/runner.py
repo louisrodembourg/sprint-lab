@@ -32,7 +32,7 @@ def run_pose(
         if progress is not None:
             progress(index + 1, probe.n_frames)
 
-    athlete = select_athlete(per_frame, image_size)
+    athlete = select_athlete(per_frame, image_size, times)
     k = len(model.keypoint_names)
     n = len(frames)
     xy = np.full((n, k, 2), np.nan)

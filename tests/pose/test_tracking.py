@@ -33,6 +33,69 @@ def test_moving_athlete_beats_larger_static_person() -> None:
     assert all(d is not None and d.center[0] < 300 for d in chosen)
 
 
+def _sprint_start(n: int, moving: int, fps: float) -> list[Detection]:
+    """An athlete still for ``n - moving`` frames, then sprinting (2.7 body heights/s)."""
+    out = []
+    for i in range(n):
+        run = max(0, i - (n - moving)) / fps  # seconds since the start
+        out.append(detection(150 + 540 * run, 100, 200, phase=15 * run, conf=0.8))
+    return out
+
+
+@pytest.mark.parametrize(
+    ("n", "moving", "fps"),
+    [(200, 30, 30.0), (600, 30, 30.0), (200, 15, 30.0), (4800, 360, 240.0)],
+)
+def test_athlete_holding_the_set_position_beats_a_runner_crossing_briefly(
+    n: int, moving: int, fps: float
+) -> None:
+    # Seen on real footage: the athlete is still for most of the clip (here 5-15 % moving), then
+    # starts; a larger runner crosses the image fast for 0.7 s. Any statistic over all frames of
+    # the athlete (median, 90th percentile) picked the runner.
+    athlete = _sprint_start(n, moving, fps)
+    crossing = range(int(0.7 * fps), int(1.4 * fps))
+    per_frame: list[list[Detection]] = []
+    for i in range(n):
+        frame = [athlete[i]]
+        if i in crossing:
+            run = (i - crossing[0]) / fps
+            frame.append(detection(300 + 900 * run, 40, 300, phase=18 * run, conf=0.8))
+        per_frame.append(frame)
+    times = [i / fps for i in range(n)]
+    chosen = select_athlete(per_frame, image_size=(1200, 480), times=times)
+    assert all(d is not None and d.bbox[3] - d.bbox[1] < 250 for d in chosen)
+
+
+def test_athlete_beats_a_larger_spectator_who_walks_for_a_few_seconds() -> None:
+    # Spectator 1.5x taller in the image, present all clip, walking 2.7 s (0.6 body heights/s).
+    n, fps = 600, 30.0
+    athlete = _sprint_start(n, 30, fps)
+    per_frame: list[list[Detection]] = []
+    for i in range(n):
+        walk = min(max(0, i - 100), 80) / fps
+        spectator = detection(800 + 180 * walk, 20, 300, phase=4 * walk, conf=0.8)
+        per_frame.append([athlete[i], spectator])
+    chosen = select_athlete(per_frame, image_size=(2000, 480))
+    assert all(d is not None and d.bbox[3] - d.bbox[1] < 250 for d in chosen)
+
+
+def test_frequent_isolated_keypoint_spikes_are_not_movement() -> None:
+    # A static, larger, confident spectator whose keypoints jump on 1 frame in 8 (left/right swaps,
+    # bad links): never a continuous movement, so the athlete still wins.
+    rng = np.random.default_rng(1)
+    n, fps = 600, 30.0
+    athlete = _sprint_start(n, 30, fps)
+    per_frame: list[list[Detection]] = []
+    for i in range(n):
+        spectator = detection(800, 20, 300, conf=0.9)
+        if i % 8 == 0:
+            jump = spectator.keypoints + rng.normal(0, 60, spectator.keypoints.shape)
+            spectator = Detection(bbox=spectator.bbox, keypoints=jump, scores=spectator.scores)
+        per_frame.append([athlete[i], spectator])
+    chosen = select_athlete(per_frame, image_size=(2000, 480))
+    assert all(d is not None and d.bbox[3] - d.bbox[1] < 250 for d in chosen)
+
+
 def test_truncated_track_is_penalised() -> None:
     # Two equally moving people; one is cut by the left image border on every frame.
     per_frame = [

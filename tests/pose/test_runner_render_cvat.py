@@ -25,6 +25,26 @@ def test_run_pose_uses_frame_timestamps_and_records_provenance(tmp_path: Path) -
     assert seq.meta["image_size"] == [320, 180]
 
 
+def test_run_pose_selects_the_athlete_in_real_time_for_slow_motion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Limb speed thresholds are in real seconds: a slow motion must not look 8x slower.
+    import sprintlab.pose.runner as runner
+
+    seen: list[list[float]] = []
+    real_select = runner.select_athlete
+
+    def spy(per_frame, image_size=None, times=None):  # type: ignore[no-untyped-def]
+        seen.append(list(times))
+        return real_select(per_frame, image_size, times)
+
+    monkeypatch.setattr(runner, "select_athlete", spy)
+    video = write_video(tmp_path / "v.mp4", constant(30, 6))
+    seq = run_pose(video, FakePoseModel(), time_scale=1 / 8)
+    np.testing.assert_allclose(seen[0], np.asarray(read_timestamps(video)) / 8)
+    np.testing.assert_allclose(seq.t, read_timestamps(video))  # returned times stay video time
+
+
 def test_run_pose_feeds_upright_images(tmp_path: Path) -> None:
     video = write_video(tmp_path / "portrait.mp4", constant(60, 5), rotation_deg=90)
     model = FakePoseModel()

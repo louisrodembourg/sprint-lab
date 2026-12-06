@@ -31,6 +31,8 @@ MOVING_SPEED_H = 0.5
 #: Movement must last this long without interruption (seconds): single-frame spikes (left/right
 #: swaps, a bad link while two people overlap) never do, however frequent.
 MIN_MOVING_S = 0.3
+#: Tracks (longest x largest, and best scored) from which stitched chains are scored.
+CHAIN_SEEDS = 10
 #: Frame period assumed when no frame times are given (tests, synthetic input).
 DEFAULT_FRAME_DT = 1 / 30
 MAX_GAP_FRAMES = 5
@@ -98,11 +100,23 @@ class Track:
         frame_dt = float(np.median(period)) if period.size else DEFAULT_FRAME_DT
         min_run = max(1, int(np.ceil(MIN_MOVING_S / frame_dt - 1e-9)))
         moving = speed > MOVING_SPEED_H
+        # A run is broken where samples are missing (detection gap, no confident keypoint): two
+        # short movements on either side of a dropout are never joined into one.
+        frame_of = frames[j][valid]
         kept = np.zeros_like(moving)
-        edges = np.flatnonzero(np.diff(np.concatenate([[0], moving.astype(np.int8), [0]])))
-        for start, stop in zip(edges[::2], edges[1::2], strict=True):
-            if stop - start >= min_run:
-                kept[start:stop] = True
+        start: int | None = None
+        for i in range(len(moving) + 1):
+            goes_on = (
+                i < len(moving)
+                and moving[i]
+                and start is not None
+                and frame_of[i] - frame_of[i - 1] == 1
+            )
+            if goes_on:
+                continue
+            if start is not None and i - start >= min_run:
+                kept[start:i] = True
+            start = i if i < len(moving) and moving[i] else None
         if not kept.any():
             return 0.0
         return float(np.median(speed[kept]))
@@ -171,20 +185,41 @@ def select_athlete(
     """The athlete's detection for every frame (``None`` where the athlete is not detected).
 
     ``image_size`` is ``(width, height)``; when given, truncated tracks are penalised. ``times``
-    are the decoded-frame times (s), one per frame, used to measure limb speed in real time. The
-    best track is then extended with whole tracks that continue it (see ``stitch``); frames that no
-    compatible track covers stay ``None`` rather than being guessed.
+    are the frame times in **real** seconds (slow motion: video time x time scale), one per frame,
+    used to measure limb speed; unordered times fall back to frame spacing. Candidate tracks are
+    extended with whole tracks that continue them (see ``stitch``) and the best chain wins; frames
+    that no compatible track covers stay ``None`` rather than being guessed.
     """
     out: list[Detection | None] = [None] * len(per_frame)
+    t: FloatArray | None = None
+    if times is not None:
+        t = np.asarray(times, dtype=np.float64)
+        if t.shape != (len(per_frame),):
+            raise ValueError(f"{t.size} frame times for {len(per_frame)} frames")
+        if np.any(np.diff(t) <= 0):  # duplicated / unordered PTS: frame spacing is safer
+            t = None
     tracks = build_tracks(per_frame)
     if not tracks:
         return out
-    t = np.asarray(times, dtype=np.float64) if times is not None else None
-    best = max(tracks, key=lambda tr: tr.score(image_size, t))
-    for track in stitch(best, tracks):
+    # Chains are scored, not single tracks: a dropout at block exit splits the athlete into a
+    # still fragment and short moving ones, each of which alone may show no movement. Chains are
+    # built from the longest / largest tracks and the best single tracks (stitching is quadratic).
+    by_size = sorted(tracks, key=lambda tr: len(tr.frames) * tr.detections[0].height)
+    by_score = sorted(tracks, key=lambda tr: tr.score(image_size, t))
+    seeds = {tr.track_id: tr for tr in by_size[-CHAIN_SEEDS:] + by_score[-CHAIN_SEEDS:]}
+    chains = [stitch(seed, tracks) for seed in seeds.values()]
+    best = max(chains, key=lambda chain: _merge(chain).score(image_size, t))
+    for track in best:
         for frame_idx, det in zip(track.frames, track.detections, strict=True):
             out[frame_idx] = det
     return out
+
+
+def _merge(chain: Sequence[Track]) -> Track:
+    """One track made of a stitched chain (fragments are in frame order, never overlapping)."""
+    frames = [f for tr in chain for f in tr.frames]
+    detections = [d for tr in chain for d in tr.detections]
+    return Track(chain[0].track_id, frames, detections)
 
 
 def _continues(a: Detection, b: Detection, gap_frames: int) -> bool:

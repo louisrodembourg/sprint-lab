@@ -253,7 +253,7 @@ def analyze(
             from sprintlab.pose.rtmpose import RTMPoseHalpe26
 
             model = RTMPoseHalpe26(size=pose_size)  # created only once QC has passed
-        raw = run_pose(video, model)
+        raw = run_pose(video, model, time_scale=time_scale)
         raw.to_parquet(out_dir / "keypoints.parquet")
         report.files["keypoints"] = "keypoints.parquet"
     report.pose = {k: str(v) for k, v in raw.meta.items() if k in ("model", "pose_weights_sha256")}

@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from sprintlab.pose.base import Detection
-from sprintlab.pose.tracking import build_tracks, iou, select_athlete
+from sprintlab.pose.tracking import Track, build_tracks, iou, select_athlete
 from tests.fakes import detection
 
 
@@ -155,3 +155,56 @@ def test_fragments_overlapping_by_a_duplicate_box_are_joined() -> None:
 
 def test_empty_input() -> None:
     assert select_athlete([[], []]) == [None, None]
+
+
+def _track(dets: list[Detection], frames: list[int] | None = None) -> Track:
+    return Track(0, frames if frames is not None else list(range(len(dets))), dets)
+
+
+def test_left_right_swap_lasting_several_frames_is_not_movement() -> None:
+    # A swap enters and leaves within 2 lags (0.2 s) of high speed, under MIN_MOVING_S (0.3 s).
+    dets = []
+    for i in range(300):
+        d = detection(500, 20, 300, conf=0.9)
+        if 100 <= i < 100 + 8:  # mirrored keypoints (left/right swapped) for 8 frames
+            mirrored = d.keypoints.copy()
+            mirrored[:, 0] = 2 * 500 - mirrored[:, 0] + 40
+            d = Detection(bbox=d.bbox, keypoints=mirrored, scores=d.scores)
+        dets.append(d)
+    assert _track(dets).limb_motion() == 0.0
+
+
+def test_two_short_gestures_around_a_dropout_are_not_one_movement() -> None:
+    # A person shifting steadily (0.8 body heights/s) for 0.2 s, undetected for 4 frames (same IoU
+    # track), then shifting 0.2 s more: each piece is shorter than MIN_MOVING_S and the samples
+    # spanning the dropout are missing, so they are not joined into one movement.
+    def at(i: int) -> Detection:
+        return detection(500 + 8 * min(max(i - 50, 0), 16), 20, 300, conf=0.9)
+
+    frames = [i for i in range(120) if not 56 <= i < 60]
+    assert _track([at(i) for i in frames], frames).limb_motion() == 0.0
+    # Control: the same shift without the dropout is one movement.
+    assert _track([at(i) for i in range(120)]).limb_motion() > 0.0
+
+
+def test_athlete_split_by_a_dropout_at_block_exit_is_scored_as_a_chain() -> None:
+    # The hold fragment alone shows no movement, the moving fragment alone is short: only the
+    # stitched chain beats a taller spectator walking for 1 s during the whole clip.
+    n, fps, moving = 486, 30.0, 36
+    athlete = _sprint_start(n, moving, fps)
+    dropout = range(n - moving - 2, n - moving + 4)  # 6 frames > MAX_GAP_FRAMES
+    per_frame: list[list[Detection]] = []
+    for i in range(n):
+        walk = min(max(0, i - 100), 30) / fps
+        spectator = detection(1200 + 180 * walk, 20, 300, phase=4 * walk, conf=0.8)
+        per_frame.append([spectator] if i in dropout else [athlete[i], spectator])
+    chosen = select_athlete(per_frame, image_size=(2400, 480))
+    kept = [d for i, d in enumerate(chosen) if i not in dropout]
+    assert all(d is not None and d.bbox[3] - d.bbox[1] < 250 for d in kept)
+
+
+def test_frame_times_must_match_the_frames() -> None:
+    per_frame = [[detection(100, 50, 200)] for _ in range(5)]
+    with pytest.raises(ValueError, match="frame times"):
+        select_athlete(per_frame, times=[0.0, 0.1])
+    assert all(d is not None for d in select_athlete(per_frame, times=[0.0, 0.1, 0.1, 0.2, 0.3]))

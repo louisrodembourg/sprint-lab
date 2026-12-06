@@ -25,13 +25,21 @@ Limb motion = median keypoint speed (body heights per second, confident keypoint
 that belong to a **continuous** movement: keypoints are compared `MOTION_LAG_S` = 0.1 s apart (per-frame
 jitter does not shrink with the frame rate), a sample moves above `MOVING_SPEED_H` = 0.5 h/s (still-athlete
 jitter ≈ 0.1 h/s, sprint > 2 h/s), and only uninterrupted runs of at least `MIN_MOVING_S` = 0.3 s count.
+A run is broken wherever samples are missing (detection dropout, no confident keypoint). An artefact
+of any length gives at most 2 × the lag of high speed (entering and leaving it), under 0.3 s.
 The hold duration no longer matters; presence still rewards the athlete visible for the whole clip.
-Frame times (decoded PTS) are passed by `run_pose`.
+**Stitched chains are scored**, not single tracks (seeds: the 10 longest × largest and the 10 best
+tracks): a dropout at block exit otherwise leaves a still fragment and short moving ones, none of
+which shows movement alone. Frame times are the decoded PTS in **real** seconds (`run_pose` applies
+the slow-motion `time_scale`); times that do not match the frames raise, unordered ones fall back
+to frame spacing.
 
 ## Consequences
 - Real clips: athlete 894 336 vs 70 351 for the passing runner (IMG_6520), 560 530 vs 77 973 (IMG_6519).
 - Regression tests: 5 % / 7.5 % / 15 % moving at 30 fps, 7.5 % at 240 fps, a 1.5× taller spectator
   walking 2.7 s, a static spectator with a keypoint spike every 8 frames. The median fails 5 of them,
-  the 90th percentile 4.
+  the 90th percentile 4. Review follow-ups: an 8-frame left/right swap is not movement, two short
+  movements around a dropout are not joined, an athlete split at block exit wins as a chain, slow
+  motion is scored in real time.
 - Limit: a tall spectator present all clip who moves fast for ≥ 0.3 s (e.g. jogging) can still compete;
   thresholds are tuned on synthetic data and two real clips, to be revisited with more footage.

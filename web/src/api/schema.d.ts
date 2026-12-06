@@ -389,7 +389,7 @@ export interface components {
         };
         /**
          * CameraMotion
-         * @description How much the background moved while the athlete was visible.
+         * @description How much the background moved while the athlete was visible, and whether it was corrected.
          */
         CameraMotion: {
             /** Drift H */
@@ -398,8 +398,47 @@ export interface components {
             drift_px: number;
             /** Frames */
             frames: number;
-            /** Measured Share */
+            /**
+             * Measured Share
+             * @description share of the athlete's frames registered
+             */
             measured_share: number;
+            /**
+             * Precision H
+             * @description precision_px in body heights
+             * @default 0
+             */
+            precision_h: number;
+            /**
+             * Precision Px
+             * @description registration precision (residual / sqrt(inliers)), p95
+             * @default 0
+             */
+            precision_px: number;
+            /**
+             * Residual Px
+             * @description inlier residual of one background point, p95 over frames
+             * @default 0
+             */
+            residual_px: number;
+            /**
+             * Rotation Deg
+             * @description largest rotation from the reference
+             * @default 0
+             */
+            rotation_deg: number;
+            /**
+             * Scale Change
+             * @description largest |scale - 1| from the reference
+             * @default 0
+             */
+            scale_change: number;
+            /**
+             * Stabilised
+             * @description keypoints corrected for the motion
+             * @default false
+             */
+            stabilised: boolean;
             /** T End */
             t_end: number;
             /** T Start */

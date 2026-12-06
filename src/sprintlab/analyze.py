@@ -27,6 +27,7 @@ from sprintlab.metrics.pipeline import compute_metrics
 from sprintlab.norms import StartType, load_norms
 from sprintlab.pose.base import PoseModel
 from sprintlab.quality.camera_motion import measure_camera_motion
+from sprintlab.quality.stabilisation import CameraPath, stabilise, unstabilise
 from sprintlab.quality.video_qc import Status, assess_video
 from sprintlab.report.curves import angle_curves
 from sprintlab.report.html import Lang, write_html
@@ -76,6 +77,13 @@ _CAMERA_MOVED = _ReasonTemplate(
     "camera_moved",
     "The camera moved (hand-held or panning): film from a fixed tripod",
     "La caméra a bougé (tenue à la main ou panoramique) : filme sur un trépied fixe",
+)
+_CAMERA_STABILISED = _ReasonTemplate(
+    "camera_stabilised",
+    "The camera moved: keypoints corrected with the background (stabilised); film from a fixed "
+    "tripod for the most reliable result",
+    "La caméra a bougé : keypoints corrigés grâce à l'arrière-plan (stabilisés) ; filme sur un "
+    "trépied fixe pour un résultat plus fiable",
 )
 _CAMERA_UNVERIFIED = _ReasonTemplate(
     "camera_unverified",
@@ -274,19 +282,26 @@ def analyze(
         report.reasons.append(_SLOW_MOTION.with_detail(f"played {1 / time_scale:.3g}x slower"))
 
     step("camera motion")
+    path: CameraPath | None = None  # set when the keypoints are stabilised
     try:
         h, _ = body_height(raw)
-        report.camera = measure_camera_motion(video, _bbox_per_frame(raw), h)
+        report.camera, camera_path = measure_camera_motion(video, _bbox_per_frame(raw), raw.t, h)
     except (ValueError, VideoReadError) as exc:
         report.reasons.append(_CAMERA_UNVERIFIED.with_detail(str(exc)))
     else:
-        if report.camera.moved:  # every event assumes a fixed camera: nothing below is valid
-            reason = _CAMERA_MOVED.with_detail(report.camera.describe())
-            if render:
-                step("annotated video")
-                _annotate_anyway(video, raw, out_dir, report)
-            return _inconclusive(report, out_dir, lang, [reason])
-        if not report.camera.verified:
+        if report.camera.moved:  # every event assumes a fixed camera: correct it or give up
+            if report.camera.refusal() is not None:
+                reason = _CAMERA_MOVED.with_detail(report.camera.describe())
+                if render:
+                    step("annotated video")
+                    _annotate_anyway(video, raw, out_dir, report)
+                return _inconclusive(report, out_dir, lang, [reason])
+            path = camera_path
+            report.camera = report.camera.model_copy(update={"stabilised": True})
+            report.reasons.append(_CAMERA_STABILISED.with_detail(report.camera.describe()))
+            steady = stabilise(raw, path)
+            timed = replace(steady, t=steady.t * time_scale) if slow else steady
+        elif not report.camera.verified:
             report.reasons.append(_CAMERA_UNVERIFIED.with_detail(report.camera.describe()))
 
     step("events")
@@ -338,9 +353,10 @@ def analyze(
     report.curves = angle_curves(filtered, report.events)
     if render:
         step("annotated video")
+        drawn = filtered if path is None else unstabilise(filtered, path)  # image pixels
         if slow:  # drawn on the video's own frame times; phase labels need real-time events
-            _annotate(video, replace(filtered, t=raw.t), None, out_dir, report)
+            _annotate(video, replace(drawn, t=raw.t), None, out_dir, report)
         else:
-            _annotate(video, filtered, report.events, out_dir, report)
+            _annotate(video, drawn, report.events, out_dir, report)
     step("report")
     return _finish(report, out_dir, lang)

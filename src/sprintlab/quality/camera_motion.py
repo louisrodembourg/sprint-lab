@@ -1,54 +1,66 @@
-"""Detect a moving camera (hand-held, panning, following the athlete) from the video background.
+"""Detect a moving camera (tripod drift, tilt, hand-held, panning) from the video background.
 
-Every event and distance assumes a **fixed camera**: if the phone pans, the whole body appears to
+Every event and distance assumes a **fixed camera**: if the phone moves, the whole body appears to
 move in the image and a still set position looks like a start. A hand-held clip once produced
 "set position held 0.03 s" for a set actually held 0.8 s (ADR 0008).
 
-Method: Shi-Tomasi corners on the background (athlete bounding box masked out, with a margin) are
-tracked to the next frame with pyramidal Lucas-Kanade; the frame-to-frame camera shift is the
-**median** flow (robust to other runners and to a few bad tracks). Shifts are accumulated over the
-frames where the athlete is visible and the camera is flagged as moving when the background
-drifted by more than ``MAX_DRIFT_H`` body heights. Phase correlation was rejected: the masked box
-sits at the same place in both frames and biases the estimate towards zero shift.
+Method (ADR 0017, superseding the frame-to-frame KLT accumulation of ADR 0008): every frame where
+the athlete is detected is registered to a reference frame (``stabilisation.register_background``).
+The drift is the peak-to-peak displacement of the athlete's median position under those mappings,
+in body heights. When the camera moved but the registration is reliable (most frames registered,
+precise registration, no zoom), the keypoints are stabilised instead of rejecting the clip.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-import cv2
 import numpy as np
 import numpy.typing as npt
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
-from sprintlab.io.video import iter_bgr_frames
+from sprintlab.quality.stabilisation import CameraPath, register_background
 
 FloatArray = npt.NDArray[np.float64]
 
-#: Frames are downscaled to this width: enough for sub-pixel KLT, fast on a laptop CPU.
-WORK_WIDTH = 480
-#: Margin added around the athlete bounding box, as a fraction of its size (limbs, blur, shadow).
-MASK_MARGIN = 0.25
-#: Fewer tracked background points than this: the shift of that frame is not measurable.
-MIN_POINTS = 12
-#: Below this share of measurable frames the camera stability is reported as unverified.
+#: Below this share of registered frames the camera stability is reported as unverified.
 MIN_MEASURED_SHARE = 0.5
 #: Background drift (peak-to-peak, in athlete body heights) above which the camera moved. A
 #: tripod drifts < 0.005 h; the set-position noise band of event detection is 0.01 h.
 MAX_DRIFT_H = 0.03
+#: A moving camera is corrected only if at least this share of the athlete's frames registered...
+MIN_STABILISE_SHARE = 0.9
+#: ... with a registration precision (95th percentile over frames) under this many body heights:
+#: a third of the set-position noise band (0.01 h), so it cannot fake a start. The precision of a
+#: frame is its inlier residual / sqrt(inliers): the residual of one point is mostly feature
+#: localisation noise (~1 work pixel), which averages out over hundreds of points...
+MAX_PRECISION_H = 0.0033
+#: ... and a scale change under this (a zoom or a camera moving along its axis is not a tripod
+#: wobble: the athlete and the background would not scale alike).
+MAX_SCALE_CHANGE = 0.03
 
 
 class CameraMotion(BaseModel):
-    """How much the background moved while the athlete was visible."""
+    """How much the background moved while the athlete was visible, and whether it was corrected."""
 
     model_config = ConfigDict(frozen=True)
 
     frames: int
-    measured_share: float
+    measured_share: float = Field(description="share of the athlete's frames registered")
     drift_px: float
     drift_h: float
     t_start: float
     t_end: float
+    rotation_deg: float = Field(default=0.0, description="largest rotation from the reference")
+    scale_change: float = Field(default=0.0, description="largest |scale - 1| from the reference")
+    residual_px: float = Field(
+        default=0.0, description="inlier residual of one background point, p95 over frames"
+    )
+    precision_px: float = Field(
+        default=0.0, description="registration precision (residual / sqrt(inliers)), p95"
+    )
+    precision_h: float = Field(default=0.0, description="precision_px in body heights")
+    stabilised: bool = Field(default=False, description="keypoints corrected for the motion")
 
     @property
     def verified(self) -> bool:
@@ -58,95 +70,69 @@ class CameraMotion(BaseModel):
     def moved(self) -> bool:
         return self.drift_h > MAX_DRIFT_H
 
+    def refusal(self) -> str | None:
+        """Why a moving camera cannot be stabilised, or ``None`` if it can."""
+        if self.measured_share < MIN_STABILISE_SHARE:
+            return f"only {self.measured_share:.0%} of frames registered"
+        if self.precision_h > MAX_PRECISION_H:
+            return f"registration precision {self.precision_px:.1f} px ({self.precision_h:.4f} h)"
+        if self.scale_change > MAX_SCALE_CHANGE:
+            return f"image scale changed by {self.scale_change:.1%}"
+        return None
+
     def describe(self) -> str:
-        return (
-            f"background moved {self.drift_px:.0f} px ({self.drift_h:.2f} body heights) "
+        text = (
+            f"background moved {self.drift_px:.0f} px ({self.drift_h:.2f} body heights), "
+            f"rotation up to {self.rotation_deg:.1f}°, "
             f"between {self.t_start:.2f} s and {self.t_end:.2f} s; "
-            f"{self.measured_share:.0%} of frames measurable"
+            f"{self.measured_share:.0%} of frames registered"
         )
+        if self.moved:
+            why = self.refusal()
+            text += (
+                f"; stabilised (precision {self.precision_px:.2f} px)"
+                if why is None
+                else f"; not stabilised: {why}"
+            )
+        return text
 
 
-def _mask(shape: tuple[int, int], box: FloatArray | None, scale: float) -> npt.NDArray[np.uint8]:
-    mask = np.full(shape, 255, dtype=np.uint8)
-    if box is None or np.isnan(box).any():
-        return mask
-    x0, y0, x1, y1 = box * scale
-    mx, my = MASK_MARGIN * (x1 - x0), MASK_MARGIN * (y1 - y0)
-    r0, r1 = max(0, int(y0 - my)), min(shape[0], int(np.ceil(y1 + my)))
-    c0, c1 = max(0, int(x0 - mx)), min(shape[1], int(np.ceil(x1 + mx)))
-    mask[r0:r1, c0:c1] = 0
-    return mask
-
-
-def frame_shift(
-    prev: npt.NDArray[np.uint8],
-    nxt: npt.NDArray[np.uint8],
-    mask_prev: npt.NDArray[np.uint8],
-    mask_next: npt.NDArray[np.uint8],
-) -> FloatArray | None:
-    """Median background flow (dx, dy) from ``prev`` to ``nxt`` in pixels, None if unmeasurable."""
-    pts = cv2.goodFeaturesToTrack(
-        prev, maxCorners=300, qualityLevel=0.01, minDistance=7, mask=mask_prev
-    )
-    if pts is None or len(pts) < MIN_POINTS:
-        return None
-    moved, status, _ = cv2.calcOpticalFlowPyrLK(prev, nxt, pts, None, winSize=(21, 21), maxLevel=3)
-    ok = status.ravel() == 1
-    a, b = pts.reshape(-1, 2)[ok], moved.reshape(-1, 2)[ok]
-    inside = mask_next[
-        np.clip(b[:, 1].astype(int), 0, mask_next.shape[0] - 1),
-        np.clip(b[:, 0].astype(int), 0, mask_next.shape[1] - 1),
-    ]
-    a, b = a[inside > 0], b[inside > 0]
-    if len(a) < MIN_POINTS:
-        return None
-    shift: FloatArray = np.median(b - a, axis=0).astype(np.float64)
-    return shift
-
-
-def measure_camera_motion(video: Path, bbox: FloatArray, body_height_px: float) -> CameraMotion:
-    """Background drift of ``video`` over the frames where the athlete is detected.
-
-    ``bbox`` is the athlete box per decoded frame (``(N, 4)`` x0, y0, x1, y1 in upright pixels,
-    NaN when not detected), aligned with ``iter_bgr_frames``.
-    """
-    detected = np.flatnonzero(~np.isnan(bbox[:, 0]))
-    if detected.size < 2:
-        raise ValueError("athlete detected on fewer than 2 frames")
-    first, last = int(detected[0]), int(detected[-1])
-    shifts: list[FloatArray] = []
-    measured = 0
-    prev: npt.NDArray[np.uint8] | None = None
-    prev_mask: npt.NDArray[np.uint8] | None = None
-    times: list[float] = []
-    scale = 1.0
-    for i, t, bgr in iter_bgr_frames(video):
-        if i < first:
-            continue
-        if i > last:
-            break
-        scale = WORK_WIDTH / bgr.shape[1]
-        small = cv2.resize(bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-        gray: npt.NDArray[np.uint8] = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).astype(np.uint8)
-        mask = _mask(gray.shape, bbox[i] if i < len(bbox) else None, scale)
-        times.append(t)
-        if prev is not None and prev_mask is not None:
-            s = frame_shift(prev, gray, prev_mask, mask)
-            if s is None:
-                shifts.append(np.zeros(2))
-            else:
-                measured += 1
-                shifts.append(s / scale)  # back to full-resolution pixels
-        prev, prev_mask = gray, mask
-    if not shifts:
-        raise ValueError("fewer than 2 decodable frames with the athlete")
-    path = np.cumsum(np.vstack([np.zeros(2), *shifts]), axis=0)
-    drift = float(np.hypot(*np.ptp(path, axis=0)))
+def summarise(
+    path: CameraPath, bbox: FloatArray, times: FloatArray, body_height_px: float
+) -> CameraMotion:
+    """Drift, rotation, scale and residual of ``path`` over the frames where the athlete is seen."""
+    seen = path.registered
+    ok = path.ok & seen
+    centres = np.column_stack([(bbox[:, 0] + bbox[:, 2]) / 2, (bbox[:, 1] + bbox[:, 3]) / 2])
+    point = np.nanmedian(centres[seen], axis=0)
+    shift = path.shift_px(point)[ok]
+    drift = float(np.hypot(*np.ptp(shift, axis=0))) if len(shift) else 0.0
+    idx = np.flatnonzero(seen)
+    residual = float(np.percentile(path.residual_px[ok], 95)) if ok.any() else 0.0
+    per_frame = path.residual_px[ok] / np.sqrt(np.maximum(path.inliers[ok], 1))
+    precision = float(np.percentile(per_frame, 95)) if ok.any() else 0.0
     return CameraMotion(
-        frames=len(times),
-        measured_share=round(measured / len(shifts), 3),
+        frames=int(seen.sum()),
+        measured_share=round(int(ok.sum()) / max(int(seen.sum()), 1), 3),
         drift_px=round(drift, 1),
         drift_h=round(drift / body_height_px, 4),
-        t_start=round(times[0], 4),
-        t_end=round(times[-1], 4),
+        t_start=round(float(times[idx[0]]), 4),
+        t_end=round(float(times[idx[-1]]), 4),
+        rotation_deg=round(float(np.max(np.abs(path.rotation_deg()[ok]))) if ok.any() else 0.0, 2),
+        scale_change=round(float(np.max(np.abs(path.scale()[ok] - 1))) if ok.any() else 0.0, 4),
+        residual_px=round(residual, 2),
+        precision_px=round(precision, 3),
+        precision_h=round(precision / body_height_px, 5),
     )
+
+
+def measure_camera_motion(
+    video: Path, bbox: FloatArray, times: FloatArray, body_height_px: float
+) -> tuple[CameraMotion, CameraPath]:
+    """Background motion of ``video`` over the frames where the athlete is detected.
+
+    ``bbox`` is the athlete box per decoded frame (``(N, 4)`` x0, y0, x1, y1 in upright pixels,
+    NaN when not detected) and ``times`` the frame times, both aligned with ``iter_bgr_frames``.
+    """
+    path = register_background(video, bbox)
+    return summarise(path, bbox, times, body_height_px), path

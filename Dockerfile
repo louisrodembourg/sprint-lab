@@ -9,7 +9,8 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
-RUN npm run build
+# Vite copies web/public with the host's modes (see the chmod in stage 2).
+RUN npm run build && chmod -R a+rX dist
 
 # --- 2. Python app ------------------------------------------------------------------------------
 FROM python:3.13-slim-bookworm

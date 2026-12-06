@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 from rich.console import Console
@@ -15,6 +15,9 @@ from sprintlab.io.athlete import load_athlete
 from sprintlab.io.video import VideoReadError
 from sprintlab.norms import StartType
 from sprintlab.quality.video_qc import Status, assess_video
+
+if TYPE_CHECKING:
+    from sprintlab.io.keypoints import PoseSequence
 
 app = typer.Typer(help="Sprint Lab: biomechanical analysis of sprint starts.", no_args_is_help=True)
 console = Console()
@@ -227,6 +230,26 @@ def clean(
     console.print(f"[green]saved[/] {path}")
 
 
+def _steady_keypoints(video: Path, raw: PoseSequence) -> PoseSequence:
+    """The keypoints ``analyze`` would use: stabilised when the camera moved and the correction is
+    reliable (ADR 0017); exits as inconclusive when it moved and cannot be corrected."""
+    from sprintlab.events.detect import body_height
+    from sprintlab.quality.camera_motion import check_camera
+
+    try:
+        camera = check_camera(video, raw, body_height(raw)[0])
+    except (ValueError, VideoReadError) as exc:
+        console.print(f"[yellow]warning[/]: camera stability not verified ({exc})")
+        return raw
+    if camera.refused:
+        console.print(f"[bold red]inconclusive[/]: camera moved: {camera.motion.describe()}")
+        raise typer.Exit(code=EXIT_UNREADABLE)
+    if camera.steady is not None:
+        console.print(f"[yellow]warning[/]: camera stabilised: {camera.motion.describe()}")
+        return camera.steady
+    return raw
+
+
 @app.command()
 def events(
     video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
@@ -235,7 +258,7 @@ def events(
     from sprintlab.events.pipeline import detect_events
     from sprintlab.io.keypoints import PoseSequence
 
-    raw = PoseSequence.from_parquet(_saved_keypoints(video))
+    raw = _steady_keypoints(video, PoseSequence.from_parquet(_saved_keypoints(video)))
     try:
         result = detect_events(raw, video)
     except ValueError as exc:  # EventDetectionError and orientation failures
@@ -300,7 +323,7 @@ def metrics(
     from sprintlab.norms import load_norms
 
     start_type = _start_type(start)
-    raw = PoseSequence.from_parquet(_saved_keypoints(video))
+    raw = _steady_keypoints(video, PoseSequence.from_parquet(_saved_keypoints(video)))
     events_file = DERIVED / f"{video.stem}.events.json"
     if not events_file.exists():
         console.print("[red]run `sprintlab events` first[/]")

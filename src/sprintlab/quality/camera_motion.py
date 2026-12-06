@@ -13,13 +13,15 @@ precise registration, no zoom), the keypoints are stabilised instead of rejectin
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field
 
-from sprintlab.quality.stabilisation import CameraPath, register_background
+from sprintlab.io.keypoints import PoseSequence
+from sprintlab.quality.stabilisation import CameraPath, register_background, stabilise
 
 FloatArray = npt.NDArray[np.float64]
 
@@ -28,6 +30,10 @@ MIN_MEASURED_SHARE = 0.5
 #: Background drift (peak-to-peak, in athlete body heights) above which the camera moved. A
 #: tripod drifts < 0.005 h; the set-position noise band of event detection is 0.01 h.
 MAX_DRIFT_H = 0.03
+#: A tilt larger than this (degrees from the reference) counts as a moving camera even when the
+#: athlete's box barely shifts (rotation about a point near the athlete): angles against the
+#: horizontal (trunk, shank) would be off by the whole tilt, against ~0.5-1° uncertainties.
+MAX_ROTATION_DEG = 0.5
 #: A moving camera is corrected only if at least this share of the athlete's frames registered...
 MIN_STABILISE_SHARE = 0.9
 #: ... with a registration precision (95th percentile over frames) under this many body heights:
@@ -68,12 +74,15 @@ class CameraMotion(BaseModel):
 
     @property
     def moved(self) -> bool:
-        return self.drift_h > MAX_DRIFT_H
+        """Drift or tilt over the limits, or a textured background that failed to register on
+        too many frames (a bump or a pan can hide in the frames that did not register)."""
+        lost = self.verified and self.measured_share < MIN_STABILISE_SHARE
+        return self.drift_h > MAX_DRIFT_H or self.rotation_deg > MAX_ROTATION_DEG or lost
 
     def refusal(self) -> str | None:
         """Why a moving camera cannot be stabilised, or ``None`` if it can."""
         if self.measured_share < MIN_STABILISE_SHARE:
-            return f"only {self.measured_share:.0%} of frames registered"
+            return f"only {self.measured_share:.0%} of frames registered to the reference"
         if self.precision_h > MAX_PRECISION_H:
             return f"registration precision {self.precision_px:.1f} px ({self.precision_h:.4f} h)"
         if self.scale_change > MAX_SCALE_CHANGE:
@@ -103,10 +112,15 @@ def summarise(
     """Drift, rotation, scale and residual of ``path`` over the frames where the athlete is seen."""
     seen = path.registered
     ok = path.ok & seen
-    centres = np.column_stack([(bbox[:, 0] + bbox[:, 2]) / 2, (bbox[:, 1] + bbox[:, 3]) / 2])
-    point = np.nanmedian(centres[seen], axis=0)
-    shift = path.shift_px(point)[ok]
-    drift = float(np.hypot(*np.ptp(shift, axis=0))) if len(shift) else 0.0
+    # Drift measured at the corners and centre of the athlete's median box: a rotation about the
+    # box centre moves its corners even when the centre stays put.
+    x0, y0, x1, y1 = np.nanmedian(bbox[seen], axis=0)
+    points = [(x0, y0), (x1, y0), (x0, y1), (x1, y1), ((x0 + x1) / 2, (y0 + y1) / 2)]
+    drift = 0.0
+    for p in points:
+        shift = path.shift_px(np.array(p))[ok]
+        if len(shift):
+            drift = max(drift, float(np.hypot(*np.ptp(shift, axis=0))))
     idx = np.flatnonzero(seen)
     residual = float(np.percentile(path.residual_px[ok], 95)) if ok.any() else 0.0
     per_frame = path.residual_px[ok] / np.sqrt(np.maximum(path.inliers[ok], 1))
@@ -136,3 +150,31 @@ def measure_camera_motion(
     """
     path = register_background(video, bbox)
     return summarise(path, bbox, times, body_height_px), path
+
+
+@dataclass(frozen=True)
+class CameraCheck:
+    """The camera motion of a clip and, when it was corrected, the stabilised keypoints."""
+
+    motion: CameraMotion
+    path: CameraPath
+    steady: PoseSequence | None  # None: camera fixed (use the keypoints as they are) or refused
+
+    @property
+    def refused(self) -> bool:
+        return self.motion.moved and self.steady is None
+
+
+def check_camera(video: Path, raw: PoseSequence, body_height_px: float) -> CameraCheck:
+    """Measure the camera motion behind ``raw`` and stabilise the keypoints when it moved and the
+    registration is reliable. Shared by ``analyze`` and the ``events`` / ``metrics`` commands so
+    they all see the same keypoints. Raises ``ValueError`` / ``VideoReadError`` if unmeasurable."""
+    # Registration works on decoded-frame indices: keypoint rows are placed at their frame.
+    n = int(raw.frame.max()) + 1
+    bbox = np.full((n, 4), np.nan)
+    times = np.full(n, np.nan)
+    bbox[raw.frame], times[raw.frame] = raw.bbox, raw.t
+    motion, path = measure_camera_motion(video, bbox, times, body_height_px)
+    if not motion.moved or motion.refusal() is not None:
+        return CameraCheck(motion, path, None)
+    return CameraCheck(motion.model_copy(update={"stabilised": True}), path, stabilise(raw, path))

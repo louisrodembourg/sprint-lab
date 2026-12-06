@@ -143,16 +143,22 @@ def _boxes(bbox: FloatArray, m: FloatArray) -> FloatArray:
 
 
 def _map(seq: PoseSequence, path: CameraPath, inverse: bool) -> PoseSequence:
-    if len(path.matrix) != len(seq):
-        raise ValueError(f"camera path has {len(path.matrix)} frames, keypoints {len(seq)}")
+    """Map each keypoint row through the camera mapping of its decoded frame (``seq.frame``)."""
+    if len(seq) and int(seq.frame.max()) >= len(path.matrix):
+        raise ValueError(
+            f"camera path has {len(path.matrix)} frames, keypoints reach frame "
+            f"{int(seq.frame.max())}"
+        )
+    ok = path.ok[seq.frame]
     xy = np.full_like(seq.xy, np.nan)
     bbox = np.full_like(seq.bbox, np.nan)
-    for i in np.flatnonzero(path.ok):
-        m = cv2.invertAffineTransform(path.matrix[i]) if inverse else path.matrix[i]
-        xy[i] = _apply(seq.xy[i], m)
-        if not np.isnan(seq.bbox[i]).any():
-            bbox[i] = _boxes(seq.bbox[i], m)
-    conf = np.where(path.ok[:, None], seq.conf, 0.0)
+    for row in np.flatnonzero(ok):
+        m = path.matrix[seq.frame[row]]
+        m = cv2.invertAffineTransform(m) if inverse else m
+        xy[row] = _apply(seq.xy[row], m)
+        if not np.isnan(seq.bbox[row]).any():
+            bbox[row] = _boxes(seq.bbox[row], m)
+    conf = np.where(ok[:, None], seq.conf, 0.0)
     return replace(seq, xy=xy, bbox=bbox, conf=conf)
 
 

@@ -27,17 +27,26 @@ where the camera moved at most ~80 px on IMG_6520).
 is registered **directly** to the first such frame (closest to the tripod set-up): ORB (2000
 features, frames downscaled to 960 px), athlete box +25 % masked, cross-checked matches, RANSAC
 similarity (shift, rotation, scale), ≥ 30 inliers. `camera_motion` derives from it the drift
-(peak-to-peak displacement of the athlete's median position, in body heights), the rotation, the
+(peak-to-peak displacement, in body heights), the rotation, the
 scale change and the **precision** of each frame's mapping = inlier residual / √inliers (the
 residual of one point, ~1 work pixel, is feature localisation noise and averages out).
-- drift ≤ 0.03 h → unchanged: no correction;
-- drift > 0.03 h and reliable (≥ 90 % of the athlete's frames registered, precision p95 ≤ 0.0033 h,
+The drift is measured at the corners and centre of the athlete's median box, so a tilt about the
+athlete is not missed. The camera **moved** when the drift exceeds 0.03 h, the rotation exceeds
+**0.5°** (angles against the horizontal would be off by the whole tilt, against ~0.5–1°
+uncertainties), or a textured background (≥ 50 % registered) fails to register on more than 10 %
+of the athlete's frames (a bump or a pan can hide in the unregistered frames).
+- camera fixed → unchanged: no correction;
+- camera moved and registration reliable (≥ 90 % of the athlete's frames registered, precision p95 ≤ 0.0033 h,
   a third of the 0.01 h set-position noise band, scale change ≤ 3 %) → keypoints stabilised
   before events and metrics, reason `camera_stabilised` (warning, verdict unaffected); the
   registration jitter enters the keypoint noise estimate, so uncertainties grow by themselves;
 - otherwise → inconclusive `camera_moved`, with the reason the correction was refused.
 `keypoints.parquet` stays in image pixels (web player); the annotated video maps the stabilised
-skeleton back onto each frame.
+skeleton back onto each frame. `camera_motion.check_camera` is shared by `analyze` and the
+`events` / `metrics` commands, so they all see the same keypoints. The report shows a corrected
+camera as a warning (HTML quality table, web quality panel). Elite library clips that needed a
+correction are **posture-only** (ADR 0012): TV and training footage often pans or dollies, and the
+parallax this leaves may bias times and distances.
 
 ## Consequences
 - Real clips: IMG_6519 285 px / 2.2° → stabilised (precision 0.22 px = 0.00025 h), verdict ok;

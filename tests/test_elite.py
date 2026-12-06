@@ -29,6 +29,9 @@ def test_verdicts() -> None:
     assert why[0].code == "capture_rate_unknown"
     assert "temps réel" in why[0].fr
     assert verdict(_report("camera_unverified"), capture_known=True)[0] == "posture_only"
+    # Stabilised footage (pans, dollies): parallax may bias times and distances (ADR 0017).
+    usage, why = verdict(_report("camera_stabilised"), capture_known=True)
+    assert (usage, [r.code for r in why]) == ("posture_only", ["camera_stabilised"])
     usage, why = verdict(_report("camera_moved", "qc_warn"), capture_known=True)
     assert (usage, [r.code for r in why]) == ("rejected", ["camera_moved"])
     assert verdict(_report("synthetic_pose"), capture_known=True)[0] == "rejected"

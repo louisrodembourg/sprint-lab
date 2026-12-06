@@ -159,6 +159,8 @@ export const fr = {
     qc: "Contrôle de la vidéo",
     camera: "Caméra fixe :",
     cameraDrift: "dérive {{drift}} % de la taille du corps",
+    cameraMoved: "Caméra en mouvement :",
+    cameraStabilised: "corrigée par stabilisation (rotation jusqu'à {{rotation}}°)",
     noise: "Bruit des points du corps : {{noise}} px",
     pose: "Modèle de pose :",
     confidence: "confiance {{percent}} %",

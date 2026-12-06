@@ -97,6 +97,30 @@ describe("analysis page", () => {
     expect(screen.getByRole("table")).toHaveTextContent("103.5°");
   });
 
+  it("says when the camera motion was corrected", async () => {
+    serveAnalysis({
+      ...REPORT,
+      camera: {
+        frames: 126,
+        measured_share: 1,
+        drift_px: 285,
+        drift_h: 0.32,
+        t_start: 0,
+        t_end: 2,
+        rotation_deg: 2.2,
+        scale_change: 0.02,
+        residual_px: 4.4,
+        precision_px: 0.22,
+        precision_h: 0.0003,
+        stabilised: true,
+      },
+    });
+    renderApp("/clips/1");
+    expect(await screen.findByText(/Caméra en mouvement/)).toHaveTextContent(
+      "Caméra en mouvement : dérive 32,0 % de la taille du corps — corrigée par stabilisation (rotation jusqu'à 2,2°)",
+    );
+  });
+
   it("explains a clip that is missing or not analysed yet", async () => {
     server.use(
       http.get(url("/api/clips/1"), () => HttpResponse.json(clip({ id: 1, status: "running" }))),

@@ -160,6 +160,8 @@ export const en: Messages = {
     qc: "Video check",
     camera: "Fixed camera:",
     cameraDrift: "drift {{drift}} % of body height",
+    cameraMoved: "Moving camera:",
+    cameraStabilised: "corrected by stabilisation (rotation up to {{rotation}}°)",
     noise: "Keypoint noise: {{noise}} px",
     pose: "Pose model:",
     confidence: "confidence {{percent}} %",

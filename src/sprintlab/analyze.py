@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
-import numpy.typing as npt
 
 from sprintlab import __version__
 from sprintlab.advice import load_cues, rank_advice
@@ -26,8 +25,8 @@ from sprintlab.io.video import VideoReadError
 from sprintlab.metrics.pipeline import compute_metrics
 from sprintlab.norms import StartType, load_norms
 from sprintlab.pose.base import PoseModel
-from sprintlab.quality.camera_motion import measure_camera_motion
-from sprintlab.quality.stabilisation import CameraPath, stabilise, unstabilise
+from sprintlab.quality.camera_motion import check_camera
+from sprintlab.quality.stabilisation import CameraPath, unstabilise
 from sprintlab.quality.video_qc import Status, assess_video
 from sprintlab.report.curves import angle_curves
 from sprintlab.report.html import Lang, write_html
@@ -187,13 +186,6 @@ def implausible_events(events: StartEvents) -> list[str]:
     return reasons
 
 
-def _bbox_per_frame(seq: PoseSequence) -> npt.NDArray[np.float64]:
-    """Athlete box indexed by decoded-frame index (NaN for frames without a detection)."""
-    out = np.full((int(seq.frame.max()) + 1, 4), np.nan)
-    out[seq.frame] = seq.bbox
-    return out
-
-
 def analyze(
     video: Path,
     out_dir: Path,
@@ -285,24 +277,24 @@ def analyze(
     path: CameraPath | None = None  # set when the keypoints are stabilised
     try:
         h, _ = body_height(raw)
-        report.camera, camera_path = measure_camera_motion(video, _bbox_per_frame(raw), raw.t, h)
+        camera = check_camera(video, raw, h)
     except (ValueError, VideoReadError) as exc:
         report.reasons.append(_CAMERA_UNVERIFIED.with_detail(str(exc)))
     else:
-        if report.camera.moved:  # every event assumes a fixed camera: correct it or give up
-            if report.camera.refusal() is not None:
-                reason = _CAMERA_MOVED.with_detail(report.camera.describe())
-                if render:
-                    step("annotated video")
-                    _annotate_anyway(video, raw, out_dir, report)
-                return _inconclusive(report, out_dir, lang, [reason])
-            path = camera_path
-            report.camera = report.camera.model_copy(update={"stabilised": True})
-            report.reasons.append(_CAMERA_STABILISED.with_detail(report.camera.describe()))
-            steady = stabilise(raw, path)
+        report.camera = camera.motion
+        if camera.refused:  # every event assumes a fixed camera: nothing below is valid
+            reason = _CAMERA_MOVED.with_detail(camera.motion.describe())
+            if render:
+                step("annotated video")
+                _annotate_anyway(video, raw, out_dir, report)
+            return _inconclusive(report, out_dir, lang, [reason])
+        if camera.steady is not None:
+            path = camera.path
+            report.reasons.append(_CAMERA_STABILISED.with_detail(camera.motion.describe()))
+            steady = camera.steady
             timed = replace(steady, t=steady.t * time_scale) if slow else steady
-        elif not report.camera.verified:
-            report.reasons.append(_CAMERA_UNVERIFIED.with_detail(report.camera.describe()))
+        elif not camera.motion.verified:
+            report.reasons.append(_CAMERA_UNVERIFIED.with_detail(camera.motion.describe()))
 
     step("events")
     try:

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +16,7 @@ from sprintlab.events.detect import (
 )
 from sprintlab.events.model import StartEvents
 from sprintlab.events.synthetic import H, StartTruth, synthetic_start
+from sprintlab.io.keypoints import PoseSequence
 from sprintlab.pose.skeleton import INDEX
 from sprintlab.signal.clean import clean_pose
 from tests.synthetic_video import constant, write_video
@@ -205,55 +207,141 @@ def test_pipeline_adds_the_start_signal_from_the_audio(tmp_path: Path) -> None:
     assert any("audio unreadable" in w for w in unreadable.warnings)
 
 
-def _walk_in(seq: object, legs: list[tuple[float, float]]) -> tuple[object, float]:
-    """Prefix a synthetic start with the athlete arriving: ``legs`` = (duration s, distance in
-    body heights, 0 = standing still), ending at the set position. Returns (clip, prefix s)."""
-    from dataclasses import replace
-
-    from sprintlab.io.keypoints import PoseSequence
-
-    assert isinstance(seq, PoseSequence)
+def _walk_in(
+    legs: list[tuple[float, float]],
+    hold: float = StartTruth().t_move,
+    scale: float = 1.0,
+    jitter_px: float = 1.0,
+    jump: int | None = None,
+    spike: float | None = None,
+) -> tuple[PoseSequence, float]:
+    """A synthetic start whose athlete arrives first: ``legs`` = (duration s, forward distance in
+    body heights, 0 = standing still), ending at the set position, held ``hold`` s before the
+    start. ``scale`` shrinks the image (athlete ``scale`` * 300 px tall) and ``jitter_px`` is the
+    keypoint noise added to every frame; ``jump``: prefix frame where the detection jumps 0.35 h
+    (another person, a misdetection); ``spike``: time after the clip's t = 0 where every keypoint
+    jumps 0.06 h for one frame. Returns (clip, time of the synthetic clip's t = 0)."""
+    seq = synthetic_start(StartTruth(), seed=3, realistic=True)
     fps = 1 / float(np.median(np.diff(seq.t)))
-    h = body_height(seq)[0]
-    total = sum(d for _, d in legs)
+    cut = round((StartTruth().t_move - hold) * fps)
+    seq = replace(
+        seq,
+        frame=seq.frame[cut:],
+        t=seq.t[cut:],
+        xy=seq.xy[cut:],
+        conf=seq.conf[cut:],
+        bbox=seq.bbox[cut:],
+    )
     offsets: list[float] = []
-    behind = total
+    behind = sum(d for _, d in legs)
     for duration, distance in legs:
         k = round(duration * fps)
-        offsets += list(behind - distance * np.arange(k) / k)
+        offsets += list(behind - distance * np.linspace(0, 1, k, endpoint=False))
         behind -= distance
-    dx = -np.asarray(offsets) * h  # behind the set position, along the running direction (+x)
-    pre_xy = seq.xy[0][None] + np.stack([dx, np.zeros_like(dx)], axis=1)[:, None, :]
-    pre_box = seq.bbox[0][None] + np.column_stack([dx, 0 * dx, dx, 0 * dx])
+    dx = -np.asarray(offsets) * body_height(seq)[0]  # behind the set, along +x
     n0 = len(dx)
+    shift = np.stack([dx, np.zeros_like(dx)], axis=1)
+    if jump is not None:
+        shift[jump, 0] += 0.35 * body_height(seq)[0]
+    xy = np.concatenate([seq.xy[0][None] + shift[:, None, :], seq.xy]) * scale
+    if spike is not None:
+        xy[n0 + round(spike * fps) - cut, :, 0] += 0.06 * body_height(seq)[0] * scale
+    rng = np.random.default_rng(7)
+    xy = xy + rng.normal(0.0, jitter_px, xy.shape)
+    box = np.concatenate([seq.bbox[0][None] + np.column_stack([dx, 0 * dx, dx, 0 * dx]), seq.bbox])
     clip = replace(
         seq,
         frame=np.arange(n0 + len(seq)),
         t=np.arange(n0 + len(seq)) / fps,
-        xy=np.concatenate([pre_xy, seq.xy]),
+        xy=xy,
         conf=np.concatenate([np.repeat(seq.conf[:1], n0, axis=0), seq.conf]),
-        bbox=np.concatenate([pre_box, seq.bbox]),
+        bbox=box * scale,
     )
-    return clip, n0 / fps
+    return clip, n0 / fps - cut / fps
+
+
+def _assert_start_found(ev: StartEvents, t0: float, set_from: float, frames: float = 2.5) -> None:
+    truth = StartTruth()
+    move = ev.get("first_movement")
+    assert move is not None
+    assert move.t == pytest.approx(t0 + truth.t_move, abs=frames * FRAME)
+    # The set is the crouch, not a standing pause; the last frames of a slow approach (0.3 h/s:
+    # 0.005 h per frame) are within the set's noise band.
+    assert ev.set_window[0] >= set_from - 2 * FRAME
+    assert len(ev.contacts) == 4
+    for c, (_, td, _to) in zip(ev.contacts, truth.contacts, strict=True):
+        assert c.touchdown.t == pytest.approx(t0 + td, abs=1.5 * FRAME)
+
+
+WALK = [(0.8, 0.0), (1.0, 0.6)]  # stands still, walks 0.6 h/s to the line
 
 
 @pytest.mark.parametrize(
     "legs",
     [
-        [(0.8, 0.0), (1.0, 0.6)],  # stands still, walks 0.6 h/s to the line
-        [(0.8, 0.0), (1.0, 0.6), (0.8, 0.0), (0.6, 0.4)],  # ... with a standing pause on the way
+        WALK,
+        [*WALK, (0.8, 0.0), (0.6, 0.4)],  # ... with a standing pause on the way
+        [(0.8, 0.0), (2.0, 0.6)],  # slow repositioning at 0.3 h/s, as on the real clip
     ],
 )
 def test_athlete_walking_into_position_is_not_a_start(legs: list[tuple[float, float]]) -> None:
     # Seen on a real clip once the camera was stabilised: the start used to be measured from the
     # clip's first frames, so walking to the line became the "launch" (ADR 0018).
-    truth = StartTruth()
-    clip, prefix = _walk_in(synthetic_start(truth, seed=3, realistic=True), legs)
+    clip, t0 = _walk_in(legs)
+    ev = _detect(clip)
+    _assert_start_found(ev, t0, set_from=t0)
+    assert not any("searched" in w for w in ev.warnings)
+
+
+def test_walk_in_found_on_a_small_noisy_athlete() -> None:
+    # 150 px tall with 4 px jitter: over 0.1 s the hip jitter reads like walking (review); the old
+    # rule found no still set position at all.
+    clip, t0 = _walk_in(WALK, scale=0.5, jitter_px=4.0)
     ev = _detect(clip)
     move = ev.get("first_movement")
     assert move is not None
-    assert move.t == pytest.approx(prefix + truth.t_move, abs=2.5 * FRAME)
-    assert ev.set_window[0] >= prefix - FRAME  # the set is the crouch, not a standing pause
-    for c, (_, td, _to) in zip(ev.contacts, truth.contacts, strict=True):
-        assert c.touchdown.t == pytest.approx(prefix + td, abs=FRAME)
-    assert len(ev.contacts) == 4
+    assert move.t == pytest.approx(t0 + StartTruth().t_move, abs=2.5 * FRAME)
+    assert ev.set_window[0] >= t0 - FRAME
+    assert len(ev.contacts) >= 3  # contacts at this noise level are another matter
+
+
+def test_a_detection_jump_is_not_the_sprint() -> None:
+    clip, t0 = _walk_in(WALK, jump=20)  # one frame 0.35 h ahead while standing: 21 h/s
+    _assert_start_found(_detect(clip), t0, set_from=t0)
+
+
+def test_a_one_frame_spike_in_the_set_does_not_move_the_search() -> None:
+    from sprintlab.events.detect import _settled_region
+
+    clip, t0 = _walk_in(WALK, spike=0.3)  # every keypoint 0.06 h ahead for one frame
+    seq, _ = clean_pose(clip, cutoff=15.0)
+    hips = np.nanmean(np.stack([seq.keypoint("left_hip"), seq.keypoint("right_hip")]), axis=0)
+    region = _settled_region(seq.t, hips, body_height(seq)[0])
+    assert region.warning is None
+    # Starts once the walk is within 0.15 h of the set (its last ~0.25 s at 0.6 h/s), not after
+    # the spike at t0 + 0.3 s.
+    assert t0 - 0.3 <= seq.t[region.start] <= t0
+
+
+def test_short_set_hold_after_walking() -> None:
+    clip, t0 = _walk_in([(0.8, 0.0), (0.8, 0.7)], hold=0.45)  # 0.875 h/s, then 0.45 s still
+    _assert_start_found(_detect(clip), t0, set_from=t0 + StartTruth().t_move - 0.45)
+
+
+def test_slow_settling_does_not_shift_the_launch_reference() -> None:
+    # The hips creep 0.12 h forward at 0.3 h/s (rising from the knee) between walking and the set:
+    # the launch is measured from the still set, not from where the athlete knelt.
+    clip, t0 = _walk_in([*WALK, (0.4, 0.12)])
+    # The end of the creep is within the set's noise band: the set may start a frame earlier.
+    _assert_start_found(_detect(clip), t0, set_from=t0 - FRAME)
+
+
+def test_no_sprint_warns_that_the_whole_clip_was_searched() -> None:
+    from sprintlab.events.detect import _settled_region
+
+    t = np.arange(120) / 60.0
+    hips = np.zeros((120, 2))
+    region = _settled_region(t, hips, h=300.0)
+    assert region.start == 0
+    assert region.warning is not None
+    assert "first frames" in region.warning

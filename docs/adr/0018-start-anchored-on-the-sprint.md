@@ -17,23 +17,33 @@ shake had hidden it; any fixed-camera clip where the athlete walks into position
 |---|---|---|
 | Ask the user to trim the clip | no code | error-prone, the app takes raw phone clips |
 | Posture rule (set = hips low) | direct | needs a hip-height threshold with no published source, differs blocks / three-point |
-| **Anchor on the sprint: search the set after the last purposeful movement before it** ✅ | uses the one unmistakable event of the clip; no posture threshold | a clip with two starts keeps only the fastest one |
+| Anchor on the sprint, search after the last *fast* movement (> 0.5 h/s) before it | simple | first version of this ADR, rejected in review and on IMG_6520: athletes reposition slowly (0.2–0.36 h/s there); speeds of a small, noisy athlete over 0.1 s read 0.45 h/s while still |
+| **Anchor on the sprint, search after the hips were last *away* from the set** ✅ | distances do not depend on walking speed or jitter | a clip with two starts keeps only the fastest one |
 
 ## Decision
-Hip forward and 2D speeds are measured over 0.1 s (`SPEED_LAG_S`, as in the athlete selection,
-ADR 0016). The sprint is the hips' fastest forward motion; below 1.0 h/s there is no sprint
-(walking ≈ 0.6–0.8 h/s, first steps > 2 h/s) to anchor on, and the whole clip is searched as before
-(a slow motion analysed in video time stays usable for angles, ADR 0012). Going back from the sprint: the last *still* frame
-(2D hip speed < 0.2 h/s, the set), then the last *active* frame before it (> 0.5 h/s: walking,
-jogging, kneeling down fast). The region after that movement is where the launch reference, the
-stillest set window and its backward extension are searched. A clip that begins in the set
-position has no earlier movement: region = frame 0, the previous behaviour.
+`events.detect._settled_region` works on the **cleaned** mid-hip track, speeds over 0.25 s
+(`SPEED_LAG_S`: the jitter of a 150 px athlete averages out). Every stretch must last
+≥ 0.15 s (`MIN_RUN_S`): a detection spike or a jump to another person is never a sprint, a set or
+a stay elsewhere.
+- **Sprint**: the sustained forward run above 1.0 h/s with the fastest median (walking ≈ 0.3–0.8
+  h/s, first steps > 2 h/s).
+- **Set**: the last sustained still run (< 0.2 h/s) before it; its hips are the launch reference
+  (not where the athlete knelt or stood up).
+- **Search starts** after the last sustained stretch where the hips were > 0.15 h from the set
+  (standing, walking in, kneeling). The launch, the stillest window and its backward extension are
+  searched from there.
+- Fallbacks, all with a warning in the report: no sprint (e.g. a slow motion analysed in video
+  time), no still run before it, or a hold too short to fit the stillest window → the whole clip,
+  as before. A clip that begins in the set has nothing "away": unchanged (ADR 0006).
 
 ## Consequences
 - Synthetic benchmark (`sprintlab bench-events`, 30 and 60 fps): identical results.
-- New tests: a synthetic start preceded by standing still and walking in, with and without a
-  standing pause on the way: first movement and contacts within the usual tolerances (the old rule
-  fails both).
+- New tests (tests/events): a start preceded by standing and walking in at 0.6 h/s, with a
+  standing pause, at 0.3 h/s; a 150 px athlete with 4 px jitter; a one-frame 0.35 h detection jump;
+  a one-frame spike during the set; a 0.35 s hold after walking; hips creeping 0.12 h into the set;
+  no sprint → warning. Four of them fail on the speed-threshold version.
 - Real clips: IMG_6520 inconclusive → ok, first movement 18.67 s (the stabilisation prototype's
-  manual analysis gave 18.665 s), set from 18.13 s (after rising from the knee); IMG_6519 unchanged.
-- Limit: thresholds in h/s tuned on synthetic data and two real clips.
+  manual analysis gave 18.665 s), search from 13.8 s; IMG_6519 unchanged (11.91 s).
+- Known, not addressed: a one-frame keypoint jump below the spike threshold (0.06 h < 0.15 h)
+  within 0.35 s before the start biases the onset fit (it did before this ADR too).
+- Limit: thresholds tuned on synthetic data and two real clips.

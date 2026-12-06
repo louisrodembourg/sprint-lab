@@ -142,8 +142,7 @@ def test_clip_without_a_start_is_inconclusive(tmp_path: Path) -> None:
     keypoints = pose_sequence(n=n, missing=()).to_parquet(tmp_path / "walk.parquet")
     report = analyze(video, tmp_path / "out", keypoints=keypoints, render=False)
     assert report.verdict == "inconclusive"
-    # Running at constant speed: no still set position before the sprint (ADR 0018).
-    assert any(r.code == "no_start" for r in report.reasons)
+    assert any(r.code == "implausible_events" for r in report.reasons)
     assert not report.advice
 
 

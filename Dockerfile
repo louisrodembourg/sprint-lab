@@ -26,7 +26,10 @@ COPY src/ src/
 COPY norms/ norms/
 COPY cues/ cues/
 COPY artifacts/ artifacts/
-RUN uv sync --locked --no-dev --extra api
+# COPY keeps the host's modes: a checkout made with umask 027 would leave the code unreadable to
+# the non-root app user (ModuleNotFoundError at start-up).
+RUN chmod -R a+rX src norms cues artifacts \
+ && uv sync --locked --no-dev --extra api
 COPY --from=web /web/dist web/dist
 
 ENV PATH="/app/.venv/bin:$PATH" \

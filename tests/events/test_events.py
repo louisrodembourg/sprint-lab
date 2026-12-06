@@ -203,3 +203,57 @@ def test_pipeline_adds_the_start_signal_from_the_audio(tmp_path: Path) -> None:
     unreadable = detect_events(seq, broken)
     assert unreadable.get("start_signal") is None
     assert any("audio unreadable" in w for w in unreadable.warnings)
+
+
+def _walk_in(seq: object, legs: list[tuple[float, float]]) -> tuple[object, float]:
+    """Prefix a synthetic start with the athlete arriving: ``legs`` = (duration s, distance in
+    body heights, 0 = standing still), ending at the set position. Returns (clip, prefix s)."""
+    from dataclasses import replace
+
+    from sprintlab.io.keypoints import PoseSequence
+
+    assert isinstance(seq, PoseSequence)
+    fps = 1 / float(np.median(np.diff(seq.t)))
+    h = body_height(seq)[0]
+    total = sum(d for _, d in legs)
+    offsets: list[float] = []
+    behind = total
+    for duration, distance in legs:
+        k = round(duration * fps)
+        offsets += list(behind - distance * np.arange(k) / k)
+        behind -= distance
+    dx = -np.asarray(offsets) * h  # behind the set position, along the running direction (+x)
+    pre_xy = seq.xy[0][None] + np.stack([dx, np.zeros_like(dx)], axis=1)[:, None, :]
+    pre_box = seq.bbox[0][None] + np.column_stack([dx, 0 * dx, dx, 0 * dx])
+    n0 = len(dx)
+    clip = replace(
+        seq,
+        frame=np.arange(n0 + len(seq)),
+        t=np.arange(n0 + len(seq)) / fps,
+        xy=np.concatenate([pre_xy, seq.xy]),
+        conf=np.concatenate([np.repeat(seq.conf[:1], n0, axis=0), seq.conf]),
+        bbox=np.concatenate([pre_box, seq.bbox]),
+    )
+    return clip, n0 / fps
+
+
+@pytest.mark.parametrize(
+    "legs",
+    [
+        [(0.8, 0.0), (1.0, 0.6)],  # stands still, walks 0.6 h/s to the line
+        [(0.8, 0.0), (1.0, 0.6), (0.8, 0.0), (0.6, 0.4)],  # ... with a standing pause on the way
+    ],
+)
+def test_athlete_walking_into_position_is_not_a_start(legs: list[tuple[float, float]]) -> None:
+    # Seen on a real clip once the camera was stabilised: the start used to be measured from the
+    # clip's first frames, so walking to the line became the "launch" (ADR 0018).
+    truth = StartTruth()
+    clip, prefix = _walk_in(synthetic_start(truth, seed=3, realistic=True), legs)
+    ev = _detect(clip)
+    move = ev.get("first_movement")
+    assert move is not None
+    assert move.t == pytest.approx(prefix + truth.t_move, abs=2.5 * FRAME)
+    assert ev.set_window[0] >= prefix - FRAME  # the set is the crouch, not a standing pause
+    for c, (_, td, _to) in zip(ev.contacts, truth.contacts, strict=True):
+        assert c.touchdown.t == pytest.approx(prefix + td, abs=FRAME)
+    assert len(ev.contacts) == 4

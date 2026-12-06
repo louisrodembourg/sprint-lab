@@ -4,6 +4,9 @@ All thresholds are expressed in **body heights** (h) so they do not depend on ca
 body height is estimated from the chain of segment lengths ankle→knee→hip→neck→head (robust to the
 crouched posture that dominates a start clip), corrected for ankle height (0.039 h, Winter 2009).
 
+- **Launch**: anchored on the sprint (the hips' fastest forward motion), not on the clip's first
+  frames: the set position is searched after the last purposeful movement (walking to the line)
+  that precedes the still period before the sprint (ADR 0018).
 - **Set position**: the stillest 0.3 s window before the athlete clearly launches, extended while
   the body stays within its noise band. Body motion is the mean of *per-keypoint* displacements
   (each point relative to its own reference), so a keypoint that drops out does not shift it.
@@ -34,6 +37,16 @@ from sprintlab.signal.filters import runs
 FloatArray = npt.NDArray[np.float64]
 
 LAUNCH_DISPLACEMENT = 0.25  # h: the hips have clearly left the set position
+#: Hip speeds are measured over this lag (s): per-frame keypoint noise does not shrink with fps.
+SPEED_LAG_S = 0.1
+#: The start is the hips' fastest forward motion; slower than this (h/s) there is no sprint to
+#: anchor on (walking ~0.6-0.8 h/s, the first steps of a start exceed 2 h/s) and the whole clip is
+#: searched, as before ADR 0018 (e.g. a slow motion whose capture rate is unknown).
+SPRINT_SPEED_H = 1.0
+#: Hips slower than this (h/s) are still (set position); faster than ACTIVE_SPEED_H they are moving
+#: on purpose (walking, jogging to the line), which bounds the search for the set position.
+STILL_SPEED_H = 0.2
+ACTIVE_SPEED_H = 0.5
 STILL_WINDOW_S = 0.3
 ONSET_FIT_WINDOW_S = 0.35  # samples used before the clear-displacement crossing
 FOOT_OFF_DISPLACEMENT = 0.06  # h: the toe has clearly left its block
@@ -205,6 +218,43 @@ def _foot_point(seq: PoseSequence, side: Side, direction: int) -> FloatArray:
     return to_sagittal(toe, direction)
 
 
+def _hip_speeds(t: FloatArray, hips: FloatArray) -> tuple[FloatArray, FloatArray]:
+    """Forward and 2D hip speed (sagittal units / s) over ``SPEED_LAG_S``, NaN where unknown."""
+    dt = float(np.median(np.diff(t)))
+    lag = max(1, round(SPEED_LAG_S / dt))
+    fwd = np.full(t.size, np.nan)
+    both = np.full(t.size, np.nan)
+    if t.size > lag:
+        d = hips[lag:] - hips[:-lag]
+        span = t[lag:] - t[:-lag]
+        fwd[:-lag] = d[:, 0] / span
+        both[:-lag] = np.hypot(d[:, 0], d[:, 1]) / span
+    return fwd, both
+
+
+def _settled_region(t: FloatArray, hips: FloatArray, h: float) -> int:
+    """First frame of the stretch in which the athlete settles into the set and starts.
+
+    Anchored on the **sprint** (the hips' fastest forward motion), not on the clip's first frames:
+    the athlete may stand, walk to the line and crouch before the set (ADR 0018). Going back from
+    the sprint: the last still frame (the set), then the last frame the hips were active before
+    it (walking, jogging); the region starts after that movement. Without a sprint (a slow motion
+    analysed in video time, a clip without a start) the whole clip is searched, as before.
+    """
+    fwd, speed = _hip_speeds(t, hips)
+    if np.all(np.isnan(fwd)) or np.nanmax(fwd) < SPRINT_SPEED_H * h:
+        return 0
+    sprint = int(np.nanargmax(fwd))
+    still = np.flatnonzero(speed[:sprint] < STILL_SPEED_H * h)
+    if still.size == 0:
+        return 0
+    active = np.flatnonzero(speed[: still[-1]] > ACTIVE_SPEED_H * h)
+    if active.size == 0:
+        return 0
+    lag = max(1, round(SPEED_LAG_S / float(np.median(np.diff(t)))))
+    return int(active[-1]) + lag  # the speed at i measures [i, i + lag]
+
+
 def detect_start(
     seq: PoseSequence, unfiltered: PoseSequence | None = None, video: str | None = None
 ) -> StartEvents:
@@ -233,25 +283,31 @@ def _detect(seq: PoseSequence, raw: PoseSequence, video: str | None) -> StartEve
     n = t.size
 
     # --- launch: the hips clearly leave the set position --------------------------------------
-    hips = to_sagittal(
-        np.nanmean(np.stack([raw.keypoint("left_hip"), raw.keypoint("right_hip")]), axis=0),
-        direction,
-    )[:, 0]
+    with np.errstate(all="ignore"):
+        hips_xy = to_sagittal(
+            np.nanmean(np.stack([raw.keypoint("left_hip"), raw.keypoint("right_hip")]), axis=0),
+            direction,
+        )
+    hips = hips_xy[:, 0]
     valid = np.flatnonzero(~np.isnan(hips))
     if valid.size < 10:
         raise EventDetectionError("athlete detected on too few frames")
-    start_ref = float(np.median(hips[valid[: max(3, round(0.2 / dt))]]))
-    launched = np.flatnonzero(hips - start_ref > LAUNCH_DISPLACEMENT * h)
+    region = _settled_region(t, hips_xy, h)
+    in_region = valid[valid >= region]
+    start_ref = float(np.median(hips[in_region[: max(3, round(0.2 / dt))]]))
+    launched = np.flatnonzero(
+        (hips - start_ref > LAUNCH_DISPLACEMENT * h) & (np.arange(n) >= region)
+    )
     if launched.size == 0:
         raise EventDetectionError("the athlete never leaves the set position in this clip")
     launch = int(launched[0])
 
     # --- set position: stillest window of whole-body motion before launch ---------------------
-    pre = np.arange(0, max(1, launch - round(0.3 / dt)), dtype=np.int64)
+    pre = np.arange(region, max(region + 1, launch - round(0.3 / dt)), dtype=np.int64)
     body = _body_motion(raw, direction, pre).motion
     w = max(3, round(STILL_WINDOW_S / dt))
     best: tuple[float, int] | None = None
-    for s in range(0, launch - round(0.1 / dt) - w + 1):
+    for s in range(region, launch - round(0.1 / dt) - w + 1):
         seg = body[s : s + w]
         if np.isnan(seg).any():
             continue
@@ -266,7 +322,9 @@ def _detect(seq: PoseSequence, raw: PoseSequence, video: str | None) -> StartEve
     disp = np.linalg.norm(body - base, axis=1)
     band = max(4 * noise, 0.01 * h)
     set_start_i = s0
-    while set_start_i > 0 and np.isfinite(disp[set_start_i - 1]) and disp[set_start_i - 1] < band:
+    while (
+        set_start_i > region and np.isfinite(disp[set_start_i - 1]) and disp[set_start_i - 1] < band
+    ):
         set_start_i -= 1
     clear = np.flatnonzero((disp > max(8 * noise, 0.03 * h)) & (np.arange(n) >= s0))
     if clear.size == 0:

@@ -21,3 +21,4 @@ Short records of structural choices (context, options, decision, consequences). 
 | [0014](0014-session-variability.md) | Within-athlete variability over a session and the minimal real change | Accepted |
 | [0016](0016-athlete-selection-moving-speed.md) | Athlete selection: limb speed while moving | Accepted |
 | [0017](0017-camera-stabilisation.md) | Stabilise the keypoints when the tripod moves | Accepted |
+| [0018](0018-start-anchored-on-the-sprint.md) | Start detection anchored on the sprint | Accepted |

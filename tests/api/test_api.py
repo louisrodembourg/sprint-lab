@@ -67,8 +67,12 @@ def _sse(client: TestClient, path: str) -> list[tuple[str, dict[str, object]]]:
         body = "".join(stream.iter_text())
     events = []
     for block in body.replace("\r\n", "\n").strip().split("\n\n"):
-        fields = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line)
-        events.append((fields["event"], json.loads(fields["data"])))
+        # Lines starting with ":" are comments: the keep-alive pings sse-starlette sends every
+        # 15 s (browsers ignore them). A slow analysis (CI) makes the stream last that long.
+        lines = [line for line in block.splitlines() if not line.startswith(":")]
+        fields = dict(line.split(": ", 1) for line in lines if ": " in line)
+        if fields:
+            events.append((fields["event"], json.loads(fields["data"])))
     return events
 
 

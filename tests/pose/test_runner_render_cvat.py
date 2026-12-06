@@ -34,15 +34,16 @@ def test_run_pose_selects_the_athlete_in_real_time_for_slow_motion(
     seen: list[list[float]] = []
     real_select = runner.select_athlete
 
-    def spy(per_frame, image_size=None, times=None):  # type: ignore[no-untyped-def]
+    def spy(per_frame, times, image_size=None):  # type: ignore[no-untyped-def]
         seen.append(list(times))
-        return real_select(per_frame, image_size, times)
+        return real_select(per_frame, times, image_size)
 
     monkeypatch.setattr(runner, "select_athlete", spy)
     video = write_video(tmp_path / "v.mp4", constant(30, 6))
     seq = run_pose(video, FakePoseModel(), time_scale=1 / 8)
     np.testing.assert_allclose(seen[0], np.asarray(read_timestamps(video)) / 8)
     np.testing.assert_allclose(seq.t, read_timestamps(video))  # returned times stay video time
+    assert seq.meta["selection_time_scale"] == pytest.approx(1 / 8)
 
 
 def test_run_pose_feeds_upright_images(tmp_path: Path) -> None:

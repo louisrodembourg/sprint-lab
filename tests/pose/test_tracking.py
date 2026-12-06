@@ -6,6 +6,14 @@ from sprintlab.pose.tracking import Track, build_tracks, iou, select_athlete
 from tests.fakes import detection
 
 
+def _times(n: int, fps: float = 30.0) -> list[float]:
+    return [i / fps for i in range(n)]
+
+
+def _motion(track: Track, n: int, fps: float = 30.0) -> float:
+    return track.limb_motion(np.asarray(_times(n, fps)), 1 / fps)
+
+
 def test_iou() -> None:
     a = np.array([0.0, 0, 10, 10])
     assert iou(a, a) == pytest.approx(1.0)
@@ -29,7 +37,7 @@ def test_moving_athlete_beats_larger_static_person() -> None:
         coach = Detection(bbox=coach.bbox, keypoints=jitter, scores=coach.scores)
         athlete = detection(150, 100, 250, phase=0.5 * i, conf=0.8)
         per_frame.append([coach, athlete])
-    chosen = select_athlete(per_frame, image_size=(800, 480))
+    chosen = select_athlete(per_frame, _times(len(per_frame)), image_size=(800, 480))
     assert all(d is not None and d.center[0] < 300 for d in chosen)
 
 
@@ -62,7 +70,7 @@ def test_athlete_holding_the_set_position_beats_a_runner_crossing_briefly(
             frame.append(detection(300 + 900 * run, 40, 300, phase=18 * run, conf=0.8))
         per_frame.append(frame)
     times = [i / fps for i in range(n)]
-    chosen = select_athlete(per_frame, image_size=(1200, 480), times=times)
+    chosen = select_athlete(per_frame, times, image_size=(1200, 480))
     assert all(d is not None and d.bbox[3] - d.bbox[1] < 250 for d in chosen)
 
 
@@ -75,7 +83,7 @@ def test_athlete_beats_a_larger_spectator_who_walks_for_a_few_seconds() -> None:
         walk = min(max(0, i - 100), 80) / fps
         spectator = detection(800 + 180 * walk, 20, 300, phase=4 * walk, conf=0.8)
         per_frame.append([athlete[i], spectator])
-    chosen = select_athlete(per_frame, image_size=(2000, 480))
+    chosen = select_athlete(per_frame, _times(len(per_frame)), image_size=(2000, 480))
     assert all(d is not None and d.bbox[3] - d.bbox[1] < 250 for d in chosen)
 
 
@@ -92,7 +100,7 @@ def test_frequent_isolated_keypoint_spikes_are_not_movement() -> None:
             jump = spectator.keypoints + rng.normal(0, 60, spectator.keypoints.shape)
             spectator = Detection(bbox=spectator.bbox, keypoints=jump, scores=spectator.scores)
         per_frame.append([athlete[i], spectator])
-    chosen = select_athlete(per_frame, image_size=(2000, 480))
+    chosen = select_athlete(per_frame, _times(len(per_frame)), image_size=(2000, 480))
     assert all(d is not None and d.bbox[3] - d.bbox[1] < 250 for d in chosen)
 
 
@@ -102,7 +110,7 @@ def test_truncated_track_is_penalised() -> None:
         [detection(10, 50, 200, phase=0.4 * i), detection(400, 50, 200, phase=0.4 * i)]
         for i in range(20)
     ]
-    chosen = select_athlete(per_frame, image_size=(800, 400))
+    chosen = select_athlete(per_frame, _times(len(per_frame)), image_size=(800, 400))
     assert all(d is not None and d.center[0] > 300 for d in chosen)
 
 
@@ -111,7 +119,7 @@ def test_gaps_longer_than_the_tracker_are_stitched() -> None:
     per_frame: list[list[Detection]] = [
         [] if 10 <= i < 18 else [detection(100 + 2 * i, 50, 200, phase=0.4 * i)] for i in range(30)
     ]
-    chosen = select_athlete(per_frame)
+    chosen = select_athlete(per_frame, _times(len(per_frame)))
     assert [i for i, d in enumerate(chosen) if d is None] == list(range(10, 18))
 
 
@@ -122,7 +130,7 @@ def test_stitching_never_jumps_to_another_person() -> None:
     ]
     per_frame += [[] for _ in range(3)]
     per_frame += [[detection(135, 140, 90, phase=0.4 * i)] for i in range(12)]
-    chosen = select_athlete(per_frame)
+    chosen = select_athlete(per_frame, _times(len(per_frame)))
     assert all(d is None for d in chosen[15:])
 
 
@@ -130,7 +138,7 @@ def test_stitching_stops_after_long_absence() -> None:
     per_frame: list[list[Detection]] = [
         [detection(100, 50, 200, phase=0.4 * i)] if i < 10 or i >= 40 else [] for i in range(50)
     ]
-    chosen = select_athlete(per_frame)
+    chosen = select_athlete(per_frame, _times(len(per_frame)))
     # Two identical segments 30 frames apart: either may be the athlete, never both linked.
     first, second = chosen[:10], chosen[40:]
     assert all(d is None for d in first) != all(d is None for d in second)
@@ -149,12 +157,12 @@ def test_fragments_overlapping_by_a_duplicate_box_are_joined() -> None:
             per_frame.append([detection(100 + 2 * i + 50, 55, 210, phase=0.4 * i)])
         else:
             per_frame.append([athlete])
-    chosen = select_athlete(per_frame)
+    chosen = select_athlete(per_frame, _times(len(per_frame)))
     assert all(d is not None for d in chosen)
 
 
 def test_empty_input() -> None:
-    assert select_athlete([[], []]) == [None, None]
+    assert select_athlete([[], []], [0.0, 0.1]) == [None, None]
 
 
 def _track(dets: list[Detection], frames: list[int] | None = None) -> Track:
@@ -171,7 +179,7 @@ def test_left_right_swap_lasting_several_frames_is_not_movement() -> None:
             mirrored[:, 0] = 2 * 500 - mirrored[:, 0] + 40
             d = Detection(bbox=d.bbox, keypoints=mirrored, scores=d.scores)
         dets.append(d)
-    assert _track(dets).limb_motion() == 0.0
+    assert _motion(_track(dets), len(dets)) == 0.0
 
 
 def test_two_short_gestures_around_a_dropout_are_not_one_movement() -> None:
@@ -182,9 +190,9 @@ def test_two_short_gestures_around_a_dropout_are_not_one_movement() -> None:
         return detection(500 + 8 * min(max(i - 50, 0), 16), 20, 300, conf=0.9)
 
     frames = [i for i in range(120) if not 56 <= i < 60]
-    assert _track([at(i) for i in frames], frames).limb_motion() == 0.0
+    assert _motion(_track([at(i) for i in frames], frames), 120) == 0.0
     # Control: the same shift without the dropout is one movement.
-    assert _track([at(i) for i in range(120)]).limb_motion() > 0.0
+    assert _motion(_track([at(i) for i in range(120)]), 120) > 0.0
 
 
 def test_athlete_split_by_a_dropout_at_block_exit_is_scored_as_a_chain() -> None:
@@ -198,7 +206,7 @@ def test_athlete_split_by_a_dropout_at_block_exit_is_scored_as_a_chain() -> None
         walk = min(max(0, i - 100), 30) / fps
         spectator = detection(1200 + 180 * walk, 20, 300, phase=4 * walk, conf=0.8)
         per_frame.append([spectator] if i in dropout else [athlete[i], spectator])
-    chosen = select_athlete(per_frame, image_size=(2400, 480))
+    chosen = select_athlete(per_frame, _times(len(per_frame)), image_size=(2400, 480))
     kept = [d for i, d in enumerate(chosen) if i not in dropout]
     assert all(d is not None and d.bbox[3] - d.bbox[1] < 250 for d in kept)
 
@@ -206,5 +214,33 @@ def test_athlete_split_by_a_dropout_at_block_exit_is_scored_as_a_chain() -> None
 def test_frame_times_must_match_the_frames() -> None:
     per_frame = [[detection(100, 50, 200)] for _ in range(5)]
     with pytest.raises(ValueError, match="frame times"):
-        select_athlete(per_frame, times=[0.0, 0.1])
-    assert all(d is not None for d in select_athlete(per_frame, times=[0.0, 0.1, 0.1, 0.2, 0.3]))
+        select_athlete(per_frame, [0.0, 0.1])
+    with pytest.raises(ValueError, match="do not increase"):
+        select_athlete(per_frame, [0.0] * 5)
+
+
+def test_one_duplicated_pts_keeps_the_real_frame_rate() -> None:
+    # 240 fps clip with one duplicated PTS: speeds must stay in real time, not assume 30 fps
+    # (which would read the sprint 8x too slow, under the movement threshold).
+    n, fps = 4800, 240.0
+    athlete = _sprint_start(n, 360, fps)
+    crossing = range(int(0.7 * fps), int(1.4 * fps))
+    per_frame: list[list[Detection]] = []
+    for i in range(n):
+        frame = [athlete[i]]
+        if i in crossing:
+            run = (i - crossing[0]) / fps
+            frame.append(detection(300 + 900 * run, 40, 300, phase=18 * run, conf=0.8))
+        per_frame.append(frame)
+    times = _times(n, fps)
+    times[1000] = times[999]
+    chosen = select_athlete(per_frame, times, image_size=(1200, 480))
+    assert all(d is not None and d.bbox[3] - d.bbox[1] < 250 for d in chosen)
+
+
+def test_athlete_detected_on_every_other_frame_still_moves() -> None:
+    # Motion blur at block exit: the athlete is detected on alternate frames only.
+    n, fps, moving = 200, 60.0, 60
+    frames = [i for i in range(n) if i < n - moving or i % 2 == 0]
+    athlete = _sprint_start(n, moving, fps)
+    assert _motion(_track([athlete[i] for i in frames], frames), n, fps) > 2.0

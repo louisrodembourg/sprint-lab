@@ -25,14 +25,17 @@ Limb motion = median keypoint speed (body heights per second, confident keypoint
 that belong to a **continuous** movement: keypoints are compared `MOTION_LAG_S` = 0.1 s apart (per-frame
 jitter does not shrink with the frame rate), a sample moves above `MOVING_SPEED_H` = 0.5 h/s (still-athlete
 jitter ≈ 0.1 h/s, sprint > 2 h/s), and only uninterrupted runs of at least `MIN_MOVING_S` = 0.3 s count.
-A run is broken wherever samples are missing (detection dropout, no confident keypoint). An artefact
-of any length gives at most 2 × the lag of high speed (entering and leaving it), under 0.3 s.
+Durations are in seconds: a run goes on across a missing sample of up to 2.5 frame periods (athlete
+detected on every other frame in motion blur) and is broken by longer dropouts. An artefact of any
+length gives at most 2 × the lag of high speed (entering and leaving it), under 0.3 s.
 The hold duration no longer matters; presence still rewards the athlete visible for the whole clip.
 **Stitched chains are scored**, not single tracks (seeds: the 10 longest × largest and the 10 best
 tracks): a dropout at block exit otherwise leaves a still fragment and short moving ones, none of
 which shows movement alone. Frame times are the decoded PTS in **real** seconds (`run_pose` applies
-the slow-motion `time_scale`); times that do not match the frames raise, unordered ones fall back
-to frame spacing.
+the slow-motion `time_scale`, `sprintlab pose --time-scale`) and are required; times that do not
+match the frames raise, a duplicated / unordered PTS is replaced by the clip's mean PTS spacing
+(never an assumed frame rate). The time scale used is stored in the keypoints file
+(`selection_time_scale`): `analyze` recomputes the pose when it differs.
 
 ## Consequences
 - Real clips: athlete 894 336 vs 70 351 for the passing runner (IMG_6520), 560 530 vs 77 973 (IMG_6519).

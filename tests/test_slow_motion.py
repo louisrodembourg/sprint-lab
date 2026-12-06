@@ -62,3 +62,30 @@ def test_unscaled_slow_motion_loses_the_contacts(slowmo: tuple[Path, Path], tmp_
 def test_time_scale_must_be_positive(slowmo: tuple[Path, Path], tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="positive"):
         analyze(slowmo[0], tmp_path, time_scale=0)
+
+
+def test_keypoints_selected_at_another_time_scale_are_recomputed(
+    slowmo: tuple[Path, Path], tmp_path: Path
+) -> None:
+    # `sprintlab pose` without --time-scale picked the athlete with speeds 8x too slow: reusing that
+    # file for a slow-motion analysis must redo the pose (and so the athlete selection).
+    from sprintlab.io.keypoints import PoseSequence
+    from tests.fakes import FakePoseModel
+
+    video, keypoints = slowmo
+    seq = PoseSequence.from_parquet(keypoints)
+    stale = replace(seq, meta={**seq.meta, "n_people_max": 1, "selection_time_scale": 1.0})
+    path = stale.to_parquet(tmp_path / "stale.parquet")
+    model = FakePoseModel()
+    report = analyze(
+        video,
+        tmp_path / "out",
+        keypoints=path,
+        model=model,
+        time_scale=PLAYBACK / CAPTURE,
+        render=False,
+    )
+    assert any(r.code == "stale_keypoints" and "time scale" in r.detail for r in report.reasons)
+    assert model.shapes  # the pose model ran
+    redone = PoseSequence.from_parquet(tmp_path / "out" / "keypoints.parquet")
+    assert redone.meta["selection_time_scale"] == pytest.approx(PLAYBACK / CAPTURE)

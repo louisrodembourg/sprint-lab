@@ -242,6 +242,14 @@ def analyze(
         try:
             raw = PoseSequence.from_parquet(keypoints)
             check_alignment(video, raw)
+            # Files from `run_pose` (athlete selected among detections: `n_people_max`) made
+            # before `selection_time_scale` existed were selected in video time.
+            selected_at = float(raw.meta.get("selection_time_scale", 1.0))
+            selected = "n_people_max" in raw.meta
+            if selected and not np.isclose(selected_at, time_scale):  # wrong limb speeds
+                raise ValueError(
+                    f"athlete selected at time scale {selected_at:g}, not {time_scale:g}"
+                )
         except (ValueError, OSError) as exc:  # stale file (clip re-filmed / trimmed): recompute
             report.reasons.append(_STALE_KEYPOINTS.with_detail(str(exc)))
             raw = None

@@ -1,6 +1,6 @@
 # 0008 — Fixed-camera check (camera-motion gate)
 
-- **Status:** Accepted
+- **Status:** Partially superseded by [0017](0017-camera-stabilisation.md) (drift measure and gate)
 - **Date:** 2026-11-29
 
 ## Context

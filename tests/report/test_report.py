@@ -268,19 +268,23 @@ def test_report_records_a_fixed_camera(report: Report) -> None:
 def test_panning_camera_is_inconclusive_with_the_real_reason(
     clip: tuple[Path, Path], tmp_path: Path
 ) -> None:
-    """A hand-held clip once gave "set held 0.03 s": the reason must be the moving camera."""
+    """A hand-held clip once gave "set held 0.03 s": the reason must be the moving camera. A camera
+    following the runner (20 px per frame) loses the reference background: it cannot be
+    stabilised (ADR 0017), so the clip stays inconclusive."""
     from tests.synthetic_video import texture
 
     _, keypoints = clip
     n = len(PoseSequence.from_parquet(keypoints))
-    world = texture(720, 1280 + 4 * n, seed=3)
-    frames = [world[:, 4 * k : 4 * k + 1280] for k in range(n)]
+    world = texture(720, 1280 + 20 * n, seed=3)
+    frames = [world[:, 20 * k : 20 * k + 1280] for k in range(n)]
     video = write_video(tmp_path / "pan.mp4", constant(60, n), frames=frames)
     report = analyze(video, tmp_path / "out", keypoints=keypoints, render=False)
     assert report.verdict == "inconclusive"
     assert report.reasons[-1].code == "camera_moved"
     assert report.camera is not None
     assert report.camera.moved
+    assert not report.camera.stabilised
+    assert "not stabilised" in report.reasons[-1].detail
     assert report.events is None
     html = (tmp_path / "out/report.html").read_text()
     assert "La caméra a bougé" in html

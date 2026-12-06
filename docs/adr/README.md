@@ -12,7 +12,7 @@ Short records of structural choices (context, options, decision, consequences). 
 | [0005](0005-trajectory-cleaning.md) | Trajectory cleaning and cut-off selection | Accepted |
 | [0006](0006-event-detection.md) | Event detection | Accepted |
 | [0007](0007-comparison-and-advice.md) | Comparison with norms and advice ranking | Accepted |
-| [0008](0008-camera-motion-gate.md) | Fixed-camera check | Accepted |
+| [0008](0008-camera-motion-gate.md) | Fixed-camera check | Partially superseded by 0017 |
 | [0009](0009-web-api-jobs-and-storage.md) | Web API: in-process analysis worker, SQLite, local storage | Accepted |
 | [0010](0010-web-frontend-stack.md) | Web front-end stack and tooling | Accepted |
 | [0011](0011-packaging-and-e2e.md) | Packaging (Docker) and end-to-end tests | Accepted |
@@ -20,3 +20,4 @@ Short records of structural choices (context, options, decision, consequences). 
 | [0013](0013-video-elite-profile.md) | Elite profile from videos: aggregation and priority over the literature | Accepted |
 | [0014](0014-session-variability.md) | Within-athlete variability over a session and the minimal real change | Accepted |
 | [0016](0016-athlete-selection-moving-speed.md) | Athlete selection: limb speed while moving | Accepted |
+| [0017](0017-camera-stabilisation.md) | Stabilise the keypoints when the tripod moves | Accepted |

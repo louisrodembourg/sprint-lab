@@ -179,7 +179,7 @@
         "type": "object"
       },
       "CameraMotion": {
-        "description": "How much the background moved while the athlete was visible.",
+        "description": "How much the background moved while the athlete was visible, and whether it was corrected.",
         "properties": {
           "drift_h": {
             "title": "Drift H",
@@ -194,8 +194,45 @@
             "type": "integer"
           },
           "measured_share": {
+            "description": "share of the athlete's frames registered",
             "title": "Measured Share",
             "type": "number"
+          },
+          "precision_h": {
+            "default": 0.0,
+            "description": "precision_px in body heights",
+            "title": "Precision H",
+            "type": "number"
+          },
+          "precision_px": {
+            "default": 0.0,
+            "description": "registration precision (residual / sqrt(inliers)), p95",
+            "title": "Precision Px",
+            "type": "number"
+          },
+          "residual_px": {
+            "default": 0.0,
+            "description": "inlier residual of one background point, p95 over frames",
+            "title": "Residual Px",
+            "type": "number"
+          },
+          "rotation_deg": {
+            "default": 0.0,
+            "description": "largest rotation from the reference",
+            "title": "Rotation Deg",
+            "type": "number"
+          },
+          "scale_change": {
+            "default": 0.0,
+            "description": "largest |scale - 1| from the reference",
+            "title": "Scale Change",
+            "type": "number"
+          },
+          "stabilised": {
+            "default": false,
+            "description": "keypoints corrected for the motion",
+            "title": "Stabilised",
+            "type": "boolean"
           },
           "t_end": {
             "title": "T End",

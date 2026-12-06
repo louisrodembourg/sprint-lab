@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
-import numpy.typing as npt
 
 from sprintlab import __version__
 from sprintlab.advice import load_cues, rank_advice
@@ -26,7 +25,8 @@ from sprintlab.io.video import VideoReadError
 from sprintlab.metrics.pipeline import compute_metrics
 from sprintlab.norms import StartType, load_norms
 from sprintlab.pose.base import PoseModel
-from sprintlab.quality.camera_motion import measure_camera_motion
+from sprintlab.quality.camera_motion import check_camera
+from sprintlab.quality.stabilisation import CameraPath, unstabilise
 from sprintlab.quality.video_qc import Status, assess_video
 from sprintlab.report.curves import angle_curves
 from sprintlab.report.html import Lang, write_html
@@ -76,6 +76,13 @@ _CAMERA_MOVED = _ReasonTemplate(
     "camera_moved",
     "The camera moved (hand-held or panning): film from a fixed tripod",
     "La caméra a bougé (tenue à la main ou panoramique) : filme sur un trépied fixe",
+)
+_CAMERA_STABILISED = _ReasonTemplate(
+    "camera_stabilised",
+    "The camera moved: keypoints corrected with the background (stabilised); film from a fixed "
+    "tripod for the most reliable result",
+    "La caméra a bougé : keypoints corrigés grâce à l'arrière-plan (stabilisés) ; filme sur un "
+    "trépied fixe pour un résultat plus fiable",
 )
 _CAMERA_UNVERIFIED = _ReasonTemplate(
     "camera_unverified",
@@ -179,13 +186,6 @@ def implausible_events(events: StartEvents) -> list[str]:
     return reasons
 
 
-def _bbox_per_frame(seq: PoseSequence) -> npt.NDArray[np.float64]:
-    """Athlete box indexed by decoded-frame index (NaN for frames without a detection)."""
-    out = np.full((int(seq.frame.max()) + 1, 4), np.nan)
-    out[seq.frame] = seq.bbox
-    return out
-
-
 def analyze(
     video: Path,
     out_dir: Path,
@@ -274,20 +274,27 @@ def analyze(
         report.reasons.append(_SLOW_MOTION.with_detail(f"played {1 / time_scale:.3g}x slower"))
 
     step("camera motion")
+    path: CameraPath | None = None  # set when the keypoints are stabilised
     try:
         h, _ = body_height(raw)
-        report.camera = measure_camera_motion(video, _bbox_per_frame(raw), h)
+        camera = check_camera(video, raw, h)
     except (ValueError, VideoReadError) as exc:
         report.reasons.append(_CAMERA_UNVERIFIED.with_detail(str(exc)))
     else:
-        if report.camera.moved:  # every event assumes a fixed camera: nothing below is valid
-            reason = _CAMERA_MOVED.with_detail(report.camera.describe())
+        report.camera = camera.motion
+        if camera.refused:  # every event assumes a fixed camera: nothing below is valid
+            reason = _CAMERA_MOVED.with_detail(camera.motion.describe())
             if render:
                 step("annotated video")
                 _annotate_anyway(video, raw, out_dir, report)
             return _inconclusive(report, out_dir, lang, [reason])
-        if not report.camera.verified:
-            report.reasons.append(_CAMERA_UNVERIFIED.with_detail(report.camera.describe()))
+        if camera.steady is not None:
+            path = camera.path
+            report.reasons.append(_CAMERA_STABILISED.with_detail(camera.motion.describe()))
+            steady = camera.steady
+            timed = replace(steady, t=steady.t * time_scale) if slow else steady
+        elif not camera.motion.verified:
+            report.reasons.append(_CAMERA_UNVERIFIED.with_detail(camera.motion.describe()))
 
     step("events")
     try:
@@ -338,9 +345,10 @@ def analyze(
     report.curves = angle_curves(filtered, report.events)
     if render:
         step("annotated video")
+        drawn = filtered if path is None else unstabilise(filtered, path)  # image pixels
         if slow:  # drawn on the video's own frame times; phase labels need real-time events
-            _annotate(video, replace(filtered, t=raw.t), None, out_dir, report)
+            _annotate(video, replace(drawn, t=raw.t), None, out_dir, report)
         else:
-            _annotate(video, filtered, report.events, out_dir, report)
+            _annotate(video, drawn, report.events, out_dir, report)
     step("report")
     return _finish(report, out_dir, lang)

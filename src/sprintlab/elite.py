@@ -4,7 +4,8 @@ Each clip is analysed like the athlete's own starts, in real time when it is a s
 gets a recorded verdict on what it may be used for:
 
 - ``full``: fixed camera and a verified capture frame rate → angles **and** durations;
-- ``posture_only``: angles only (capture rate unknown, or camera stability not verifiable);
+- ``posture_only``: angles only (capture rate unknown, camera stability not verifiable, or a camera
+  motion corrected by stabilisation: parallax may bias times and distances);
 - ``rejected``: unusable (camera moving, no start found, unreadable…), with the reasons.
 
 Everything lives under ``data/elite/`` (gitignored): per-athlete trajectories are never published,
@@ -56,6 +57,12 @@ _NO_CAPTURE_RATE = Reason(
     en="Capture frame rate not verified: durations are not real times (angles only)",
     fr="Cadence de capture non vérifiée : les durées ne sont pas en temps réel (angles seulement)",
 )
+_CAMERA_STABILISED = Reason(
+    code="camera_stabilised",
+    en="Camera motion corrected: parallax may bias times and distances (angles only, ADR 0017)",
+    fr="Mouvement de caméra corrigé : la parallaxe peut fausser durées et distances "
+    "(angles seulement, ADR 0017)",
+)
 _CAMERA_UNVERIFIED = Reason(
     code="camera_unverified",
     en="Camera stability could not be verified (angles only)",
@@ -105,6 +112,8 @@ def verdict(report: Report, capture_known: bool) -> tuple[Usage, list[Reason]]:
     reasons = [] if capture_known else [_NO_CAPTURE_RATE]
     if any(r.code == "camera_unverified" for r in report.reasons):
         reasons.append(_CAMERA_UNVERIFIED)
+    if any(r.code == "camera_stabilised" for r in report.reasons):
+        reasons.append(_CAMERA_STABILISED)  # TV / training footage often pans or dollies
     return ("posture_only", reasons) if reasons else ("full", [])
 
 

@@ -178,6 +178,23 @@ def test_events_then_metrics_commands(tmp_path: Path, monkeypatch: pytest.Monkey
     assert (tmp_path / "data/derived/s.metrics.json").exists()
 
 
+def test_events_command_stabilises_like_analyze(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`events` must see the keypoints `analyze` sees: stabilised on a drifting tripod."""
+    from sprintlab.events.synthetic import synthetic_start
+    from tests.quality.test_stabilisation import moving_camera_video, on_camera
+
+    monkeypatch.chdir(tmp_path)
+    seq = synthetic_start(fps=60.0, realistic=True)
+    video, mats = moving_camera_video(tmp_path / "s.mp4", len(seq), shift_px=60.0, rot_deg=0.5)
+    on_camera(seq, mats).to_parquet(tmp_path / "data/derived/s.keypoints.parquet")
+    result = runner.invoke(app, ["events", str(video)])
+    assert result.exit_code == 0, result.output
+    assert "camera stabilised" in result.output
+    assert "step 4" in result.output
+
+
 def test_commands_find_the_keypoints_of_analyze(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

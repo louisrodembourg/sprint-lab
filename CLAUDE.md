@@ -110,6 +110,7 @@ docker compose up --build          # the whole app on :8000
 - [0007](docs/adr/0007-comparison-and-advice.md) Same-cohort norms never pooled; advice only for significant unfavourable deviations, ranked `min(|z|,3) × importance × confidence`; inconclusive gates.
 - [0008](docs/adr/0008-camera-motion-gate.md) Fixed-camera check: background KLT flow (athlete masked), drift > 0.03 body height → inconclusive `camera_moved`.
 - [0009](docs/adr/0009-web-api-jobs-and-storage.md) Web API `sprintlab_api` (`api` extra): one in-process worker thread, clip status in SQLite, SSE progress, files in `data/app/`.
+- [0016](docs/adr/0016-athlete-selection-moving-speed.md) Athlete track = presence × height × median limb speed over continuous movements (≥ 0.3 s, > 0.5 h/s, keypoints 0.1 s apart) — robust to long set holds and spikes.
 - [0014](docs/adr/0014-session-variability.md) Session variability: SEM = SD of the athlete's starts, MD = SEM × 1.96 × √2 (Weir 2005), trend flagged at α 0.10, ≥ 3 conclusive starts; typical start until a performance outcome exists.
 - [0013](docs/adr/0013-video-elite-profile.md) Video elite profile: median over athletes, 1.4826 x MAD, ≥ 5 athletes, aggregates only; literature first, video only where nothing is published (`elite_profile.references`).
 - [0012](docs/adr/0012-elite-clip-library.md) Elite clips in `data/elite/` (never committed); slow motion via `analyze(time_scale=playback/capture)`; usage full / posture_only / rejected.

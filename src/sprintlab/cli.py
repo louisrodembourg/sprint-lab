@@ -94,6 +94,10 @@ def pose(
     video: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
     size: Annotated[str, typer.Option(help="RTMPose size: m (fast) or x (accurate)")] = "m",
     out: Annotated[Path | None, typer.Option(help="Output .parquet")] = None,
+    time_scale: Annotated[
+        float,
+        typer.Option(help="Real seconds per video second of a slow motion (e.g. 30/240 = 0.125)"),
+    ] = 1.0,
 ) -> None:
     """Estimate the athlete's 2D keypoints (Halpe26) on every frame."""
     import time
@@ -109,7 +113,12 @@ def pose(
     start = time.perf_counter()
     with Progress(console=console, transient=True) as bar:
         task = bar.add_task("pose", total=None)
-        poses = run_pose(video, model, progress=lambda i, n: bar.update(task, completed=i, total=n))
+        poses = run_pose(
+            video,
+            model,
+            progress=lambda i, n: bar.update(task, completed=i, total=n),
+            time_scale=time_scale,
+        )
     elapsed = time.perf_counter() - start
     path = poses.to_parquet(out or _keypoints_path(video))
     lower = [

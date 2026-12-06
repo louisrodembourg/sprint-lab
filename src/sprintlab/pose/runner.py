@@ -17,8 +17,15 @@ def run_pose(
     video: Path,
     model: PoseModel,
     progress: Callable[[int, int], None] | None = None,
+    time_scale: float = 1.0,
 ) -> PoseSequence:
-    """Estimate the athlete's keypoints on every frame of ``video`` (upright image coordinates)."""
+    """Estimate the athlete's keypoints on every frame of ``video`` (upright image coordinates).
+
+    ``time_scale`` (real seconds per video second, < 1 for slow motion) only serves the athlete
+    selection, which measures limb speed in real time; the returned times stay in video time.
+    """
+    if time_scale <= 0:
+        raise ValueError(f"time_scale must be positive, not {time_scale}")
     probe = probe_video(video)
     frames: list[int] = []
     times: list[float] = []
@@ -32,7 +39,7 @@ def run_pose(
         if progress is not None:
             progress(index + 1, probe.n_frames)
 
-    athlete = select_athlete(per_frame, image_size)
+    athlete = select_athlete(per_frame, [t * time_scale for t in times], image_size)
     k = len(model.keypoint_names)
     n = len(frames)
     xy = np.full((n, k, 2), np.nan)
@@ -53,6 +60,7 @@ def run_pose(
             "image_size": list(image_size),
             "rotation_deg": probe.rotation_deg,
             "measured_fps": probe.measured_fps,
+            "selection_time_scale": time_scale,  # analyze recomputes when it differs
             "n_people_max": max((len(d) for d in per_frame), default=0),
             **model.provenance,
         },

@@ -8,23 +8,27 @@
 **Biomechanical analysis of sprint starts from a single phone video — compared with elite athletes
 from the sprint-science literature, with ranked, sourced and confidence-scored coaching cues.**
 
-<img src="docs/assets/demo.gif" alt="Skeleton tracked on the author's own three-point start" width="240">
+<img src="docs/assets/demo.gif" alt="Skeleton and detected events on the author's own three-point start" width="480">
 
-<sub>The author's own three-point start with the detected skeleton (half speed). This clip was not
-filmed by the capture protocol (three-quarter view, the camera turns to follow the run): the
-tool tracks the athlete but flags the analysis as inconclusive instead of giving wrong numbers.</sub>
+<sub>The author's own three-point start, filmed from the side on a tripod at night (half speed, 30 fps).
+The overlay shows the frame index, its time and the detected phase (push, flight, step 1–4). The
+tripod drifted during the clip: frames are registered to a reference frame and the keypoints are
+stabilised before any metric is computed.</sub>
 
 > Phase 1 (CLI pipeline), Phase 2 (web app) and Phase 3 (three-point references, elite clip library)
-> are built; validation on real protocol videos, the hand-labelled benchmarks and the first elite
-> video profile are pending. See [ROADMAP.md](ROADMAP.md).
+> are built, and the first real session (two three-point starts) has been analysed end to end; the
+> hand-labelled benchmarks and the first elite video profile are pending. See [ROADMAP.md](ROADMAP.md).
 
 ## What it does
 - **Quality gate first:** real frame rate and timing from decoded PTS, blur, resolution, and a
-  fixed-camera check (background optical flow). Bad clips are reported as *inconclusive* with the
-  reason ("the camera moved: film from a tripod") instead of producing wrong numbers.
+  camera check: frames are registered to a reference frame (ORB + RANSAC, athlete masked); a tripod
+  that drifts is compensated and the keypoints stabilised, a hand-held or panning clip is reported as
+  *inconclusive* with the reason instead of producing wrong numbers
+  ([ADR 0017](docs/adr/0017-camera-stabilisation.md)).
 - **2D pose** with RTMPose (Halpe26, including heels and toes), athlete tracking, left/right swap fix,
   spike removal, gap filling and zero-lag Butterworth filtering with an automatic cut-off.
-- **Events:** set position, first movement, rear/front foot off, touchdown and toe-off of steps 1–4
+- **Events:** the start is anchored on the sprint itself (walking in and kneeling are skipped,
+  [ADR 0018](docs/adr/0018-start-anchored-on-the-sprint.md)), then set position, first movement, rear/front foot off, touchdown and toe-off of steps 1–4
   (sub-frame), optional clap start signal from the audio track.
 - **25 metrics** (set-position angles, push time, contact/flight times, first-stance angles), each
   with a definition, an uncertainty and a synthetic test — [docs/metrics](docs/metrics/).
@@ -77,20 +81,45 @@ Event detection on 20 synthetic starts with known times ([full tables](docs/benc
 | touchdown | +0.9 | 2.0 | 5.7 |
 | toe-off | +5.5 | 6.4 | 15.1 |
 
+## First real session
+Two of the author's three-point starts, filmed on a tripod at 30 fps (the phone was not set to
+60 fps) and analysed in the web app; both conclusive, both stabilised (tripod drift of 0.17 and
+0.34 body heights, 100 % of frames registered, precision ≈ 0.2 px).
+
+| measurement | start 1 | start 2 | reference used |
+|---|---|---|---|
+| front / rear knee in the set position | 102° / 121° | 102° / 106° | none published for this start |
+| single-leg push | 0.26 s | 0.25 s | 0.22 ± 0.02 s, no-block crouch start (Shinohara 2015) |
+| thigh separation at first toe-off | 78° | 79° | 102 ± 7°, **blocks** (Walker 2021) |
+| trunk at first toe-off | 49° | 53° | 43 ± 3°, **blocks** (Walker 2021) |
+
+What it taught us about the tool:
+- The ranked advice was consistent across the two starts (knee drive at take-off, trunk lean through
+  the first push), but every advice item came from a **block-start** reference. Part of the gap is
+  the start type itself; borrowed references are flagged but still ranked like native ones.
+- At 30 fps a 0.10 s contact is three frames: flight and contact times were flagged off target with
+  z up to 6.5, which the frame rate alone can explain.
+- Session variability needs at least three conclusive starts; two were filmed.
+
 ## Limitations
 - One fixed side-view camera, 2D sagittal plane only; the far-side limbs are partly hidden.
 - At 60 fps one frame is 16.7 ms: contact times (~170–200 ms) carry about ±5–8 %. At 30 fps errors
-  double to triple and some contacts are missed — 60 fps is required for contact metrics.
+  double to triple and some contacts are missed — 60 fps is required for contact metrics, and the
+  first real session (30 fps) shows advice can still be raised on them.
 - The first movement is the least precise event (±20 ms on synthetic data).
 - Distances, centre of mass and velocities need the calibration step (not built yet): today's
   metrics are angles and times.
 - Block-start references come from one cohort of 8 world-class athletes. For a three-point start,
   15 of 25 metrics have a reference, all borrowed from another start type (no-block crouch start,
-  n = 9 university sprinters, `reliability: low`; or blocks); set-position angles have none.
+  n = 9 university sprinters, `reliability: low`; or blocks); set-position angles have none yet.
+  Published three-point kinematics are scarce: of the sources read so far, Dallaire (2023, n = 15
+  university football players) gives set-position knee angles and Slawinski et al. (2016) a start
+  duration, both with caveats ([norms/README.md](norms/README.md)).
 - The elite video library is empty until training slow motions of ≥ 5 athletes are ingested, so no
   video profile is published yet.
 - Pose accuracy and event timing on real videos are not benchmarked yet (hand annotations pending).
-- Hand-held or panning clips are rejected (camera-motion compensation is not built).
+- Tripod drift is compensated; hand-held or panning clips are still rejected, and stabilised elite
+  clips are used for posture only.
 
 ## Quickstart
 With Docker (the web app at http://localhost:8000; videos stay in a local volume):

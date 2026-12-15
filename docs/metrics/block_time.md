@@ -16,12 +16,8 @@ The reported ± covers keypoint noise (angles) or event timing (durations) only;
 ## Elite reference
 | mean ± sd | population | direction | importance | evidence | reliability | source |
 |---|---|---|---|---|---|---|
-| 0.507 ± 0.047 s | Physical-education students, mixed sports (2 track athletes) (n = 18) | target | 0.3 | B | low | Slawinski J et al. (2016) J Sports Sci (Mechanics of standing and crouching sprint starts), Table 1, p. 4 (Three-point start column, T_start); definition §2.3, p. 2 |
 | 0.34 ± 0.02 s | World-class, 2018 World Indoor 60 m finalists (PB 6.51 ± 0.10 s) (n = 8) | target | 0.3 | B | medium | Walker J et al. (2021) J Biomech 124:110554, Table 1 |
 
-- **block_time__slawinski2016** — definition match: T_start: first marker movement to front-foot toe-off (§2.3) = block_time; the Fig. 1 caption starts it at the signal instead (contradiction, see file header).
-  Importance: T_start correlated with 5 m time (r = 0.59, all start types pooled, Fig. 2a); not reported within the three-point start alone. Judgement-based weight, kept low.
-  Notes: Feet parallel (not staggered), non-sprinters, sex not reported ('mixed' stands for 'not stated'). Definition contradiction between §2.3 and the Fig. 1 caption.
 - **block_time__walker2021** — definition match: From first visible movement to block exit (front foot), as defined in section 2.2.
   Importance: Correlation with NAHEP not computed for block time (N/A in Table 1); descriptive reference.
 

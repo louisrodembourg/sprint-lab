@@ -104,8 +104,7 @@ What it taught us about the tool:
 
 What changed ([ADR 0019](docs/adr/0019-transferred-references-and-low-fps.md)): borrowed references
 now weigh half in the ranking; contact and flight times below 50 fps are shown with a 0.25
-confidence and never advised; the set-position knees and the push (first movement → front-foot
-take-off) have their first three-point references (Dallaire 2023, Slawinski et al. 2016, both
+confidence and never advised; the set-position knees have their first three-point reference (Dallaire 2023,
 `reliability: low`). Re-analysed, both starts keep the same top advice (trunk lean and knee drive at
 the first take-off, now flagged "reference from another start"), lose every contact/flight item,
 and sit within one SD of the three-point set-knee reference.
@@ -119,10 +118,9 @@ and sit within one SD of the three-point set-knee reference.
 - Distances, centre of mass and velocities need the calibration step (not built yet): today's
   metrics are angles and times.
 - Block-start references come from one cohort of 8 world-class athletes. For a three-point start,
-  18 of 25 metrics have a reference: 3 native but weak (set knees: Dallaire 2023, 15 university
-  football players, flexion angles converted; push: Slawinski et al. 2016, 18 PE students, feet
-  parallel) and 15 borrowed from another start (no-block crouch start, n = 9 university sprinters;
-  or blocks), see [norms/README.md](norms/README.md). Trunk, hip and shank set angles have none.
+  17 of 25 metrics have a reference: 2 native but weak (set knees: Dallaire 2023, 15 university
+  football players, flexion angles converted) and 15 borrowed from another start (no-block crouch start, n = 9 university sprinters;
+  or blocks), see [norms/README.md](norms/README.md). Trunk, hip and shank set angles and the block time have none.
 - The elite video library is empty until training slow motions of ≥ 5 athletes are ingested, so no
   video profile is published yet.
 - Pose accuracy and event timing on real videos are not benchmarked yet (hand annotations pending).

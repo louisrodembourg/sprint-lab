@@ -225,21 +225,22 @@ def test_three_point_start_uses_the_closest_reference_and_says_so() -> None:
     assert not moved
     assert all(n.start_type == "blocks" for ns in blocks.values() for n in ns)
     three, moved = applicable_norms(norms, "three_point")
-    # Three-point references (Dallaire 2023, Slawinski et al. 2016) are native: kept alone, not
-    # flagged, never pooled with the block-start norms of the same metric.
-    native = {"set_front_knee_angle", "set_rear_knee_angle", "block_time"}
+    # Three-point references (Dallaire 2023) are native: kept alone, not flagged, never pooled
+    # with the block-start norms of the same metric.
+    native = {"set_front_knee_angle", "set_rear_knee_angle"}
     assert native <= set(three)
     assert moved == set(three) - native
     for metric in native:
         assert aggregate(three[metric]).start_types == ("three_point",)
     assert "set_trunk_angle" not in three  # still no three-point reference
     assert "reaction_time" not in three
+    assert "block_time" not in three  # signal- or force-onset times were not entered
     # Front-leg push and first contacts: the no-block crouch start, never pooled with blocks.
     for metric in ("single_leg_push_time", "contact_time_1", "contact_time_2"):
         assert aggregate(three[metric]).start_types == ("crouch_no_blocks",)
     assert aggregate(three["contact_time_3"]).start_types == ("blocks",)
     block_phase = {m for m in three if REGISTRY[m].phase == "block"}
-    assert block_phase == {"single_leg_push_time", "block_time"}
+    assert block_phase == {"single_leg_push_time"}
 
 
 def test_borrowed_reference_halves_the_priority_not_the_confidence() -> None:

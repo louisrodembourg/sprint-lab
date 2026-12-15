@@ -74,7 +74,7 @@ no personal progression before protocol videos; no queue/estimate PR (dropped).
 - [x] Borrowed references weigh less in the advice ranking (× 0.5, ADR 0019), and the UI says so on each card
 - [x] Below 50 fps, contact / flight times are shown with low confidence but never raised as advice
 - [x] Three-point set-position knee references from Dallaire 2023 (`reliability: low`, flexion → included angle documented)
-- [x] Push (first movement → front foot off) = existing `block_time`, reference from Slawinski et al. 2016 (`reliability: low`)
+- ❌ `block_time` reference from Slawinski et al. 2016 rejected: the start phase is timed from the signal in §2.2 and Fig. 1, from the first movement only in §2.3
 - [x] Trunk at first take-off: Dallaire 2023 / Slawinski et al. 2016 cited as supporting evidence (no number published, weight unchanged)
 - ➡️ Lin et al. 2025 (blocks vs three-point vs standing) — needs the PDF
 - ➡️ Set window differs between the web app and a CLI re-run on the same keypoints (e.g. 100 vs 16 frames): investigate

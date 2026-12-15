@@ -47,7 +47,6 @@ def test_overlapping_cohorts_are_identifiable() -> None:
     assert by_cohort["WIC2018-60m-men-final"] == {"Bezodis IN et al.", "Walker J et al."}
     assert by_cohort["Kobe-univ-sprinters-2015"] == {"Shinohara Y, Maeda M"}
     assert by_cohort["ULaval-football-2023"] == {"Dallaire C"}
-    assert by_cohort["Nanterre-PE-students-2016"] == {"Slawinski J et al."}
 
 
 def test_schema_rejects_bad_entries(tmp_path: Path) -> None:

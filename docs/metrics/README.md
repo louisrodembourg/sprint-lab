@@ -14,7 +14,7 @@ Generated from the metric registry and `norms/` — do not edit by hand (`uv run
 | [Reaction time](reaction_time.md) | block | s | 0.155 ± 0.01 (target) |
 | [Double-leg push time](double_leg_push_time.md) | block | s | 0.194 ± 0.018 (target) |
 | [Single-leg push time](single_leg_push_time.md) | block | s | 0.148 ± 0.018 (target); 0.22 ± 0.02 (target) |
-| [Block time](block_time.md) | block | s | 0.507 ± 0.047 (target); 0.34 ± 0.02 (target) |
+| [Block time](block_time.md) | block | s | 0.34 ± 0.02 (target) |
 | [Contact time, step 1](contact_time_1.md) | step_1 | s | 0.21 ± 0.02 (target); 0.175 ± 0.014 (target) |
 | [Flight time before step 1](flight_time_1.md) | step_1 | s | 0.044 ± 0.012 (target) |
 | [Contact time, step 2](contact_time_2.md) | step_2 | s | 0.171 ± 0.014 (target); 0.18 ± 0.01 (target) |

@@ -34,6 +34,9 @@ explain. No study quantifies how block-start kinematics transfer to a three-poin
 ## Consequences
 - `Advice.transfer_weight` in the report, API schema, HTML report, CLI table and web cards (badge
   "reference from another start" and the factor in the formula).
-- With the first three-point references (Dallaire 2023 set knees, Slawinski 2016 push), those metrics
-  are native and keep full weight.
+- `MIN_CONFIDENCE` is also the bar for the session variability and the elite video profile, so these
+  low-fps times are left out there too: their spread at 30 fps is mostly frame quantisation, and a
+  30 fps clip must not feed the elite profile. The session summary says which values it left out.
+- With the first three-point references (Dallaire 2023 set knees), those metrics are native and keep
+  full weight.
 - The 0.5 factor should be revisited if a study compares block and three-point kinematics (Lin 2025).

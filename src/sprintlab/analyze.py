@@ -122,16 +122,16 @@ _FEW_METRICS = _ReasonTemplate(
 
 _OTHER_START = Reason(
     code="block_references",
-    en="Three-point start: the set-position knee angles and the push (first movement to front-foot "
-    "take-off) use three-point references (football players, PE students; low reliability); the "
-    "other set-position angles and the reaction time have none and are not compared; the front-leg "
+    en="Three-point start: the set-position knee angles use a three-point reference (university "
+    "football players; low reliability); the other set-position angles, the reaction time and the "
+    "block time have none and are not compared; the front-leg "
     "push and the first two contacts use a crouch start without blocks, the other first-step "
     "references come from block starts (marked as references from another start, half weight "
     "in the advice ranking)",
-    fr="Départ trois appuis : les angles des genoux en position de départ et la poussée (du "
-    "premier mouvement au décollage du pied avant) ont des références trois appuis (footballeurs, "
-    "étudiants en STAPS ; fiabilité faible) ; les autres angles de la position de départ et le "
-    "temps de réaction n'en ont pas et ne sont pas comparés ; la poussée de la jambe avant et les "
+    fr="Départ trois appuis : les angles des genoux en position de départ ont une référence trois "
+    "appuis (footballeurs universitaires ; fiabilité faible) ; les autres angles de la position "
+    "de départ, le temps de réaction et le temps de poussée totale n'en ont pas et ne sont pas "
+    "comparés ; la poussée de la jambe avant et les "
     "deux premiers appuis utilisent un départ accroupi sans blocs, les autres références des "
     "premiers appuis viennent de départs en blocs (signalées comme références d'un autre type de "
     "départ, poids divisé par deux dans le classement des conseils)",

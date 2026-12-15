@@ -36,7 +36,8 @@ need real videos → "Pending real data" below).
 - ➡️ Benchmarks: RTMPose-m/-x vs MediaPipe vs YOLO26 (PCK, px error, fps, blur); event timing error (ms)
 
 ## Pending real data (from Phase 1, done as soon as a protocol session is filmed)
-- [ ] Analyse a protocol session end to end; validate the camera-motion threshold on tripod clips
+- [x] First real session analysed end to end in the web app (2026-12-06: two three-point starts, 30 fps, tripod drift stabilised, both conclusive) — not yet a protocol session (60 fps, clap, ≥ 3 starts)
+- [ ] Analyse a protocol session (60 fps, clap, ≥ 3 starts); validate the camera-motion threshold on tripod clips
 - [ ] Calibration cascade (PR 3b) + clip metadata, 2D CoM (de Leva 1996), touchdown distance, block-exit velocity
 - [ ] ~150 hand-annotated frames + hand-labelled events; pose and real-video event benchmarks
 - [x] Within-athlete variability over a session: SD (= SEM), minimal real change (Weir 2005), trend, typical start (`sprintlab session`, session page, ADR 0014) — to validate on the first protocol session
@@ -64,10 +65,18 @@ no personal progression before protocol videos; no queue/estimate PR (dropped).
 - [x] Video-based elite profile (`sprintlab elite-profile`: median over athletes, robust SD, ≥ 5 athletes, aggregates only; used only where the literature has nothing, ADR 0013)
 - [x] Elite clips in the comparison page (local library, slow motion lined up in real time, posture-only clips compare angles only; off in Docker)
 - ➡️ Fill the library (≥ 5 athletes of training slow motions, side view, fixed camera) and publish the first profile → needs the user's clips
-- ➡️ Three-point set-position angles (Lin 2025, HAL 01467681 need the PDFs); other cohorts (Ciacci 2017, Nagahara) → Phase 4 / when PDFs are available
+- ➡️ Three-point set-position angles (Dallaire 2023 and Slawinski et al. 2016 read on 2026-12-08 → "Next"; Lin 2025 needs the PDF); other cohorts (Ciacci 2017, Nagahara) → Phase 4 / when PDFs are available
 - ➡️ TV clip ingestion with camera-motion compensation → Phase 4 (training slow motions chosen instead)
 - ➡️ Intra-individual variability, MDC-based significance, progression tracking, best start, split proxy, PDF report → "Pending real data"
 - ❌ Queue position / time estimate in the web app (dropped on 2026-11-30)
+
+## Next — Advice reliability (from the first real session, 2026-12-08)
+- [ ] Borrowed references weigh less in the advice ranking (transfer factor, ADR), and the UI says so on each card
+- [ ] Below 50 fps, contact / flight times are shown with low confidence but never raised as advice
+- [ ] Three-point set-position knee references from Dallaire 2023 (`reliability: low`, flexion → included angle documented)
+- [ ] Total push metric (first movement → front foot off) and its reference from Slawinski et al. 2016, if the definition holds
+- [ ] Trunk inclination at the end of the push weighted as the first three-point determinant (Dallaire 2023, Slawinski et al. 2016)
+- [ ] Lin et al. 2025 (blocks vs three-point vs standing) — needs the PDF
 
 ## Phase 4 — Extensions
 - [ ] Acceleration / max-velocity analysis (second camera position)

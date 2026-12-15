@@ -1,0 +1,72 @@
+# Dallaire C (2023). Analyse de l'influence de différentes positions de départ à trois points
+# d'appui sur la performance au sprint. M.Sc. thesis (kinesiology), Université Laval, Québec
+# (dir. P. Corbeil). Chapter 3 = article "Effect of three different rear knee angles on three-point
+# sprint start performance" (submitted to J Appl Biomech, not peer-reviewed at the time: evidence C).
+# Read in the PDF (data/papers/dallaire2023.pdf), 2026-12-08.
+#
+# Three-point start WITHOUT blocks, i.e. our start type. 18 university American-football players
+# (club Rouge et Or); the 15 under 120 kg form the analysed group. Cleats on a synthetic field.
+# Optitrack 17 cameras, 180 Hz, Rizzoli lower-limb model, Visual3D, Cardan sequence Z-X-Y,
+# Butterworth 7 Hz. Four set positions: rear knee "90°, 70°, 50°" and the preferred one.
+# Only the PREFERRED condition is entered (the athletes' own stance, like ours).
+#
+# Angle convention: the text gives rear knee 71.6° in the "90°" condition and the condition labels
+# are 90/70/50 in the text but 90/110/130 in Table 3-2; with a 3D Cardan knee angle these are most
+# likely FLEXION angles (0° = straight). Converted to our included angle (180° = straight) as
+# 180 - flexion, SD unchanged. This assumption and the 3D-vs-2D projection make the reliability low.
+#
+# Not entered: phase times of Table 3-2 (cut on pelvis-acceleration peaks, not foot events), trunk /
+# pelvis / shank angles (bar charts only, Fig. 3-3, reference axis not stated).
+
+_common: &common
+  start_type: three_point
+  population:
+    level: "University American-football players (< 120 kg group), 1.80 ± 0.06 m, 87.5 ± 10.4 kg"
+    sex: M
+    n: 15
+    cohort: "ULaval-football-2023"
+  method: "3D motion capture (Optitrack, 17 cameras, 180 Hz), Rizzoli model, Visual3D"
+  evidence_level: C
+  better: target
+  reliability: low
+  notes: >-
+    Sex not stated explicitly (men's university football club). Knee angle converted from flexion
+    (assumed, see file header) to our included angle: 180 - flexion. Footballers in cleats on turf,
+    not sprinters: a same-start reference, not an elite one.
+
+_source: &source
+  citation: "Dallaire C (2023) M.Sc. thesis, Université Laval, ch. 3 (Results, §3.5)"
+  doi: "none (thesis): corpus.ulaval.ca bitstream 8978887d-ea32-415f-9a60-dc2dd7e974dc"
+  location: "p. 46, §3.5 Results, preferred condition (mean ± SD)"
+  accessed_via: "open-access thesis PDF, value read in the text"
+
+norms:
+  - <<: [*common]
+    norm_id: set_front_knee_angle__dallaire2023
+    metric_id: set_front_knee_angle
+    mean: 107.3  # 180 - 72.7 (flexion, p. 46)
+    sd: 10.1
+    unit: deg
+    source: *source
+    definition_match: >-
+      Front-leg knee angle at the start instant (#1, onset of pelvis acceleration), preferred
+      condition 72.7 ± 10.1° flexion; ours is the median over the set position.
+    importance: 0.3
+    importance_rationale: >-
+      The front knee angle at the start entered the stepwise regression of 10-yd time (step 3,
+      R² change 0.04, Table 3-3) but with a small share; judgement-based weight, kept low.
+
+  - <<: [*common]
+    norm_id: set_rear_knee_angle__dallaire2023
+    metric_id: set_rear_knee_angle
+    mean: 109.5  # 180 - 70.5 (flexion, p. 46)
+    sd: 14.2
+    unit: deg
+    source: *source
+    definition_match: >-
+      Rear-leg knee angle in the set position, preferred condition 70.5 ± 14.2° flexion (min 52.1,
+      max 98.7); ours is the median over the set position.
+    importance: 0.1
+    importance_rationale: >-
+      The study's main finding: the rear knee angle (90/70/50/preferred) did not change the 10-yd
+      time (p = 0.19). Shown as a reference only, with a minimal weight.

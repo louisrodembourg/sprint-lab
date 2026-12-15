@@ -245,13 +245,20 @@ def test_three_point_start_is_not_compared_with_block_set_positions(
     assert any(r.code == "block_references" for r in report.reasons)
     compared = {c.metric.metric_id for c in report.comparisons}
     assert compared
-    assert not any(m.startswith("set_") for m in compared)  # no three-point set reference
+    # Set position: only the knees have a three-point reference (Dallaire 2023), never blocks.
+    assert {m for m in compared if m.startswith("set_")} <= {
+        "set_front_knee_angle",
+        "set_rear_knee_angle",
+    }
+    by_ref = {c.metric.metric_id: c.reference.start_types for c in report.comparisons}
+    assert all(by_ref[m] == ("three_point",) for m in compared if m.startswith("set_"))
     # Push: compared with the no-block crouch start reference, not the block-start one.
     by_id = {c.metric.metric_id: c for c in report.comparisons}
     push = by_id.get("single_leg_push_time")
     assert push is not None, "single-leg push should be compared with the no-block reference"
     assert push.reference.start_types == ("crouch_no_blocks",)
-    assert not any(a.metric_id.startswith("set_") for a in report.advice)
+    for a in report.advice:  # native references at full weight, borrowed ones at half weight
+        assert a.transfer_weight == (1.0 if "three_point" in a.reference_start_types else 0.5)
     assert any(m.metric_id.startswith("set_") and m.value is not None for m in report.metrics)
     html = (tmp_path / "report.html").read_text()
     assert "départ trois appuis" in html

@@ -153,6 +153,7 @@ export const fr = {
     why: "Pourquoi cette mesure compte",
     calculation: "Calcul de la priorité",
     priorityFormula: "min(|z|, 3) × importance × confiance",
+    transferTerm: "poids autre départ",
     sources: "Sources",
     evidence: "niveau de preuve {{level}}",
     quality: "Qualité de la mesure",

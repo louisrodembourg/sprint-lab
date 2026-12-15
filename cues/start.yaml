@@ -16,27 +16,27 @@ evidence_level: C
 cues:
   set_front_knee_angle:
     below:
-      cue_en: "Front knee more bent than the reference: raise the hips slightly in 'set', or check that the front block is not too close to the line."
-      cue_fr: "Genou avant plus fléchi que la référence : monte un peu les hanches au « prêts », ou vérifie que le bloc avant n'est pas trop près de la ligne."
+      cue_en: "Front knee more bent than the reference: raise the hips slightly in 'set', or check that the front block (or front foot) is not too close to the line."
+      cue_fr: "Genou avant plus fléchi que la référence : monte un peu les hanches au « prêts », ou vérifie que le bloc avant (ou le pied avant) n'est pas trop près de la ligne."
       drill_en: "Set-position holds filmed from the side: 3 × 5 holds, adjusting hip height until the front knee is near 90°."
       drill_fr: "Maintiens de la position « prêts » filmés de profil : 3 × 5, en ajustant la hauteur de hanches jusqu'à un genou avant proche de 90°."
     above:
-      cue_en: "Front knee more open than the reference: the hips are probably too high in 'set'; lower them slightly or move the front block a little closer."
-      cue_fr: "Genou avant plus ouvert que la référence : les hanches sont sans doute trop hautes au « prêts » ; baisse-les un peu ou rapproche légèrement le bloc avant."
+      cue_en: "Front knee more open than the reference: the hips are probably too high in 'set'; lower them slightly or move the front block (or front foot) a little closer."
+      cue_fr: "Genou avant plus ouvert que la référence : les hanches sont sans doute trop hautes au « prêts » ; baisse-les un peu ou rapproche légèrement le bloc avant (ou le pied avant)."
       drill_en: "Set-position holds filmed from the side, lowering the hips step by step."
       drill_fr: "Maintiens de la position « prêts » filmés de profil, en descendant les hanches progressivement."
 
   set_rear_knee_angle:
     below:
-      cue_en: "Rear knee more bent than the reference: the rear block may be too close to the front block; try moving it back a notch."
-      cue_fr: "Genou arrière plus fléchi que la référence : le bloc arrière est peut-être trop près du bloc avant ; recule-le d'un cran."
-      drill_en: "Block-spacing trials: 3 starts per spacing, compare the rear knee angle and the block time."
-      drill_fr: "Essais d'écartement des blocs : 3 départs par réglage, compare l'angle du genou arrière et le temps de blocs."
+      cue_en: "Rear knee more bent than the reference: the rear block (or rear foot) may be too close to the front one; try moving it back a little."
+      cue_fr: "Genou arrière plus fléchi que la référence : le bloc arrière (ou le pied arrière) est peut-être trop près de l'avant ; recule-le un peu."
+      drill_en: "Foot-spacing trials (blocks or ground marks): 3 starts per spacing, compare the rear knee angle and the push time."
+      drill_fr: "Essais d'écartement des pieds (blocs ou marques au sol) : 3 départs par réglage, compare l'angle du genou arrière et le temps de poussée."
     above:
-      cue_en: "Rear leg straighter than the reference: the rear block may be too far back; bring it a notch closer."
-      cue_fr: "Jambe arrière plus tendue que la référence : le bloc arrière est peut-être trop reculé ; avance-le d'un cran."
-      drill_en: "Block-spacing trials: 3 starts per spacing, compare the rear knee angle and the block time."
-      drill_fr: "Essais d'écartement des blocs : 3 départs par réglage, compare l'angle du genou arrière et le temps de blocs."
+      cue_en: "Rear leg straighter than the reference: the rear block (or rear foot) may be too far back; bring it a little closer."
+      cue_fr: "Jambe arrière plus tendue que la référence : le bloc arrière (ou le pied arrière) est peut-être trop reculé ; avance-le un peu."
+      drill_en: "Foot-spacing trials (blocks or ground marks): 3 starts per spacing, compare the rear knee angle and the push time."
+      drill_fr: "Essais d'écartement des pieds (blocs ou marques au sol) : 3 départs par réglage, compare l'angle du genou arrière et le temps de poussée."
 
   set_front_hip_angle:
     below:
@@ -136,15 +136,15 @@ cues:
 
   block_time:
     below:
-      cue_en: "Shorter time in the blocks than the reference: check the push is complete before leaving."
-      cue_fr: "Temps dans les blocs plus court que la référence : vérifie que la poussée est complète avant de partir."
+      cue_en: "Shorter push (first movement to front-foot take-off) than the reference: check the push is complete before leaving."
+      cue_fr: "Poussée (du premier mouvement au décollage du pied avant) plus courte que la référence : vérifie qu'elle est complète avant de partir."
       drill_en: "Resisted block starts, 4-6 × 10 m."
       drill_fr: "Départs de blocs avec résistance, 4-6 × 10 m."
     above:
-      cue_en: "Longer time in the blocks than the reference: see the push times above to find which leg is slow."
-      cue_fr: "Temps dans les blocs plus long que la référence : regarde les temps de poussée pour savoir quelle jambe est lente."
-      drill_en: "Block starts to 5 m with the cue 'push hard and fast'."
-      drill_fr: "Départs de blocs sur 5 m avec la consigne « pousse fort et vite »."
+      cue_en: "Longer push (first movement to front-foot take-off) than the reference: see the push times above to find which leg is slow."
+      cue_fr: "Poussée (du premier mouvement au décollage du pied avant) plus longue que la référence : regarde les temps de poussée pour savoir quelle jambe est lente."
+      drill_en: "Starts to 5 m (blocks or three-point) with the cue 'push hard and fast'."
+      drill_fr: "Départs sur 5 m (blocs ou trois appuis) avec la consigne « pousse fort et vite »."
 
   contact_time_1: &contact
     below:

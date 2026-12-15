@@ -91,7 +91,10 @@ norms:
       Clear large correlation with GC1 NAHEP (r = -0.59): more forward lean (smaller angle) at
       take-off goes with better first-stance performance; with thigh separation it explained 89% of
       NAHEP variance (Table 3). Authors note it is likely an effect of a good stance, used as a
-      visual marker.
+      visual marker. Consistent with three-point starts: thorax inclination at the end of the push
+      is the first predictor of 10-yd time in Dallaire 2023 (thesis, Table 3-3, R² = 0.34), and the
+      trunk gives > 50 % of the forward motion of the CM in Slawinski et al. 2016 (Fig. 3); weight
+      unchanged.
 
   - <<: [*common, *unclear]
     norm_id: gc1_shank_angle_td__walker2021

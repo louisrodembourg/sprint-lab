@@ -22,3 +22,4 @@ Short records of structural choices (context, options, decision, consequences). 
 | [0016](0016-athlete-selection-moving-speed.md) | Athlete selection: limb speed while moving | Accepted |
 | [0017](0017-camera-stabilisation.md) | Stabilise the keypoints when the tripod moves | Accepted |
 | [0018](0018-start-anchored-on-the-sprint.md) | Start detection anchored on the sprint | Accepted |
+| [0019](0019-transferred-references-and-low-fps.md) | Borrowed references weigh less; short times not advised below 50 fps | Accepted |

@@ -1,0 +1,46 @@
+# Slawinski J, Houel N, Bonnefoy-Mazure A, Lissajoux K, Bocquet V, Termoz N (2016). Mechanics of
+# standing and crouching sprint starts. J Sports Sci. doi 10.1080/02640414.2016.1194525
+# (HAL hal-01467681). Read in the PDF (data/papers/slawinski2016.pdf), 2026-12-08.
+#
+# 18 physical-education students (2 track athletes, 5 American-football, 5 tennis, 3 soccer
+# players, 1 swimmer, 2 gymnasts), 24.4 ± 4.0 y, 176.2 ± 7.0 cm, 73.3 ± 9.6 kg; sex not reported.
+# Four starts, among them a three-point start (3PS): one hand on the ground behind the line and BOTH
+# FEET PARALLEL (Fig. 1d) — unlike our staggered three-point stance. AMTI force plate + Vicon 200 Hz.
+#
+# T_start: "from the onset of movement (motion of any of the 36 retro-reflective markers) to toe off
+# of the front foot" (§2.3, p. 2) = our block_time (first visible movement → front-foot take-off).
+# The Fig. 1 caption instead says "from the start signal": the methods text is taken as the
+# definition; the contradiction is why the reliability is low.
+# Not entered: forces, ratio of force, power, kinetic energy (not measurable from one camera).
+
+norms:
+  - norm_id: block_time__slawinski2016
+    metric_id: block_time
+    mean: 0.507
+    sd: 0.047
+    unit: s
+    population:
+      level: "Physical-education students, mixed sports (2 track athletes)"
+      sex: mixed
+      n: 18
+      cohort: "Nanterre-PE-students-2016"
+    start_type: three_point
+    method: "Force plate (AMTI, 200 Hz) + 3D motion capture (Vicon, 6 cameras, 200 Hz)"
+    source:
+      citation: "Slawinski J et al. (2016) J Sports Sci (Mechanics of standing and crouching sprint starts)"
+      doi: "10.1080/02640414.2016.1194525"
+      location: "Table 1, p. 4 (Three-point start column, T_start); definition §2.3, p. 2"
+      accessed_via: "PDF (author-deposited copy), table read directly"
+    definition_match: >-
+      T_start: first marker movement to front-foot toe-off (§2.3) = block_time; the Fig. 1 caption
+      starts it at the signal instead (contradiction, see file header).
+    better: target
+    evidence_level: B
+    importance: 0.3
+    importance_rationale: >-
+      T_start correlated with 5 m time (r = 0.59, all start types pooled, Fig. 2a); not reported
+      within the three-point start alone. Judgement-based weight, kept low.
+    reliability: low
+    notes: >-
+      Feet parallel (not staggered), non-sprinters, sex not reported ('mixed' stands for 'not
+      stated'). Definition contradiction between §2.3 and the Fig. 1 caption.

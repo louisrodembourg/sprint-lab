@@ -163,7 +163,7 @@ def test_ranking_formula_and_filters() -> None:
         comp("set_front_hip_angle", 0.5, 0.9, 0.9),  # within 1 SD → no advice
         comp("set_rear_hip_angle", 4.0, 0.3, 0.9, reliability="low"),  # 3 * 0.3 * 0.45
     ]
-    advice = rank_advice(comparisons, cues)
+    advice = rank_advice(comparisons, cues, "blocks")
     assert [a.metric_id for a in advice] == [
         "set_front_knee_angle",
         "set_trunk_angle",
@@ -225,13 +225,47 @@ def test_three_point_start_uses_the_closest_reference_and_says_so() -> None:
     assert not moved
     assert all(n.start_type == "blocks" for ns in blocks.values() for n in ns)
     three, moved = applicable_norms(norms, "three_point")
-    assert moved == set(three)  # no three-point norm yet: every reference is a proxy, flagged
-    assert "set_front_knee_angle" not in three
+    # Three-point references (Dallaire 2023, Slawinski et al. 2016) are native: kept alone, not
+    # flagged, never pooled with the block-start norms of the same metric.
+    native = {"set_front_knee_angle", "set_rear_knee_angle", "block_time"}
+    assert native <= set(three)
+    assert moved == set(three) - native
+    for metric in native:
+        assert aggregate(three[metric]).start_types == ("three_point",)
+    assert "set_trunk_angle" not in three  # still no three-point reference
     assert "reaction_time" not in three
-    assert "block_time" not in three  # onset-dependent no-block times were not entered
     # Front-leg push and first contacts: the no-block crouch start, never pooled with blocks.
     for metric in ("single_leg_push_time", "contact_time_1", "contact_time_2"):
         assert aggregate(three[metric]).start_types == ("crouch_no_blocks",)
     assert aggregate(three["contact_time_3"]).start_types == ("blocks",)
     block_phase = {m for m in three if REGISTRY[m].phase == "block"}
-    assert block_phase == {"single_leg_push_time"}
+    assert block_phase == {"single_leg_push_time", "block_time"}
+
+
+def test_borrowed_reference_halves_the_priority_not_the_confidence() -> None:
+    from sprintlab.advice import TRANSFER_WEIGHT
+
+    cues = load_cues()
+
+    def comp(metric_id: str, v: float, start_types: tuple[str, ...]):
+        mv = MetricValue(metric_id=metric_id, value=v, unit="deg", uncertainty=0.1, confidence=0.9)
+        ref = _ref(metric_id, 0.3).model_copy(update={"start_types": start_types})
+        c = compare(mv, ref)
+        assert c is not None
+        return c
+
+    comparisons = [
+        comp("gc1_trunk_angle_to", 3.0, ("blocks",)),  # 3 * 0.3 * 0.765 * 0.5
+        comp("set_front_knee_angle", 2.0, ("three_point",)),  # 2 * 0.3 * 0.765 * 1
+    ]
+    three = rank_advice(comparisons, cues, "three_point")
+    assert [a.metric_id for a in three] == ["set_front_knee_angle", "gc1_trunk_angle_to"]
+    borrowed = three[1]
+    assert borrowed.transfer_weight == TRANSFER_WEIGHT
+    assert borrowed.confidence == pytest.approx(0.9 * 0.85)  # confidence untouched
+    assert borrowed.priority == pytest.approx(3 * 0.3 * 0.9 * 0.85 * TRANSFER_WEIGHT)
+    assert three[0].transfer_weight == 1.0
+    # The same comparisons for a block start: the block reference is native again.
+    blocks = rank_advice(comparisons, cues, "blocks")
+    assert blocks[0].metric_id == "gc1_trunk_angle_to"
+    assert blocks[0].transfer_weight == 1.0

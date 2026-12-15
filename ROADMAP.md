@@ -70,13 +70,14 @@ no personal progression before protocol videos; no queue/estimate PR (dropped).
 - ➡️ Intra-individual variability, MDC-based significance, progression tracking, best start, split proxy, PDF report → "Pending real data"
 - ❌ Queue position / time estimate in the web app (dropped on 2026-11-30)
 
-## Next — Advice reliability (from the first real session, 2026-12-08)
-- [ ] Borrowed references weigh less in the advice ranking (transfer factor, ADR), and the UI says so on each card
-- [ ] Below 50 fps, contact / flight times are shown with low confidence but never raised as advice
-- [ ] Three-point set-position knee references from Dallaire 2023 (`reliability: low`, flexion → included angle documented)
-- [ ] Total push metric (first movement → front foot off) and its reference from Slawinski et al. 2016, if the definition holds
-- [ ] Trunk inclination at the end of the push weighted as the first three-point determinant (Dallaire 2023, Slawinski et al. 2016)
-- [ ] Lin et al. 2025 (blocks vs three-point vs standing) — needs the PDF
+## Advice reliability (from the first real session) ✅ built (2026-12-15)
+- [x] Borrowed references weigh less in the advice ranking (× 0.5, ADR 0019), and the UI says so on each card
+- [x] Below 50 fps, contact / flight times are shown with low confidence but never raised as advice
+- [x] Three-point set-position knee references from Dallaire 2023 (`reliability: low`, flexion → included angle documented)
+- [x] Push (first movement → front foot off) = existing `block_time`, reference from Slawinski et al. 2016 (`reliability: low`)
+- [x] Trunk at first take-off: Dallaire 2023 / Slawinski et al. 2016 cited as supporting evidence (no number published, weight unchanged)
+- ➡️ Lin et al. 2025 (blocks vs three-point vs standing) — needs the PDF
+- ➡️ Set window differs between the web app and a CLI re-run on the same keypoints (e.g. 100 vs 16 frames): investigate
 
 ## Phase 4 — Extensions
 - [ ] Acceleration / max-velocity analysis (second camera position)

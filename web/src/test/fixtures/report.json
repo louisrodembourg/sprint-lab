@@ -1450,6 +1450,7 @@
    "measurement_confidence": 0.7,
    "reliability": "medium",
    "confidence": 0.595,
+   "transfer_weight": 1.0,
    "priority": 1.071,
    "why": "Clear large correlation with GC1 NAHEP (r = 0.62); first variable of the regression model (Table 3, R² = 0.89 with trunk angle at take-off). Likely an effect of a good stance; used as a visual marker.",
    "sources": [
@@ -1485,6 +1486,7 @@
    "measurement_confidence": 0.9,
    "reliability": "medium",
    "confidence": 0.765,
+   "transfer_weight": 1.0,
    "priority": 0.6884999999999999,
    "why": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
    "sources": [
@@ -1520,6 +1522,7 @@
    "measurement_confidence": 0.9,
    "reliability": "medium",
    "confidence": 0.765,
+   "transfer_weight": 1.0,
    "priority": 0.6884999999999999,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [
@@ -1555,6 +1558,7 @@
    "measurement_confidence": 0.9,
    "reliability": "medium",
    "confidence": 0.765,
+   "transfer_weight": 1.0,
    "priority": 0.6884999999999999,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [
@@ -1590,6 +1594,7 @@
    "measurement_confidence": 0.9,
    "reliability": "medium",
    "confidence": 0.765,
+   "transfer_weight": 1.0,
    "priority": 0.6884999999999999,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [
@@ -1625,6 +1630,7 @@
    "measurement_confidence": 0.9,
    "reliability": "medium",
    "confidence": 0.765,
+   "transfer_weight": 1.0,
    "priority": 0.5540785714285714,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [
@@ -1660,6 +1666,7 @@
    "measurement_confidence": 0.7,
    "reliability": "medium",
    "confidence": 0.595,
+   "transfer_weight": 1.0,
    "priority": 0.5355,
    "why": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
    "sources": [
@@ -1695,6 +1702,7 @@
    "measurement_confidence": 0.7,
    "reliability": "medium",
    "confidence": 0.595,
+   "transfer_weight": 1.0,
    "priority": 0.5355,
    "why": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
    "sources": [
@@ -1730,6 +1738,7 @@
    "measurement_confidence": 0.9,
    "reliability": "medium",
    "confidence": 0.765,
+   "transfer_weight": 1.0,
    "priority": 0.5106375,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [
@@ -1765,6 +1774,7 @@
    "measurement_confidence": 0.9,
    "reliability": "medium",
    "confidence": 0.765,
+   "transfer_weight": 1.0,
    "priority": 0.48195,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [
@@ -1800,6 +1810,7 @@
    "measurement_confidence": 0.5,
    "reliability": "medium",
    "confidence": 0.425,
+   "transfer_weight": 1.0,
    "priority": 0.38249999999999995,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [
@@ -1835,6 +1846,7 @@
    "measurement_confidence": 0.5,
    "reliability": "medium",
    "confidence": 0.425,
+   "transfer_weight": 1.0,
    "priority": 0.38249999999999995,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [
@@ -1870,6 +1882,7 @@
    "measurement_confidence": 0.7,
    "reliability": "medium",
    "confidence": 0.595,
+   "transfer_weight": 1.0,
    "priority": 0.30463999999999997,
    "why": "No clear correlation with first-stance NAHEP in this World-class group (Table 2, n = 8); descriptive reference only. Judgement-based weight, kept low.",
    "sources": [
@@ -1905,6 +1918,7 @@
    "measurement_confidence": 0.5,
    "reliability": "medium",
    "confidence": 0.425,
+   "transfer_weight": 1.0,
    "priority": 0.29771249999999977,
    "why": "Correlation with NAHEP not computed for block time (N/A in Table 1); descriptive reference.",
    "sources": [
@@ -1940,6 +1954,7 @@
    "measurement_confidence": 0.5,
    "reliability": "medium",
    "confidence": 0.425,
+   "transfer_weight": 1.0,
    "priority": 0.2804999999999999,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [
@@ -1975,6 +1990,7 @@
    "measurement_confidence": 0.5,
    "reliability": "medium",
    "confidence": 0.425,
+   "transfer_weight": 1.0,
    "priority": 0.2064285714285716,
    "why": "Clear, large negative correlation with GC1 NAHEP (r = -0.56) within this group, but the authors cite Ciacci et al. (2017) where faster sprinters had LONGER contacts: no direction is asserted, moderate weight.",
    "sources": [
@@ -2010,6 +2026,7 @@
    "measurement_confidence": 0.5,
    "reliability": "medium",
    "confidence": 0.425,
+   "transfer_weight": 1.0,
    "priority": 0.2016093749999999,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [
@@ -2045,6 +2062,7 @@
    "measurement_confidence": 0.5,
    "reliability": "medium",
    "confidence": 0.425,
+   "transfer_weight": 1.0,
    "priority": 0.15795833333333345,
    "why": "Descriptive world-class reference: the source reports no association of this variable with start performance (n = 8, homogeneous group). Judgement-based weight, kept low.",
    "sources": [

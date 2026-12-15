@@ -36,7 +36,8 @@ stabilised before any metric is computed.</sub>
   & Maeda 2015 for starts without blocks): a deviation is significant only if it exceeds both one
   reference SD and the measurement uncertainty; advice is ranked by
   `min(|z|, 3) × importance × confidence` and shows the full calculation. A three-point start uses
-  the closest published start type, flagged as borrowed and never pooled with another cohort.
+  the closest published start type, flagged as borrowed, never pooled with another cohort and
+  weighted × 0.5 in the ranking ([ADR 0019](docs/adr/0019-transferred-references-and-low-fps.md)).
 - **Elite clip library (local only):** `sprintlab ingest-elite` analyses training slow motions in
   real time (verified capture rate, e.g. 240 fps played at 30 fps → ×0.125) and records what each
   clip may be used for (full / posture only / rejected, with reasons). `sprintlab elite-profile`
@@ -88,7 +89,7 @@ Two of the author's three-point starts, filmed on a tripod at 30 fps (the phone 
 
 | measurement | start 1 | start 2 | reference used |
 |---|---|---|---|
-| front / rear knee in the set position | 102° / 121° | 102° / 106° | none published for this start |
+| front / rear knee in the set position | 102° / 121° | 102° / 106° | none at the time (now Dallaire 2023, three-point) |
 | single-leg push | 0.26 s | 0.25 s | 0.22 ± 0.02 s, no-block crouch start (Shinohara 2015) |
 | thigh separation at first toe-off | 78° | 79° | 102 ± 7°, **blocks** (Walker 2021) |
 | trunk at first toe-off | 49° | 53° | 43 ± 3°, **blocks** (Walker 2021) |
@@ -101,20 +102,27 @@ What it taught us about the tool:
   z up to 6.5, which the frame rate alone can explain.
 - Session variability needs at least three conclusive starts; two were filmed.
 
+What changed ([ADR 0019](docs/adr/0019-transferred-references-and-low-fps.md)): borrowed references
+now weigh half in the ranking; contact and flight times below 50 fps are shown with a 0.25
+confidence and never advised; the set-position knees and the push (first movement → front-foot
+take-off) have their first three-point references (Dallaire 2023, Slawinski et al. 2016, both
+`reliability: low`). Re-analysed, both starts keep the same top advice (trunk lean and knee drive at
+the first take-off, now flagged "reference from another start"), lose every contact/flight item,
+and sit within one SD of the three-point set-knee reference.
+
 ## Limitations
 - One fixed side-view camera, 2D sagittal plane only; the far-side limbs are partly hidden.
 - At 60 fps one frame is 16.7 ms: contact times (~170–200 ms) carry about ±5–8 %. At 30 fps errors
-  double to triple and some contacts are missed — 60 fps is required for contact metrics, and the
-  first real session (30 fps) shows advice can still be raised on them.
+  double to triple and some contacts are missed — below 50 fps contact and flight times are shown
+  but never advised.
 - The first movement is the least precise event (±20 ms on synthetic data).
 - Distances, centre of mass and velocities need the calibration step (not built yet): today's
   metrics are angles and times.
 - Block-start references come from one cohort of 8 world-class athletes. For a three-point start,
-  15 of 25 metrics have a reference, all borrowed from another start type (no-block crouch start,
-  n = 9 university sprinters, `reliability: low`; or blocks); set-position angles have none yet.
-  Published three-point kinematics are scarce: of the sources read so far, Dallaire (2023, n = 15
-  university football players) gives set-position knee angles and Slawinski et al. (2016) a start
-  duration, both with caveats ([norms/README.md](norms/README.md)).
+  18 of 25 metrics have a reference: 3 native but weak (set knees: Dallaire 2023, 15 university
+  football players, flexion angles converted; push: Slawinski et al. 2016, 18 PE students, feet
+  parallel) and 15 borrowed from another start (no-block crouch start, n = 9 university sprinters;
+  or blocks), see [norms/README.md](norms/README.md). Trunk, hip and shank set angles have none.
 - The elite video library is empty until training slow motions of ≥ 5 athletes are ingested, so no
   video profile is published yet.
 - Pose accuracy and event timing on real videos are not benchmarked yet (hand annotations pending).

@@ -1,40 +1,44 @@
 # Event detection — synthetic benchmark
 
-Reproduce: `uv run sprintlab bench-events --fps 60` (and `--fps 30`). 20 synthetic block starts with
-known event times; random running direction, front leg and keypoint noise (0.5–2 px for a 300 px
-athlete), on the **realistic** generator: anthropometric skeleton with IK knees, posture-dependent
-bounding box, hands/far arm dropping out in the set position, heel lift during the push, pedals
-raised above the track. Measures the algorithm only: **a lower bound of real-video error**.
-Validation on real videos against hand-labelled events comes with the CVAT annotations.
+Reproduce: `uv run sprintlab bench-events --trials 100 --fps 60` (and `--fps 30`; `--glitches 0.02`
+for the keypoint jumps). 100 **different** synthetic starts with known event times: random position
+of the events between two frames, push, contact and flight durations, running direction, front leg
+and keypoint noise (0.5–2 px for a 300 px athlete), on the **realistic** generator. Seeds 5000+ are
+the test set; anything that is tuned uses seeds 1000+. Measures the algorithm only: **a lower bound
+of real-video error**.
 
-## 60 fps (target capture)
-1 frame = 16.7 ms
-
-| event | n | bias (ms) | sd (ms) | max abs error (ms) |
+## 60 fps
+| event | found | bias (ms) | sd (ms) | max abs error (ms) |
 |---|---|---|---|---|
-| first_movement | 20 | +7.0 | 13.0 | 41.7 |
-| rear_foot_off | 20 | -1.8 | 4.5 | 15.0 |
-| front_foot_off | 20 | -2.7 | 5.3 | 13.3 |
-| touchdown | 80 | +0.9 | 2.0 | 5.7 |
-| toe_off | 80 | +5.5 | 6.4 | 15.1 |
+| first_movement | 100/100 | +4.0 | 10.8 | 43.0 |
+| rear_foot_off | 100/100 | -2.4 | 6.4 | 30.8 |
+| front_foot_off | 100/100 | -2.7 | 7.0 | 28.1 |
+| touchdown | 400/400 | +0.5 | 2.3 | 7.9 |
+| toe_off | 400/400 | +5.7 | 6.4 | 16.5 |
+
+## 60 fps, keypoint jumps on 2 % of leg keypoints and frames
+| event | found | bias (ms) | sd (ms) | max abs error (ms) |
+|---|---|---|---|---|
+| first_movement | 100/100 | +4.2 | 10.3 | 27.3 |
+| rear_foot_off | 100/100 | -2.7 | 6.7 | 30.8 |
+| front_foot_off | 100/100 | -3.5 | 8.0 | 29.1 |
+| touchdown | 397/400 | +0.5 | 2.3 | 7.9 |
+| toe_off | 397/400 | +5.7 | 6.3 | 16.5 |
 
 ## 30 fps
-1 frame = 33.3 ms
-
-| event | n | bias (ms) | sd (ms) | max abs error (ms) |
+| event | found | bias (ms) | sd (ms) | max abs error (ms) |
 |---|---|---|---|---|
-| first_movement | 20 | +4.0 | 17.2 | 56.7 |
-| rear_foot_off | 20 | -11.5 | 9.5 | 33.3 |
-| front_foot_off | 20 | -14.5 | 10.5 | 40.0 |
-| touchdown | 68 | +8.5 | 7.3 | 23.3 |
-| toe_off | 68 | -21.9 | 6.2 | 38.4 |
+| first_movement | 100/100 | +3.6 | 12.9 | 36.5 |
+| rear_foot_off | 100/100 | -10.2 | 11.4 | 41.9 |
+| front_foot_off | 100/100 | -8.1 | 10.9 | 27.6 |
+| touchdown | 398/400 | +10.5 | 30.6 | 267.6 |
+| toe_off | 398/400 | -9.0 | 28.4 | 236.6 |
 
-## Reading
-- At 60 fps contacts are located within one frame (touchdown ≤ 6 ms, toe-off ≤ 15 ms): contact
-  times of ~170–200 ms are measured to about ±5–8 %.
-- The **first movement** is the weakest event (±20 ms): at the very start of the push the body
-  moves by less than a pixel. Push time (first movement → front foot off, ~380 ms) carries ~±6 %.
-- At 30 fps errors roughly double to triple and **12 of 80 contacts are missed** (detection stops
-  with a warning rather than mis-numbering steps): 60 fps is required for contact metrics.
-- The per-event uncertainties stored in `events.json` are |bias| + sd of these tables (nearest
-  frame rate), never less than half a frame.
+## 30 fps, keypoint jumps on 2 % of leg keypoints and frames
+| event | found | bias (ms) | sd (ms) | max abs error (ms) |
+|---|---|---|---|---|
+| first_movement | 99/100 | +3.8 | 13.0 | 36.5 |
+| rear_foot_off | 99/100 | -10.9 | 13.5 | 72.8 |
+| front_foot_off | 99/100 | -8.3 | 11.1 | 42.4 |
+| touchdown | 380/400 | +10.6 | 33.5 | 260.8 |
+| toe_off | 380/400 | -7.1 | 32.7 | 242.1 |

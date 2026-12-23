@@ -182,6 +182,14 @@ def test_start_signal_warnings(tmp_path: Path) -> None:
     assert "implausible" in warning
 
 
+def test_missed_first_contact_never_shifts_the_numbering() -> None:
+    # The first stance found is then the front foot's: it used to be numbered step 1.
+    seq = synthetic_start(realistic=True, hide_contact=1)
+    ev = detect_start(clean_pose(seq, cutoff=15.0)[0], unfiltered=clean_pose(seq, lowpass=False)[0])
+    assert ev.contacts == []
+    assert any("step 1" in w and "not detected" in w for w in ev.warnings)
+
+
 def test_benchmark_reports_every_event() -> None:
     results = benchmark.run(n_trials=2)
     assert [r.event for r in results] == list(benchmark.EVENTS)

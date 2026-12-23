@@ -1,6 +1,6 @@
 # 0006 — Event detection for block starts
 
-- **Status:** Accepted; launch rule amended by [0018](0018-start-anchored-on-the-sprint.md)
+- **Status:** Accepted; launch rule amended by [0018](0018-start-anchored-on-the-sprint.md), step numbering by [0020](0020-spike-test-and-step-numbering.md)
 - **Date:** 2026-11-29
 
 ## Context

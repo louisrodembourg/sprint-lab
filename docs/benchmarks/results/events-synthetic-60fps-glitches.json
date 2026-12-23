@@ -30,7 +30,7 @@
     },
     {
       "event": "touchdown",
-      "n": 397,
+      "n": 400,
       "expected": 400,
       "bias_ms": 0.5,
       "sd_ms": 2.3,
@@ -38,10 +38,10 @@
     },
     {
       "event": "toe_off",
-      "n": 397,
+      "n": 400,
       "expected": 400,
       "bias_ms": 5.7,
-      "sd_ms": 6.3,
+      "sd_ms": 6.4,
       "max_abs_ms": 16.5
     }
   ]

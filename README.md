@@ -8,11 +8,10 @@
 **Biomechanical analysis of sprint starts from a single phone video — compared with elite athletes
 from the sprint-science literature, with ranked, sourced and confidence-scored coaching cues.**
 
-<img src="docs/assets/demo.gif" alt="Skeleton and detected events on the author's own three-point start" width="480">
+<img src="docs/assets/presentation.webp" alt="30-second presentation: the author's own three-point start with its skeleton, measured angles, detected ground contacts, two ranked cues and the inconclusive verdict" width="720">
 
-<sub>The author's own three-point start, filmed from the side on a tripod at night (half speed, 30 fps).
-The overlay shows the frame index, its time and the detected phase (push, flight, step 1–4). The
-tripod drifted during the clip: frames are registered to a reference frame and the keypoints are
+<sub>The project in 30 seconds. The runner is the author, filmed from the side on a tripod at night (30 fps, slowed
+down). Angles, contacts and cues come from the tool's report on that clip; the tripod drifted, so the keypoints are
 stabilised before any metric is computed.</sub>
 
 > Phase 1 (CLI pipeline), Phase 2 (web app) and Phase 3 (three-point references, elite clip library)

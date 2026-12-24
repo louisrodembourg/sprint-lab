@@ -30,6 +30,12 @@ BoolArray = npt.NDArray[np.bool_]
 
 #: Gaps longer than this (frames) are left as NaN: interpolating them would invent motion.
 MAX_GAP_FRAMES = 5
+#: Longest keypoint jump treated as a spike (s): 3 frames at 60 fps, 2 at 30 fps.
+MAX_SPIKE_S = 0.055
+#: The valid samples on both sides of a spike are at most this far apart (s).
+MAX_FLANK_S = 0.15
+#: ... and a jump exceeds this many noise standard deviations of the trajectory itself.
+SPIKE_NOISE_SDS = 5.0
 #: Search range for the residual analysis (Hz); sprint kinematics are usually filtered at 6-15 Hz.
 CUTOFF_RANGE = (2.0, 20.0)
 
@@ -64,37 +70,54 @@ def fill_gaps(
     return out, filled
 
 
-def reject_spikes(
-    t: FloatArray, xy: FloatArray, threshold: float, half_window: int = 4
-) -> BoolArray:
-    """Outlier test on an (N, 2) trajectory against a local linear prediction.
+def _noise_sd(xy: FloatArray) -> float:
+    """Per-axis noise sd of an (N, 2) trajectory, from its second differences (median: robust to
+    spikes and to the frames where the point accelerates)."""
+    second = np.diff(xy, n=2, axis=0)
+    return float(np.median(np.abs(second)) / (0.6745 * np.sqrt(6.0))) if second.size else 0.0
 
-    Each sample is compared with a straight-line fit (in time) of its valid neighbours within
-    ``half_window`` frames, itself excluded; it is a spike if it lies further than ``threshold``
-    pixels from that prediction. Neighbours that are themselves far from the neighbours' median
-    (other samples of the same spike) are excluded from the fit, so spikes of up to 3 frames are
-    caught without flagging their genuine neighbours. A linear fit (not a median) keeps fast but
-    smooth motion, and the test runs only with at least 2 valid neighbours on *each* side: next to
-    a gap or at the clip edges a one-sided window would extrapolate and flag genuine fast samples.
+
+def reject_spikes(t: FloatArray, xy: FloatArray, threshold: float) -> BoolArray:
+    """Outlier test on an (N, 2) trajectory: does it jump away *and come back*?
+
+    A spike is a run of at most ``MAX_SPIKE_S`` whose every sample lies further than ``threshold``
+    pixels from the straight line (in time) between the two valid samples flanking the run. A toe
+    swinging forward and stopping on the ground moves just as fast but does not come back, so it
+    stays close to that line, at 30 fps as at 60 (ADR 0020).
+
+    The largest deviation is removed first and the test repeated: next to a spike, a genuine sample
+    also looks displaced, but by half as much. Runs without a valid sample on each side within
+    ``MAX_FLANK_S`` (clip edges, long gaps) are not tested. On a very noisy trajectory the threshold
+    rises to ``SPIKE_NOISE_SDS`` noise standard deviations, so that jitter is not taken for spikes.
     """
-    n = xy.shape[0]
-    valid = ~np.isnan(xy[:, 0])
-    spikes = np.zeros(n, dtype=bool)
-    for i in (int(v) for v in np.flatnonzero(valid)):
-        before = [j for j in range(max(0, i - half_window), i) if valid[j]]
-        after = [j for j in range(i + 1, min(n, i + half_window + 1)) if valid[j]]
-        if len(before) < 2 or len(after) < 2:
-            continue
-        idx = np.array(before + after)
-        med = np.median(xy[idx], axis=0)
-        span = threshold + float(np.linalg.norm(np.diff(xy[idx][[0, -1]], axis=0))) / 2
-        idx = idx[np.linalg.norm(xy[idx] - med, axis=1) <= span]
-        if (idx < i).sum() < 1 or (idx > i).sum() < 1 or idx.size < 3:
-            continue
-        coef = np.polyfit(t[idx], xy[idx], 1)
-        predicted = coef[0] * t[i] + coef[1]
-        spikes[i] = float(np.linalg.norm(xy[i] - predicted)) > threshold
-    return spikes
+    spikes = np.zeros(xy.shape[0], dtype=bool)
+    valid = np.flatnonzero(~np.isnan(xy[:, 0]))
+    if valid.size < 3:
+        return spikes
+    dt = float(np.median(np.diff(t)))
+    longest = max(1, round(MAX_SPIKE_S / dt))
+    threshold = max(threshold, SPIKE_NOISE_SDS * _noise_sd(xy[valid]))
+    while True:
+        tv, pv = t[valid], xy[valid]
+        best, worst = threshold, None
+        for length in range(1, min(longest, valid.size - 2) + 1):
+            a, b = np.arange(valid.size - length - 1), np.arange(length + 1, valid.size)
+            span = tv[b] - tv[a]
+            smallest = np.full(a.size, np.inf)
+            for k in range(1, length + 1):
+                u = ((tv[a + k] - tv[a]) / span)[:, None]
+                line = pv[a] + u * (pv[b] - pv[a])
+                smallest = np.minimum(smallest, np.linalg.norm(pv[a + k] - line, axis=1))
+            smallest[span > MAX_FLANK_S + 1e-9] = 0.0
+            top = int(np.argmax(smallest))
+            if smallest[top] > best:
+                best, worst = float(smallest[top]), (top + 1, top + 1 + length)
+        if worst is None:
+            return spikes
+        spikes[valid[worst[0] : worst[1]]] = True
+        valid = np.delete(valid, np.arange(*worst))
+        if valid.size < 3:
+            return spikes
 
 
 def uniform_grid(t: FloatArray) -> tuple[FloatArray, float]:
@@ -153,8 +176,9 @@ def lowpass_irregular(t: FloatArray, x: FloatArray, cutoff: float) -> FloatArray
         if stop - start < 2:
             continue
         tr, xr = t[start:stop], x[start:stop]
-        grid = tr[0] + dt * np.arange(round((tr[-1] - tr[0]) / dt) + 1)
-        grid = grid[grid <= tr[-1] + 1e-9]
+        # Ends exactly on the last sample: a grid of step dt can stop one frame short of it when the
+        # timestamps are rounded to the millisecond, which froze the last position of the run.
+        grid = np.linspace(tr[0], tr[-1], round((tr[-1] - tr[0]) / dt) + 1)
         filtered = butter_lowpass(np.interp(grid, tr, xr), fs, cutoff)
         if np.isnan(filtered).any():
             continue  # run too short for the filter

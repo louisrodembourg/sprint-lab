@@ -1,40 +1,75 @@
 # Event detection — synthetic benchmark
 
-Reproduce: `uv run sprintlab bench-events --fps 60` (and `--fps 30`). 20 synthetic block starts with
-known event times; random running direction, front leg and keypoint noise (0.5–2 px for a 300 px
-athlete), on the **realistic** generator: anthropometric skeleton with IK knees, posture-dependent
-bounding box, hands/far arm dropping out in the set position, heel lift during the push, pedals
-raised above the track. Measures the algorithm only: **a lower bound of real-video error**.
-Validation on real videos against hand-labelled events comes with the CVAT annotations.
+Reproduce: `uv run sprintlab bench-events --trials 100 --fps 60` (and `--fps 30`; `--glitches 0.02`
+for the keypoint jumps). 100 **different** synthetic starts with known event times: random position
+of the events between two frames, push, contact and flight durations, running direction, front leg
+and keypoint noise (0.5–2 px for a 300 px athlete), on the **realistic** generator. Seeds 5000+ are
+the test set; anything that is tuned uses seeds 1000+. Measures the algorithm only: **a lower bound
+of real-video error**.
 
-## 60 fps (target capture)
-1 frame = 16.7 ms
-
-| event | n | bias (ms) | sd (ms) | max abs error (ms) |
+## 60 fps
+| event | found | bias (ms) | sd (ms) | max abs error (ms) |
 |---|---|---|---|---|
-| first_movement | 20 | +7.0 | 13.0 | 41.7 |
-| rear_foot_off | 20 | -1.8 | 4.5 | 15.0 |
-| front_foot_off | 20 | -2.7 | 5.3 | 13.3 |
-| touchdown | 80 | +0.9 | 2.0 | 5.7 |
-| toe_off | 80 | +5.5 | 6.4 | 15.1 |
+| first_movement | 100/100 | +4.0 | 10.8 | 43.0 |
+| rear_foot_off | 100/100 | -2.4 | 6.4 | 30.8 |
+| front_foot_off | 100/100 | -2.7 | 7.0 | 28.1 |
+| touchdown | 400/400 | +0.5 | 2.3 | 7.9 |
+| toe_off | 400/400 | +5.7 | 6.4 | 16.5 |
+
+## 60 fps, keypoint jumps on 2 % of leg keypoints and frames
+| event | found | bias (ms) | sd (ms) | max abs error (ms) |
+|---|---|---|---|---|
+| first_movement | 100/100 | +4.2 | 10.3 | 27.3 |
+| rear_foot_off | 100/100 | -2.7 | 6.7 | 30.8 |
+| front_foot_off | 100/100 | -3.5 | 8.0 | 29.1 |
+| touchdown | 400/400 | +0.5 | 2.3 | 7.9 |
+| toe_off | 400/400 | +5.7 | 6.4 | 16.5 |
 
 ## 30 fps
-1 frame = 33.3 ms
-
-| event | n | bias (ms) | sd (ms) | max abs error (ms) |
+| event | found | bias (ms) | sd (ms) | max abs error (ms) |
 |---|---|---|---|---|
-| first_movement | 20 | +4.0 | 17.2 | 56.7 |
-| rear_foot_off | 20 | -11.5 | 9.5 | 33.3 |
-| front_foot_off | 20 | -14.5 | 10.5 | 40.0 |
-| touchdown | 68 | +8.5 | 7.3 | 23.3 |
-| toe_off | 68 | -21.9 | 6.2 | 38.4 |
+| first_movement | 100/100 | +3.6 | 12.9 | 36.5 |
+| rear_foot_off | 100/100 | -7.9 | 10.3 | 37.5 |
+| front_foot_off | 100/100 | -8.1 | 10.9 | 27.6 |
+| touchdown | 400/400 | +2.6 | 3.4 | 15.5 |
+| toe_off | 400/400 | +0.7 | 4.4 | 10.6 |
+
+## 30 fps, keypoint jumps on 2 % of leg keypoints and frames
+| event | found | bias (ms) | sd (ms) | max abs error (ms) |
+|---|---|---|---|---|
+| first_movement | 100/100 | +3.8 | 13.0 | 36.5 |
+| rear_foot_off | 100/100 | -9.1 | 11.3 | 43.2 |
+| front_foot_off | 100/100 | -8.3 | 11.0 | 27.6 |
+| touchdown | 400/400 | +2.6 | 3.5 | 15.3 |
+| toe_off | 400/400 | +0.5 | 4.6 | 13.9 |
+
+## What ADR 0020 changed
+Same 100 test starts, before → after the new spike test, the numbering rule and the filter fix
+([ADR 0020](../adr/0020-spike-test-and-step-numbering.md)). Rules and constants were chosen on
+seeds 1000–1099 and on the walk-in test clips.
+
+| condition | event | found | sd (ms) | max abs error (ms) |
+|---|---|---|---|---|
+| 30 fps | touchdown | 398/400 → 400/400 | 30.6 → 3.4 | 267.6 → 15.5 |
+| 30 fps | toe_off | 398/400 → 400/400 | 28.4 → 4.4 | 236.6 → 10.6 |
+| 30 fps, keypoint jumps | touchdown | 380/400 → 400/400 | 33.5 → 3.5 | 260.8 → 15.3 |
+| 30 fps, keypoint jumps | toe_off | 380/400 → 400/400 | 32.7 → 4.6 | 242.1 → 13.9 |
+| 60 fps | touchdown | 400/400 → 400/400 | 2.3 → 2.3 | 7.9 → 7.9 |
+| 60 fps | toe_off | 400/400 → 400/400 | 6.4 → 6.4 | 16.5 → 16.5 |
+| 60 fps, keypoint jumps | touchdown | 397/400 → 400/400 | 2.3 → 2.3 | 7.9 → 7.9 |
+| 60 fps, keypoint jumps | toe_off | 397/400 → 400/400 | 6.3 → 6.4 | 16.5 → 16.5 |
+
+The former maximum of ~260 ms was a whole step: the first contact was missed and the second one
+was silently reported as step 1.
 
 ## Reading
-- At 60 fps contacts are located within one frame (touchdown ≤ 6 ms, toe-off ≤ 15 ms): contact
-  times of ~170–200 ms are measured to about ±5–8 %.
-- The **first movement** is the weakest event (±20 ms): at the very start of the push the body
-  moves by less than a pixel. Push time (first movement → front foot off, ~380 ms) carries ~±6 %.
-- At 30 fps errors roughly double to triple and **12 of 80 contacts are missed** (detection stops
-  with a warning rather than mis-numbering steps): 60 fps is required for contact metrics.
-- The per-event uncertainties stored in `events.json` are |bias| + sd of these tables (nearest
-  frame rate), never less than half a frame.
+- Contacts are located within half a frame to one frame at both rates (touchdown ≤ 8 ms at 60 fps,
+  ≤ 16 ms at 30 fps).
+- The **first movement** is the weakest event (sd 11–13 ms, up to 43 ms): at the very start of the
+  push the body moves by less than a pixel.
+- 30 fps is no longer much worse than 60 fps **here**, because the simulated toes stop dead on the
+  ground and have no motion blur. That says nothing about real 30 fps video: the capture protocol
+  still asks for 60 fps.
+- The uncertainties stored in `events.json` (`EVENT_UNCERTAINTY_S`) are |bias| + sd of the worse of
+  the two conditions, never less than half a frame. Where the new values are smaller, the former,
+  larger ones are kept until errors are measured on hand-labelled real videos.

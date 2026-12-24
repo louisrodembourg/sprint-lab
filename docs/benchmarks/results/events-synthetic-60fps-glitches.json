@@ -1,0 +1,48 @@
+{
+  "fps": 60.0,
+  "n_trials": 100,
+  "seed": 5000,
+  "glitch_rate": 0.02,
+  "results": [
+    {
+      "event": "first_movement",
+      "n": 100,
+      "expected": 100,
+      "bias_ms": 4.2,
+      "sd_ms": 10.3,
+      "max_abs_ms": 27.3
+    },
+    {
+      "event": "rear_foot_off",
+      "n": 100,
+      "expected": 100,
+      "bias_ms": -2.7,
+      "sd_ms": 6.7,
+      "max_abs_ms": 30.8
+    },
+    {
+      "event": "front_foot_off",
+      "n": 100,
+      "expected": 100,
+      "bias_ms": -3.5,
+      "sd_ms": 8.0,
+      "max_abs_ms": 29.1
+    },
+    {
+      "event": "touchdown",
+      "n": 400,
+      "expected": 400,
+      "bias_ms": 0.5,
+      "sd_ms": 2.3,
+      "max_abs_ms": 7.9
+    },
+    {
+      "event": "toe_off",
+      "n": 400,
+      "expected": 400,
+      "bias_ms": 5.7,
+      "sd_ms": 6.4,
+      "max_abs_ms": 16.5
+    }
+  ]
+}

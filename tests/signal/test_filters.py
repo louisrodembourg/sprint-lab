@@ -146,6 +146,43 @@ def test_reject_spikes_spares_fast_samples_next_to_gaps() -> None:
     assert not reject_spikes(t, xy, threshold=5).any()
 
 
+def toe_step(fps: float, stance_s: float = 0.17, flight_s: float = 0.25) -> np.ndarray:
+    """A toe planted, swinging 700 px forward in ``flight_s``, planted again."""
+    t = np.arange(round((2 * stance_s + flight_s) * fps)) / fps
+    u = np.clip((t - stance_s) / flight_s, 0.0, 1.0)
+    return np.stack([t, 700 * u * u * (3 - 2 * u), 60 * np.sin(np.pi * u)], axis=1)
+
+
+@pytest.mark.parametrize("fps", [30.0, 60.0])
+def test_reject_spikes_keeps_a_toe_swing_and_its_landing(fps: float) -> None:
+    # At 30 fps the former local linear fit removed whole landings, as fast as a spike.
+    step = toe_step(fps)
+    t, xy = step[:, 0], step[:, 1:]
+    assert not reject_spikes(t, xy, threshold=130).any()
+    landed = int(np.argmax(xy[:, 0] >= 700))
+    xy[landed + 1] += [-200, -60]  # a real spike in the stance that follows
+    assert np.flatnonzero(reject_spikes(t, xy, threshold=130)).tolist() == [landed + 1]
+
+
+def test_reject_spikes_separates_two_close_spikes_from_the_samples_between() -> None:
+    t = np.arange(20) / 60
+    xy = np.zeros((20, 2))
+    xy[8] = [90, 0]
+    xy[10:12] = [0, -70]
+    assert np.flatnonzero(reject_spikes(t, xy, threshold=20)).tolist() == [8, 10, 11]
+    assert not reject_spikes(t[:2], xy[:2], threshold=20).any()  # nothing to compare with
+
+
+def test_lowpass_reaches_the_last_sample_of_a_jittered_clip() -> None:
+    # Phone timestamps rounded to the millisecond: the athlete's last frame was frozen on the
+    # previous one, which hid a toe-off just before the athlete left the image.
+    t = np.arange(300) / 30
+    t[-1] -= 0.0017
+    x = 600.0 * t
+    out = lowpass_irregular(t, x, 6.0)
+    assert out[-1] - out[-2] > 10
+
+
 def test_lowpass_never_interpolates_across_gaps() -> None:
     # Review finding: values from across a gap leaked into its edges.
     t = np.arange(120) / 59.94

@@ -2,17 +2,16 @@
 
 [![CI](https://github.com/louisrodembourg/sprint-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/louisrodembourg/sprint-lab/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
-![coverage 94%](https://img.shields.io/badge/coverage-94%25-brightgreen)
+![coverage 93%](https://img.shields.io/badge/coverage-93%25-brightgreen)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 
 **Biomechanical analysis of sprint starts from a single phone video — compared with elite athletes
 from the sprint-science literature, with ranked, sourced and confidence-scored coaching cues.**
 
-<img src="docs/assets/demo.gif" alt="Skeleton and detected events on the author's own three-point start" width="480">
+<img src="docs/assets/presentation.webp" alt="30-second presentation: the author's own three-point start with its skeleton, measured angles, detected ground contacts, two ranked cues and the inconclusive verdict" width="720">
 
-<sub>The author's own three-point start, filmed from the side on a tripod at night (half speed, 30 fps).
-The overlay shows the frame index, its time and the detected phase (push, flight, step 1–4). The
-tripod drifted during the clip: frames are registered to a reference frame and the keypoints are
+<sub>The project in 30 seconds. The runner is the author, filmed from the side on a tripod at night (30 fps, slowed
+down). Angles, contacts and cues come from the tool's report on that clip; the tripod drifted, so the keypoints are
 stabilised before any metric is computed.</sub>
 
 > Phase 1 (CLI pipeline), Phase 2 (web app) and Phase 3 (three-point references, elite clip library)
@@ -72,14 +71,31 @@ runs analyses in a background worker and the React app (`web/`) uses a client ge
 OpenAPI schema. Every structural choice is an [ADR](docs/adr/).
 
 ## Results so far
-Event detection on 20 synthetic starts with known times ([full tables](docs/benchmarks/events-synthetic.md)) — an algorithmic lower bound, not yet real-video error:
 
-| event (60 fps) | bias (ms) | sd (ms) | max abs error (ms) |
-|---|---|---|---|
-| first movement | +7.0 | 13.0 | 41.7 |
-| front foot off | −2.7 | 5.3 | 13.3 |
-| touchdown | +0.9 | 2.0 | 5.7 |
-| toe-off | +5.5 | 6.4 | 15.1 |
+**What is validated, and on what:**
+
+| part | synthetic starts with known truth | real footage |
+|---|---|---|
+| Event timing | 100 varied starts per frame rate, below | not measured: hand labels pending |
+| Angles and metrics | one test per metric | plausible on two starts, no reference system |
+| Pose model (RTMPose) | not applicable | not measured on sprint frames: hand annotations pending |
+| Full pipeline, video to advice | end-to-end tests | two of the author's starts |
+
+Event detection on the synthetic test set: every one of the 1,100 simulated events is found at each
+frame rate, and still is with keypoints jumping away for 1–2 frames
+([full tables, before and after](docs/benchmarks/events-synthetic.md)):
+
+| event | 60 fps: bias ± sd (max), ms | 30 fps: bias ± sd (max), ms |
+|---|---|---|
+| first movement | +4.0 ± 10.8 (43.0) | +3.6 ± 12.9 (36.5) |
+| front foot off | −2.7 ± 7.0 (28.1) | −8.1 ± 10.9 (27.6) |
+| touchdown, steps 1–4 | +0.5 ± 2.3 (7.9) | +2.6 ± 3.4 (15.5) |
+| toe-off, steps 1–4 | +5.7 ± 6.4 (16.5) | +0.7 ± 4.4 (10.6) |
+
+This is a lower bound: the simulated toes stop dead and have no motion blur. Rebuilding the
+benchmark with varied starts exposed a spike filter that erased landings at 30 fps and steps
+numbered one too early; both are fixed
+([ADR 0020](docs/adr/0020-spike-test-and-step-numbering.md)).
 
 ## First real session
 Two of the author's three-point starts, filmed on a tripod at 30 fps (the phone was not set to
@@ -103,10 +119,10 @@ What it taught us about the tool:
 
 ## Limitations
 - One fixed side-view camera, 2D sagittal plane only; the far-side limbs are partly hidden.
-- At 60 fps one frame is 16.7 ms: contact times (~170–200 ms) carry about ±5–8 %. At 30 fps errors
-  double to triple and some contacts are missed — 60 fps is required for contact metrics, and the
-  first real session (30 fps) shows advice can still be raised on them.
-- The first movement is the least precise event (±20 ms on synthetic data).
+- One frame is 16.7 ms at 60 fps and 33 ms at 30 fps, for contacts of ~170–200 ms. The small 30 fps
+  errors above are synthetic; until real videos are labelled, 60 fps stays the requirement for
+  contact metrics, and the first real session (30 fps) shows advice can still be raised on them.
+- The first movement is the least precise event (up to 43 ms off on synthetic data).
 - Distances, centre of mass and velocities need the calibration step (not built yet): today's
   metrics are angles and times.
 - Block-start references come from one cohort of 8 world-class athletes. For a three-point start,

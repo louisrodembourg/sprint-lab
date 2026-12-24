@@ -15,7 +15,7 @@ from sprintlab.events.detect import (
     onset_fit,
 )
 from sprintlab.events.model import StartEvents
-from sprintlab.events.synthetic import H, StartTruth, synthetic_start
+from sprintlab.events.synthetic import H, StartTruth, random_truth, synthetic_start
 from sprintlab.io.keypoints import PoseSequence
 from sprintlab.pose.skeleton import INDEX
 from sprintlab.signal.clean import clean_pose
@@ -182,11 +182,43 @@ def test_start_signal_warnings(tmp_path: Path) -> None:
     assert "implausible" in warning
 
 
+def test_missed_first_contact_never_shifts_the_numbering() -> None:
+    # The first stance found is then the front foot's: it used to be numbered step 1.
+    seq = synthetic_start(realistic=True, hide_contact=1)
+    ev = detect_start(clean_pose(seq, cutoff=15.0)[0], unfiltered=clean_pose(seq, lowpass=False)[0])
+    assert ev.contacts == []
+    assert any("step 1" in w and "not detected" in w for w in ev.warnings)
+
+
 def test_benchmark_reports_every_event() -> None:
     results = benchmark.run(n_trials=2)
     assert [r.event for r in results] == list(benchmark.EVENTS)
-    assert all(r.n > 0 for r in results)
-    assert "| touchdown |" in benchmark.to_markdown(results, 60.0)
+    assert {r.event: (r.n, r.expected) for r in results} == {
+        "first_movement": (2, 2),
+        "rear_foot_off": (2, 2),
+        "front_foot_off": (2, 2),
+        "touchdown": (8, 8),
+        "toe_off": (8, 8),
+    }
+    assert "| touchdown | 8/8 |" in benchmark.to_markdown(results, 60.0)
+
+
+def test_benchmark_counts_rejected_starts_as_missed(monkeypatch: pytest.MonkeyPatch) -> None:
+    def reject(*_: object, **__: object) -> StartEvents:
+        raise EventDetectionError("no start")
+
+    monkeypatch.setattr(benchmark, "detect_start", reject)
+    results = benchmark.run(n_trials=1)
+    assert [(r.n, r.expected) for r in results] == [(0, 1), (0, 1), (0, 1), (0, 4), (0, 4)]
+    assert "| toe_off | 0/4 | — |" in benchmark.to_markdown(results, 60.0)
+
+
+def test_random_starts_differ_and_keep_their_events_in_order() -> None:
+    starts = [random_truth(np.random.default_rng(s)) for s in range(20)]
+    assert len({s.t_move * 60 % 1 for s in starts}) == 20  # not always the same frame alignment
+    for s in starts:
+        times = [s.t_move, s.t_rear_off, s.t_front_off, *(t for c in s.contacts for t in c[1:])]
+        assert times == sorted(times)
 
 
 def test_pipeline_adds_the_start_signal_from_the_audio(tmp_path: Path) -> None:

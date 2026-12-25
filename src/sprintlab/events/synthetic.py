@@ -11,7 +11,12 @@ The athlete holds the set position, starts moving at ``t_move``, the rear toe le
 ``realistic=True`` adds what real pose estimation produces and the review of the first version
 showed the detector must survive: hands / far arm dropping out in the set position, heels lifting
 during the push while the toes stay on the pedals, pedals raised above the track, and optionally a
-contact of the far-side foot hidden by the near leg (``hide_contact``).
+contact of the far-side foot hidden by the near leg (``hide_contact``). ``glitch_rate`` adds the
+other failure of pose models: a keypoint jumping elsewhere for 1-2 frames.
+
+``random_truth`` draws a different start each time. With one fixed set of event times, 20 noise
+seeds measure the same start 20 times: every event always falls at the same place between two
+frames, and the bias of the detector is partly the bias of that one alignment.
 """
 
 from __future__ import annotations
@@ -22,7 +27,7 @@ import numpy as np
 import numpy.typing as npt
 
 from sprintlab.io.keypoints import PoseSequence
-from sprintlab.pose.skeleton import HALPE26, INDEX
+from sprintlab.pose.skeleton import HALPE26, INDEX, LOWER_LIMB
 
 FloatArray = npt.NDArray[np.float64]
 
@@ -47,6 +52,23 @@ class StartTruth:
             ("front", 1.74, 1.89),
         ]
     )
+
+
+def random_truth(rng: np.random.Generator) -> StartTruth:
+    """Event times of a varied start: random position between two frames, push, contact and flight
+    durations.
+
+    The ranges are spread around ``StartTruth`` to vary the simulation; they are not norms.
+    """
+    move = 0.60 + rng.uniform(0.0, 1 / 30)  # any phase within a 30 fps frame
+    rear_off = move + rng.uniform(0.14, 0.22)
+    front_off = move + rng.uniform(0.34, 0.42)
+    contacts, t = [], front_off
+    for leg, mean_contact in (("rear", 0.195), ("front", 0.175), ("rear", 0.16), ("front", 0.15)):
+        touchdown = t + rng.uniform(0.045, 0.075)
+        t = touchdown + mean_contact + rng.uniform(-0.02, 0.02)
+        contacts.append((leg, float(touchdown), float(t)))
+    return StartTruth(float(move), float(rear_off), float(front_off), contacts)
 
 
 def _smoothstep(u: FloatArray) -> FloatArray:
@@ -78,7 +100,9 @@ def synthetic_start(
     seed: int = 0,
     realistic: bool = False,
     hide_contact: int | None = None,
+    glitch_rate: float = 0.0,
 ) -> PoseSequence:
+    """``glitch_rate``: probability, per leg keypoint and frame, that a 1-2 frame jump starts."""
     truth = truth or StartTruth()
     t = np.arange(0.0, duration, 1.0 / fps)
     n = t.size
@@ -168,6 +192,12 @@ def synthetic_start(
         for name in (f"{far}_wrist", f"{far}_elbow", f"{near}_wrist"):
             flicker = in_set & (rng.random(n) < 0.4)
             conf[flicker, INDEX[name]] = 0.1
+    if glitch_rate > 0:
+        for name in LOWER_LIMB:
+            for g in np.flatnonzero(rng.random(n) < glitch_rate):
+                angle, size = rng.uniform(0, 2 * np.pi), rng.uniform(0.25, 0.6) * H
+                jump = size * np.array([np.cos(angle), np.sin(angle)])
+                xy[g : g + int(rng.integers(1, 3)), INDEX[name]] += jump
     if hide_contact is not None:
         leg, td, to = truth.contacts[hide_contact - 1]
         side = next(s for s, lg in legs.items() if lg == leg)

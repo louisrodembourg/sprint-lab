@@ -87,7 +87,9 @@ def clean_pose(
     xy[low] = np.nan
 
     heights = fixed.bbox[:, 3] - fixed.bbox[:, 1]
-    body_height = float(np.nanmedian(heights)) if (~np.isnan(heights)).any() else float("nan")
+    # The athlete crouches for most of a start clip: the median box is far shorter than the body.
+    known = heights[~np.isnan(heights)]
+    body_height = float(np.percentile(known, 95)) if known.size else float("nan")
     spike_total = 0
     if np.isfinite(body_height):
         for k in range(xy.shape[1]):

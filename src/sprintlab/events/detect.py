@@ -15,8 +15,9 @@ crouched posture that dominates a start clip), corrected for ankle height (0.039
   unfiltered positions: far less biased than a threshold crossing on a slowly rising signal.
 - **Contacts**: the toe is (almost) still and on the ground. The ground line is a robust fit of the
   lowest toe position of each candidate stance; touchdown / toe-off are genuine sub-frame
-  crossings of the toe speed threshold. Contacts must alternate sides; a missing contact stops the
-  numbering with a warning instead of silently shifting later steps.
+  crossings of the toe speed threshold. Contacts start with the foot that left its block first and
+  must alternate sides; a missing contact stops the numbering with a warning instead of silently
+  shifting later steps.
 
 Validated against synthetic starts with known event times, including dropouts, heel lift, raised
 block pedals and a hidden far-side contact (tests/events, docs/benchmarks/events-synthetic.md).
@@ -65,13 +66,14 @@ MAX_STEPS = 4
 
 #: ± uncertainty per event (s) = |bias| + sd of the synthetic benchmark, by frame rate
 #: (``sprintlab bench-events``, docs/benchmarks/events-synthetic.md); never less than half a frame.
-#: Lower bounds: real-video errors will be measured against hand-labelled events.
+#: Lower bounds: real-video errors will be measured against hand-labelled events. Values that the
+#: benchmark would now lower (30 fps contacts, ADR 0020) are kept until then.
 EVENT_UNCERTAINTY_S: dict[int, dict[str, float]] = {
     60: {
         "set_start": 0.05,
         "first_movement": 0.020,
-        "rear_foot_off": 0.007,
-        "front_foot_off": 0.008,
+        "rear_foot_off": 0.010,
+        "front_foot_off": 0.012,
         "touchdown": 0.003,
         "toe_off": 0.012,
     },
@@ -527,6 +529,11 @@ def _contacts(
 
     warnings: list[str] = []
     contacts: list[Contact] = []
+    # The foot that leaves its block first swings through and lands first. If the first stance found
+    # is the other foot's, step 1 was missed: numbering from there would shift every later step.
+    first = min(foot_off, key=lambda side: foot_off[side])
+    if on_ground and on_ground[0].side != first:
+        return [], [f"contact of step 1 ({first} foot) not detected: steps not numbered"]
     for s in on_ground:
         if len(contacts) == MAX_STEPS:
             break

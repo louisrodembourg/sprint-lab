@@ -1,6 +1,6 @@
 # 0005 — Trajectory cleaning: swaps, spikes, gaps, filter and cut-off selection
 
-- **Status:** Accepted
+- **Status:** Accepted (spike test amended by [0020](0020-spike-test-and-step-numbering.md))
 - **Date:** 2026-11-28
 
 ## Context

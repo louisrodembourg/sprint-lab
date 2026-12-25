@@ -288,6 +288,12 @@ def events(
 def bench_events(
     trials: Annotated[int, typer.Option(help="Synthetic starts to simulate")] = 20,
     fps: Annotated[float, typer.Option(help="Simulated frame rate")] = 60.0,
+    seed: Annotated[
+        int, typer.Option(help="First seed: 5000 = published test set, 1000 = development set")
+    ] = 5000,
+    glitches: Annotated[
+        float, typer.Option(help="Chance per leg keypoint and frame of a 1-2 frame jump")
+    ] = 0.0,
     out: Annotated[Path, typer.Option(help="Result JSON")] = Path(
         "docs/benchmarks/results/events-synthetic.json"
     ),
@@ -295,8 +301,8 @@ def bench_events(
     """Benchmark event detection on synthetic starts with known event times."""
     from sprintlab.events import benchmark
 
-    results = benchmark.run(n_trials=trials, fps=fps)
-    benchmark.save(results, out, fps=fps, n_trials=trials)
+    results = benchmark.run(n_trials=trials, fps=fps, seed=seed, glitch_rate=glitches)
+    benchmark.save(results, out, fps=fps, n_trials=trials, seed=seed, glitch_rate=glitches)
     console.print(benchmark.to_markdown(results, fps))
     console.print(f"[green]saved[/] {out}")
 

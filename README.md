@@ -8,11 +8,12 @@
 **Biomechanical analysis of sprint starts from a single phone video — compared with elite athletes
 from the sprint-science literature, with ranked, sourced and confidence-scored coaching cues.**
 
-<img src="docs/assets/presentation.webp" alt="30-second presentation: the author's own three-point start with its skeleton, measured angles, detected ground contacts, two ranked cues and the inconclusive verdict" width="720">
+<img src="docs/assets/presentation.webp" alt="25-second presentation: the author's own three-point start with its skeleton, measured angles, the duration of four ground contacts, the first ranked cue and the inconclusive verdict" width="720">
 
-<sub>The project in 30 seconds. The runner is the author, filmed from the side on a tripod at night (30 fps, slowed
-down). Angles, contacts and cues come from the tool's report on that clip; the tripod drifted, so the keypoints are
-stabilised before any metric is computed.</sub>
+<sub>The project in 25 seconds. The runner is the author, filmed from the side in slow motion (240 fps). Angles, contact
+times and the cue come from the tool's report on that clip; the camera moved, so the keypoints are stabilised before any
+metric is computed. The background is blurred for the presentation only
+([script](scripts/make_presentation.py)).</sub>
 
 > Phase 1 (CLI pipeline), Phase 2 (web app) and Phase 3 (three-point references, elite clip library)
 > are built, and the first real session (two three-point starts) has been analysed end to end; the
@@ -101,13 +102,14 @@ numbered one too early; both are fixed
 ## First real session
 Two of the author's three-point starts, filmed on a tripod at 30 fps (the phone was not set to
 60 fps) and analysed in the web app; both conclusive, both stabilised (tripod drift of 0.17 and
-0.34 body heights, 100 % of frames registered, precision ≈ 0.2 px).
+0.34 body heights, 100 % of frames registered, precision ≈ 0.2 px). Values below: current code,
+after ADR 0020.
 
 | measurement | start 1 | start 2 | reference used |
 |---|---|---|---|
-| front / rear knee in the set position | 102° / 121° | 102° / 106° | none at the time (now Dallaire 2023, three-point) |
-| single-leg push | 0.26 s | 0.25 s | 0.22 ± 0.02 s, no-block crouch start (Shinohara 2015) |
-| thigh separation at first toe-off | 78° | 79° | 102 ± 7°, **blocks** (Walker 2021) |
+| front / rear knee in the set position | 102° / 116° | 103° / 109° | none at the time (now Dallaire 2023, three-point) |
+| single-leg push | 0.27 s | 0.25 s | 0.22 ± 0.02 s, no-block crouch start (Shinohara 2015) |
+| thigh separation at first toe-off | 83° | 83° | 102 ± 7°, **blocks** (Walker 2021) |
 | trunk at first toe-off | 49° | 53° | 43 ± 3°, **blocks** (Walker 2021) |
 
 What it taught us about the tool:
@@ -131,6 +133,10 @@ and sit within one SD of the three-point set-knee reference.
   errors above are synthetic; until real videos are labelled, 60 fps stays the requirement for
   contact metrics, and below 50 fps contact and flight times are shown but never advised.
 - The first movement is the least precise event (up to 43 ms off on synthetic data).
+- On two 240 fps clips of the author, checked frame by frame, the feet are reported leaving the start
+  position 40–90 ms too early (the shoe rolls on its tip before it leaves the ground). Push times are
+  therefore too short and the first flight too long: ignore the cues built on them until this is
+  fixed. On the clip checked for it, contacts 1–4 match the images within about 12 ms.
 - Distances, centre of mass and velocities need the calibration step (not built yet): today's
   metrics are angles and times.
 - Block-start references come from one cohort of 8 world-class athletes. For a three-point start,

@@ -25,6 +25,10 @@ from sprintlab.metrics.kinematics import (
 
 #: Confidence of timing metrics when events were detected without warnings / with warnings.
 TIME_CONFIDENCE = (0.85, 0.5)
+#: Below this frame rate a ground contact or flight (~0.1 s) spans only a few frames: the value is
+#: shown and compared, with ``LOW_FPS_CONFIDENCE``, below the advice threshold (ADR 0019).
+MIN_TIMING_FPS = 50.0
+LOW_FPS_CONFIDENCE = 0.25
 
 
 # --- helpers --------------------------------------------------------------------------------
@@ -237,6 +241,14 @@ def _duration(
         conf = TIME_CONFIDENCE[1] if warned else TIME_CONFIDENCE[0]
         if metric_id == "reaction_time":
             conf = min(conf, 0.5)  # hand clap, not a gun
+        note = ""
+        fps = ctx.events.fps
+        if metric_id.startswith(("contact", "flight")) and fps < MIN_TIMING_FPS:
+            conf = min(conf, LOW_FPS_CONFIDENCE)
+            note = (
+                f"{fps:.0f} fps: one frame is {1000 / fps:.0f} ms, too coarse for a ground "
+                f"contact or flight; film at 60 fps"
+            )
         return MetricValue(
             metric_id=metric_id,
             value=round(b.t - a.t, 4),
@@ -244,6 +256,7 @@ def _duration(
             uncertainty=round(float(np.hypot(a.uncertainty_s, b.uncertainty_s)), 4),
             confidence=conf,
             side=b.side if metric_id.startswith(("contact", "flight")) else None,
+            note=note,
         )
 
     return compute
@@ -266,6 +279,10 @@ def _contact(step: int, which: str) -> Callable[[MetricContext], Event]:
 _TIME_SENS = (
     "Timing: resolution limited by the frame rate (±1 frame of 16.7 ms at 60 fps before sub-frame "
     "interpolation); uncertainty propagated from the two events. Not affected by calibration."
+)
+_CONTACT_SENS = (
+    _TIME_SENS + " Below 50 fps a contact or flight spans only a few frames: confidence 0.25, "
+    "shown and compared but never advised (ADR 0019)."
 )
 
 _FM, _RFO, _FFO = _ev("first_movement"), _ev("rear_foot_off"), _ev("front_foot_off")
@@ -302,7 +319,7 @@ for _k in range(1, 5):
         definition=f"Touchdown to toe-off of ground contact {_k} after block exit.",
         formula="t(toe-off k) - t(touchdown k)",
         keypoints=("big_toe", "small_toe"),
-        sensitivity=_TIME_SENS,
+        sensitivity=_CONTACT_SENS,
     )(_duration(f"contact_time_{_k}", _contact(_k, "td"), _contact(_k, "to")))
     metric(
         f"flight_time_{_k}",
@@ -315,7 +332,7 @@ for _k in range(1, 5):
         else f"Toe-off of contact {_k - 1} to touchdown of contact {_k}.",
         formula="t(touchdown k) - t(previous take-off)",
         keypoints=("big_toe", "small_toe"),
-        sensitivity=_TIME_SENS,
+        sensitivity=_CONTACT_SENS,
     )(
         _duration(
             f"flight_time_{_k}",

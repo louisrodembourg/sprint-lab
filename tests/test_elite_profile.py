@@ -113,7 +113,7 @@ def _profile() -> EliteProfile:
             n_clips=9,
         )
         for m, u, v, sd in [
-            ("set_front_knee_angle", "deg", 95.0, 6.0),
+            ("set_trunk_angle", "deg", -15.0, 6.0),
             ("contact_time_1", "s", 0.18, 0.015),
         ]
     ]
@@ -122,15 +122,17 @@ def _profile() -> EliteProfile:
 
 def test_video_profile_only_fills_what_the_literature_lacks() -> None:
     norms, moved, from_video = references("three_point", profile=_profile())
-    assert from_video == {"set_front_knee_angle"}
-    assert norms["set_front_knee_angle"][0].population.cohort == "video_library"
-    assert norms["set_front_knee_angle"][0].reliability == "low"
+    assert from_video == {"set_trunk_angle"}
+    assert norms["set_trunk_angle"][0].population.cohort == "video_library"
+    assert norms["set_trunk_angle"][0].reliability == "low"
     # contact 1 has a literature proxy (no-block crouch start): the video does not replace it
     assert norms["contact_time_1"][0].population.cohort != "video_library"
+    # set_front_knee_angle has a published three-point reference (Dallaire 2023): no video profile
+    assert norms["set_front_knee_angle"][0].population.cohort == "ULaval-football-2023"
     assert "contact_time_1" in moved
     blocks, _, none = references("blocks", profile=_profile())
     assert none == set()  # three-point profile never used for a block start
-    assert blocks["set_front_knee_angle"][0].start_type == "blocks"
+    assert blocks["set_trunk_angle"][0].start_type == "blocks"
 
 
 def test_profile_round_trip(tmp_path: Path) -> None:
@@ -139,8 +141,7 @@ def test_profile_round_trip(tmp_path: Path) -> None:
     assert loaded is not None
     assert loaded.entries == _profile().entries
     assert (
-        "| set_front_knee_angle | three_point | 95 deg | 6 | 6 | 9 |"
-        in (tmp_path / "p.md").read_text()
+        "| set_trunk_angle | three_point | -15 deg | 6 | 6 | 9 |" in (tmp_path / "p.md").read_text()
     )
     assert load_profile(tmp_path / "missing.json") is None
 
@@ -161,11 +162,11 @@ def test_analysis_uses_the_video_profile(monkeypatch: pytest.MonkeyPatch, tmp_pa
         video, tmp_path / "out", keypoints=keypoints, start_type="three_point", render=False
     )
     compared = {c.metric.metric_id: c for c in report.comparisons}
-    assert compared["set_front_knee_angle"].reference.norm_ids == (
-        "set_front_knee_angle__video_library_three_point",
+    assert compared["set_trunk_angle"].reference.norm_ids == (
+        "set_trunk_angle__video_library_three_point",
     )
     assert any(
-        r.code == "video_reference" and "set_front_knee_angle" in r.detail for r in report.reasons
+        r.code == "video_reference" and "set_trunk_angle" in r.detail for r in report.reasons
     )
 
 

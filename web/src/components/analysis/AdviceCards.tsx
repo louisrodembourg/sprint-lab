@@ -14,6 +14,7 @@ function AdviceCard({ advice: a, name }: { advice: Advice; name: string }) {
   const lang = i18n.language === "en" ? "en" : "fr";
   const fmt = (v: number) => formatValue(v, a.unit as "deg", i18n.language, t);
   const num = (v: number, d = 2) => formatNumber(v, d, i18n.language);
+  const borrowed = a.transfer_weight !== 1;
   return (
     <article className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
       <header className="flex items-start gap-3">
@@ -29,6 +30,9 @@ function AdviceCard({ advice: a, name }: { advice: Advice; name: string }) {
             {t("analysis.youVsElite", { value: fmt(a.value), mean: fmt(a.elite_mean), sd: fmt(a.elite_sd) })}{" "}
             · z = {formatNumber(a.z, 1, i18n.language, true)} · {t("analysis.confidence", { percent: Math.round(a.confidence * 100) })}
           </p>
+          {borrowed && (
+            <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{t("analysis.transferred")}</p>
+          )}
         </div>
       </header>
       <p className="mt-3 text-sm">{a.cue[`cue_${lang}`]}</p>
@@ -41,7 +45,9 @@ function AdviceCard({ advice: a, name }: { advice: Advice; name: string }) {
           {t("analysis.calculation")}
         </summary>
         <p className="mt-2 font-mono text-xs tabular-nums">
-          {t("analysis.priorityFormula")} = {num(a.z_capped)} × {num(a.importance)} × {num(a.confidence)} ={" "}
+          {t("analysis.priorityFormula")}
+          {borrowed && ` × ${t("analysis.transferTerm")}`} = {num(a.z_capped)} × {num(a.importance)} × {num(a.confidence)}
+          {borrowed && ` × ${num(a.transfer_weight)}`} ={" "}
           <strong>{num(a.priority, 3)}</strong>
         </p>
         <p className="mt-2 text-xs font-medium">{t("analysis.why")}</p>

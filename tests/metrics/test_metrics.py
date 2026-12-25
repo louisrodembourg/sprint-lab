@@ -169,6 +169,27 @@ def test_timing_metrics_from_events() -> None:
     assert "step 2" in values["contact_time_2"].note
 
 
+def test_contact_and_flight_times_below_50_fps_are_never_advised() -> None:
+    from dataclasses import replace
+
+    from sprintlab.advice import MIN_CONFIDENCE
+    from sprintlab.metrics.start import LOW_FPS_CONFIDENCE
+
+    seq = sequence([pose(1, -19, {"left": 118, "right": 82}, {"left": 31, "right": 22})] * 90)
+    at60 = {v.metric_id: v for v in compute_all(MetricContext(seq, events(1), 1.0))}
+    slow = events(1).model_copy(update={"fps": 30.0})
+    at30 = {
+        v.metric_id: v
+        for v in compute_all(replace(MetricContext(seq, events(1), 1.0), events=slow))
+    }
+    for metric_id in ("contact_time_1", "flight_time_1"):
+        assert at30[metric_id].value == at60[metric_id].value  # still measured and shown
+        assert at30[metric_id].confidence == LOW_FPS_CONFIDENCE < MIN_CONFIDENCE
+        assert "30 fps" in at30[metric_id].note
+        assert at60[metric_id].confidence > MIN_CONFIDENCE
+    assert at30["single_leg_push_time"].confidence == at60["single_leg_push_time"].confidence
+
+
 def test_end_to_end_timing_matches_synthetic_truth() -> None:
     truth = StartTruth()
     raw = synthetic_start(truth, realistic=True, seed=2)

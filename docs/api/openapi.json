@@ -95,6 +95,11 @@
             "title": "Sources",
             "type": "array"
           },
+          "transfer_weight": {
+            "default": 1.0,
+            "title": "Transfer Weight",
+            "type": "number"
+          },
           "uncertainty": {
             "anyOf": [
               {

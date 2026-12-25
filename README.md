@@ -78,10 +78,10 @@ OpenAPI schema. Every structural choice is an [ADR](docs/adr/).
 
 | part | synthetic starts with known truth | real footage |
 |---|---|---|
-| Event timing | 100 varied starts per frame rate, below | not measured: hand labels pending |
-| Angles and metrics | one test per metric | plausible on two starts, no reference system |
+| Event timing | 100 varied starts per frame rate, below | two 240 fps starts read by eye, hand labels pending |
+| Angles and metrics | one test per metric | plausible on four starts, no reference system |
 | Pose model (RTMPose) | not applicable | not measured on sprint frames: hand annotations pending |
-| Full pipeline, video to advice | end-to-end tests | two of the author's starts |
+| Full pipeline, video to advice | end-to-end tests | four of the author's starts |
 
 Event detection on the synthetic test set: every one of the 1,100 simulated events is found at each
 frame rate, and still is with keypoints jumping away for 1–2 frames
@@ -89,26 +89,29 @@ frame rate, and still is with keypoints jumping away for 1–2 frames
 
 | event | 60 fps: bias ± sd (max), ms | 30 fps: bias ± sd (max), ms |
 |---|---|---|
-| first movement | +4.0 ± 10.8 (43.0) | +3.6 ± 12.9 (36.5) |
-| front foot off | −2.7 ± 7.0 (28.1) | −8.1 ± 10.9 (27.6) |
-| touchdown, steps 1–4 | +0.5 ± 2.3 (7.9) | +2.6 ± 3.4 (15.5) |
-| toe-off, steps 1–4 | +5.7 ± 6.4 (16.5) | +0.7 ± 4.4 (10.6) |
+| first movement | +3.7 ± 10.1 (29.0) | +3.6 ± 12.7 (36.5) |
+| front foot off | +3.0 ± 2.1 (8.6) | +2.7 ± 2.4 (10.0) |
+| touchdown, steps 1–4 | +0.5 ± 2.3 (7.8) | +2.6 ± 3.5 (16.2) |
+| toe-off, steps 1–4 | +5.8 ± 6.4 (16.5) | +0.7 ± 4.4 (10.4) |
 
 This is a lower bound: the simulated toes stop dead and have no motion blur. Rebuilding the
 benchmark with varied starts exposed a spike filter that erased landings at 30 fps and steps
 numbered one too early; both are fixed
-([ADR 0020](docs/adr/0020-spike-test-and-step-numbering.md)).
+([ADR 0020](docs/adr/0020-spike-test-and-step-numbering.md)). The first 240 fps starts then showed what the
+benchmark had missed: the shoe rolls on its tip before it leaves the ground, and the feet were
+reported leaving 30–90 ms too early. The benchmark now simulates that roll, and the error is fixed
+([ADR 0021](docs/adr/0021-foot-off-by-toe-speed.md)).
 
 ## First real session
 Two of the author's three-point starts, filmed on a tripod at 30 fps (the phone was not set to
 60 fps) and analysed in the web app; both conclusive, both stabilised (tripod drift of 0.17 and
 0.34 body heights, 100 % of frames registered, precision ≈ 0.2 px). Values below: current code,
-after ADR 0020.
+after ADR 0021.
 
 | measurement | start 1 | start 2 | reference used |
 |---|---|---|---|
 | front / rear knee in the set position | 102° / 116° | 103° / 109° | none at the time (now Dallaire 2023, three-point) |
-| single-leg push | 0.27 s | 0.25 s | 0.22 ± 0.02 s, no-block crouch start (Shinohara 2015) |
+| single-leg push | 0.29 s | 0.28 s | 0.22 ± 0.02 s, no-block crouch start (Shinohara 2015) |
 | thigh separation at first toe-off | 83° | 83° | 102 ± 7°, **blocks** (Walker 2021) |
 | trunk at first toe-off | 49° | 53° | 43 ± 3°, **blocks** (Walker 2021) |
 
@@ -132,11 +135,9 @@ and sit within one SD of the three-point set-knee reference.
 - One frame is 16.7 ms at 60 fps and 33 ms at 30 fps, for contacts of ~170–200 ms. The small 30 fps
   errors above are synthetic; until real videos are labelled, 60 fps stays the requirement for
   contact metrics, and below 50 fps contact and flight times are shown but never advised.
-- The first movement is the least precise event (up to 43 ms off on synthetic data).
-- On two 240 fps clips of the author, checked frame by frame, the feet are reported leaving the start
-  position 40–90 ms too early (the shoe rolls on its tip before it leaves the ground). Push times are
-  therefore too short and the first flight too long: ignore the cues built on them until this is
-  fixed. On the clip checked for it, contacts 1–4 match the images within about 12 ms.
+- The first movement is the least precise event (up to 37 ms off on synthetic data).
+- On real video, event timing was only read by eye on two 240 fps starts of the author: the feet leave
+  within 9 ms of the images on both, contacts 1–4 within about 12 ms on the one checked.
 - Distances, centre of mass and velocities need the calibration step (not built yet): today's
   metrics are angles and times.
 - Block-start references come from one cohort of 8 world-class athletes. For a three-point start,

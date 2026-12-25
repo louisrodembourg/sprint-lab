@@ -79,6 +79,12 @@ no personal progression before protocol videos; no queue/estimate PR (dropped).
 - ➡️ Lin et al. 2025 (blocks vs three-point vs standing) — needs the PDF
 - ➡️ Set window differs between the web app and a CLI re-run on the same keypoints (e.g. 100 vs 16 frames): investigate
 
+## First 240 fps session (2026-12-25) — corrections
+- [x] Three 240 fps clips filmed (two side views analysed, one rear view: not measurable by the tool)
+- [x] Foot-off located by the toe speed; benchmark simulates the shoe rolling on its tip (ADR 0021)
+- [ ] Faster analysis: locate the start at a low frame rate, then full rate around it only
+- [ ] Two-hand start without blocks as its own start type
+
 ## Phase 4 — Extensions
 - [ ] Acceleration / max-velocity analysis (second camera position)
 - [ ] Pose fine-tuning on sprint frames (motion-blur augmentation); MLflow if justified

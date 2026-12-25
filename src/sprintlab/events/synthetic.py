@@ -12,7 +12,9 @@ The athlete holds the set position, starts moving at ``t_move``, the rear toe le
 showed the detector must survive: hands / far arm dropping out in the set position, heels lifting
 during the push while the toes stay on the pedals, pedals raised above the track, and optionally a
 contact of the far-side foot hidden by the near leg (``hide_contact``). ``glitch_rate`` adds the
-other failure of pose models: a keypoint jumping elsewhere for 1-2 frames.
+other failure of pose models: a keypoint jumping elsewhere for 1-2 frames. ``toe_drift`` moves the
+toe point during the push, before the foot leaves: on real 240 fps starts the shoe is loaded, then
+rolls on its tip, and the point drifts by 2-5 % of stature (ADR 0021).
 
 ``random_truth`` draws a different start each time. With one fixed set of event times, 20 noise
 seeds measure the same start 20 times: every event always falls at the same place between two
@@ -101,8 +103,10 @@ def synthetic_start(
     realistic: bool = False,
     hide_contact: int | None = None,
     glitch_rate: float = 0.0,
+    toe_drift: tuple[float, float] = (0.0, 0.0),
 ) -> PoseSequence:
-    """``glitch_rate``: probability, per leg keypoint and frame, that a 1-2 frame jump starts."""
+    """``glitch_rate``: probability, per leg keypoint and frame, that a 1-2 frame jump starts.
+    ``toe_drift``: (forward, up) drift of both toe points at their foot-off, in statures."""
     truth = truth or StartTruth()
     t = np.arange(0.0, duration, 1.0 / fps)
     n = t.size
@@ -147,6 +151,11 @@ def synthetic_start(
                 u = t[after] - to
                 toe[leg][after, 0] = fx + direction * 8.0 * PX_PER_M * u * _smoothstep(u / 0.12)
                 toe[leg][after, 1] = fy - 0.18 * H * _smoothstep(u / 0.12)
+        # The toe point drifts during the push, then the swing absorbs the offset.
+        off, landing = sup[0][1], sup[1][0] if len(sup) > 1 else duration
+        share = _smoothstep((t - truth.t_move) / (off - truth.t_move))
+        share *= 1 - _smoothstep((t - off) / (landing - off))
+        toe[leg] += share[:, None] * np.array([direction * toe_drift[0], -toe_drift[1]]) * H
 
     xy = np.full((n, len(HALPE26), 2), np.nan)
     conf = np.full((n, len(HALPE26)), 0.9)

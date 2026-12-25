@@ -2,9 +2,9 @@
 
 This measures the *algorithm* (outlier removal, onset fitting, contact detection, filtering) with
 controlled keypoint noise, on the "realistic" generator (keypoint dropouts, heel lift, raised
-pedals, posture-dependent bounding box). Every trial is a different start (``random_truth``). It is
-a lower bound of the real error: real-video validation against hand-labelled events
-(docs/annotation-guide.md) is reported separately.
+pedals, posture-dependent bounding box, toe drift during the push). Every trial is a different start
+(``random_truth``). It is a lower bound of the real error: real-video validation against
+hand-labelled events (docs/annotation-guide.md) is reported separately.
 
 Seeds are split: thresholds and rules are chosen on ``DEV_SEED``, published numbers come from
 ``TEST_SEED``, never used to choose anything.
@@ -25,6 +25,9 @@ from sprintlab.signal.clean import clean_pose
 EVENTS = ("first_movement", "rear_foot_off", "front_foot_off", "touchdown", "toe_off")
 DEV_SEED = 1000
 TEST_SEED = 5000
+#: Largest drift of the toe point before the foot leaves (statures): 0.02-0.05 on two real 240 fps
+#: starts (ADR 0021).
+MAX_TOE_DRIFT = 0.05
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,7 +41,11 @@ class EventError:
 
 
 def run(
-    n_trials: int = 20, fps: float = 60.0, seed: int = TEST_SEED, glitch_rate: float = 0.0
+    n_trials: int = 20,
+    fps: float = 60.0,
+    seed: int = TEST_SEED,
+    glitch_rate: float = 0.0,
+    max_toe_drift: float = MAX_TOE_DRIFT,
 ) -> list[EventError]:
     """Errors over ``n_trials`` varied starts (seeds ``seed``, ``seed + 1``...).
 
@@ -49,16 +56,21 @@ def run(
     for k in range(seed, seed + n_trials):
         rng = np.random.default_rng(k)
         truth = random_truth(rng)
+        direction = int(rng.choice([-1, 1]))
+        front = str(rng.choice(["left", "right"]))
+        noise_px = float(rng.uniform(0.5, 2.0))
+        drift, angle = rng.uniform(0, max_toe_drift), rng.uniform(0, 2 * np.pi)
         raw = synthetic_start(
             truth,
             fps=fps,
             duration=2.3,
-            direction=int(rng.choice([-1, 1])),
-            front=str(rng.choice(["left", "right"])),
-            noise_px=float(rng.uniform(0.5, 2.0)),
+            direction=direction,
+            front=front,
+            noise_px=noise_px,
             seed=k,
             realistic=True,
             glitch_rate=glitch_rate,
+            toe_drift=(float(drift * np.cos(angle)), float(drift * np.sin(angle))),
         )
         single = {
             "first_movement": truth.t_move,

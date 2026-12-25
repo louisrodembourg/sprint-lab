@@ -57,6 +57,8 @@ def test_unscaled_slow_motion_loses_the_contacts(slowmo: tuple[Path, Path], tmp_
     assert report.events is not None, report.reasons
     assert report.events.contacts == []
     assert "no ground contact found after the block exit" in report.events.warnings
+    # The feet are then located by their first movement, and the report says so (ADR 0021).
+    assert any("foot-off located by its first movement" in w for w in report.events.warnings)
 
 
 def test_time_scale_must_be_positive(slowmo: tuple[Path, Path], tmp_path: Path) -> None:

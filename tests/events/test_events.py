@@ -9,6 +9,7 @@ from sprintlab.events.audio import detect_start_signal
 from sprintlab.events.detect import (
     EventDetectionError,
     _crossing,
+    _foot_off,
     _ground_line,
     body_height,
     detect_start,
@@ -67,6 +68,29 @@ def test_block_start_events_match_ground_truth(direction: int, front: str, reali
         assert c.toe_off.t == pytest.approx(to, abs=FRAME)
         assert c.contact_time == pytest.approx(to - td, abs=1.5 * FRAME)
         assert c.touchdown.step == c.step
+
+
+@pytest.mark.parametrize("fps", [30.0, 60.0, 240.0])
+@pytest.mark.parametrize("drift", [(0.05, 0.0), (-0.04, 0.02), (0.0, 0.05), (0.02, -0.04)])
+def test_foot_off_ignores_the_shoe_rolling_on_its_tip(
+    fps: float, drift: tuple[float, float]
+) -> None:
+    # Seen on real 240 fps starts: the toe point drifts while the foot is still on the ground, and
+    # its onset was taken for the foot-off (30-90 ms early, first flight 110 ms instead of 23).
+    truth = StartTruth()
+    ev = _detect(synthetic_start(truth, fps=fps, seed=5, realistic=True, toe_drift=drift))
+    rear, front = ev.get("rear_foot_off"), ev.get("front_foot_off")
+    assert rear is not None
+    assert front is not None
+    tol = max(0.5 / fps, 0.010)
+    assert rear.t == pytest.approx(truth.t_rear_off, abs=tol)
+    assert front.t == pytest.approx(truth.t_front_off, abs=tol)
+    assert len(ev.contacts) == 4
+
+
+def test_foot_off_needs_a_toe_that_was_still() -> None:
+    t = np.arange(10) / 60
+    assert _foot_off(t, np.full(10, 3.0), 9, 0.0) is None
 
 
 def test_uncertainties_come_from_the_benchmark() -> None:

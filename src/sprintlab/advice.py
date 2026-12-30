@@ -1,12 +1,15 @@
-"""Ranked coaching advice from the comparisons with the elite references (ADR 0007).
+"""Ranked coaching advice from the comparisons with the elite references (ADR 0007, ADR 0019).
 
-``priority = min(|z|, 3) * importance * confidence`` where
+``priority = min(|z|, 3) * importance * confidence * transfer`` where
 
 - ``|z|`` is the deviation from the elite mean in elite SDs, capped at 3 so one wild value (often a
   measurement problem) cannot outrank everything else;
 - ``importance`` (0-1) comes from the norm file, with its rationale and evidence level;
 - ``confidence`` (0-1) is the metric's measurement confidence times a weight for the norm's
-  reliability (``RELIABILITY_WEIGHT``).
+  reliability (``RELIABILITY_WEIGHT``);
+- ``transfer`` is 1 for a reference of the clip's own start type and ``TRANSFER_WEIGHT`` for a
+  reference borrowed from another start (e.g. blocks for a three-point start): part of such a gap is
+  the start type itself. It lowers the rank only, never the confidence or the significance.
 
 Advice is only produced for **significant** deviations on the unfavourable side (see
 ``sprintlab.compare``) with a confidence of at least ``MIN_CONFIDENCE``. Cues and drills come from
@@ -23,11 +26,14 @@ import yaml
 from pydantic import BaseModel, ConfigDict
 
 from sprintlab.compare import Comparison
+from sprintlab.norms import StartType
 
 CUES_DIR = Path(__file__).resolve().parents[2] / "cues"
 Z_CAP = 3.0
 MIN_CONFIDENCE = 0.3
 RELIABILITY_WEIGHT = {"high": 1.0, "medium": 0.85, "low": 0.5}
+#: Priority weight of a reference from another start type (judgement-based, ADR 0019).
+TRANSFER_WEIGHT = 0.5
 Direction = Literal["above", "below"]
 
 
@@ -106,6 +112,7 @@ class Advice(BaseModel):
     measurement_confidence: float
     reliability: str
     confidence: float
+    transfer_weight: float = 1.0
     priority: float
     why: str
     sources: tuple[str, ...]
@@ -122,7 +129,14 @@ def confidence_of(comparison: Comparison) -> float:
     return comparison.metric.confidence * weight
 
 
-def rank_advice(comparisons: Sequence[Comparison], cues: CueLibrary) -> list[Advice]:
+def transfer_weight(comparison: Comparison, start_type: StartType) -> float:
+    """1 for a reference of the clip's start type, ``TRANSFER_WEIGHT`` for a borrowed one."""
+    return 1.0 if start_type in comparison.reference.start_types else TRANSFER_WEIGHT
+
+
+def rank_advice(
+    comparisons: Sequence[Comparison], cues: CueLibrary, start_type: StartType
+) -> list[Advice]:
     """Advice for significant unfavourable deviations, highest priority first."""
     drafts = []
     for c in comparisons:
@@ -133,6 +147,7 @@ def rank_advice(comparisons: Sequence[Comparison], cues: CueLibrary) -> list[Adv
         assert c.metric.value is not None  # comparisons exist only for measured values
         z_capped = min(abs(c.z), Z_CAP)
         ref = c.reference
+        transfer = transfer_weight(c, start_type)
         drafts.append(
             Advice(
                 rank=0,
@@ -151,7 +166,8 @@ def rank_advice(comparisons: Sequence[Comparison], cues: CueLibrary) -> list[Adv
                 measurement_confidence=c.metric.confidence,
                 reliability=ref.reliability,
                 confidence=conf,
-                priority=z_capped * ref.importance * conf,
+                transfer_weight=transfer,
+                priority=z_capped * ref.importance * conf * transfer,
                 why=ref.importance_rationale,
                 sources=ref.sources,
                 reference_start_types=ref.start_types,

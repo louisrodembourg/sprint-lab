@@ -154,6 +154,7 @@ export const en: Messages = {
     why: "Why this measurement matters",
     calculation: "Priority calculation",
     priorityFormula: "min(|z|, 3) × importance × confidence",
+    transferTerm: "other-start weight",
     sources: "Sources",
     evidence: "evidence level {{level}}",
     quality: "Measurement quality",

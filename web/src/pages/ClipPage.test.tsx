@@ -83,6 +83,20 @@ describe("analysis page", () => {
     expect(video().paused).toBe(true);
   });
 
+  it("flags advice ranked against a reference from another start and shows its weight", async () => {
+    const [first, ...others] = REPORT.advice ?? [];
+    if (first === undefined) throw new Error("the fixture has advice");
+    const borrowed = { ...first, transfer_weight: 0.5, priority: first.priority * 0.5 };
+    serveAnalysis({ ...REPORT, advice: [borrowed, ...others] });
+    renderApp("/clips/1");
+    const region = await screen.findByRole("region", { name: "Conseils prioritaires" });
+    const card = (await within(region).findByText(borrowed.cue.cue_fr)).closest("article");
+    if (card === null) throw new Error("no advice card");
+    expect(within(card).getByText("référence d'un autre type de départ")).toBeInTheDocument();
+    expect(card).toHaveTextContent(/× poids autre départ = 3,00 × .* × 0,50 =/);
+    expect(within(region).getAllByText("référence d'un autre type de départ")).toHaveLength(1);
+  });
+
   it("speaks English and has no advice for an inconclusive start", async () => {
     serveAnalysis({
       ...REPORT,

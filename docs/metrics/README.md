@@ -4,9 +4,9 @@ Generated from the metric registry and `norms/` — do not edit by hand (`uv run
 
 | metric | phase | unit | elite norm |
 |---|---|---|---|
-| [Front knee angle in the set position](set_front_knee_angle.md) | set | deg | 93 ± 5 (target) |
+| [Front knee angle in the set position](set_front_knee_angle.md) | set | deg | 93 ± 5 (target); 107.3 ± 10.1 (target) |
 | [Front hip angle in the set position](set_front_hip_angle.md) | set | deg | 45 ± 7 (target) |
-| [Rear knee angle in the set position](set_rear_knee_angle.md) | set | deg | 121 ± 10 (target) |
+| [Rear knee angle in the set position](set_rear_knee_angle.md) | set | deg | 121 ± 10 (target); 109.5 ± 14.2 (target) |
 | [Rear hip angle in the set position](set_rear_hip_angle.md) | set | deg | 80 ± 9 (target) |
 | [Trunk angle in the set position](set_trunk_angle.md) | set | deg | -19 ± 4 (target) |
 | [Front shank angle in the set position](set_front_shank_angle.md) | set | deg | 31 ± 5 (target) |

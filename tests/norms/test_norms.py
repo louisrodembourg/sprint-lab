@@ -32,8 +32,10 @@ def test_repository_norms_load_and_are_sourced() -> None:
     assert len(norms) >= 20
     for ns in norms.values():
         for n in ns:
-            assert n.source.location.startswith(("Table", "Fig")), n.norm_id
-            assert n.source.doi.startswith("10.")
+            # An exact table, figure or page (a value printed in the text, e.g. a thesis).
+            assert n.source.location.startswith(("Table", "Fig", "p. ")), n.norm_id
+            # A DOI, or a thesis without one with the repository identifier that locates the PDF.
+            assert n.source.doi.startswith(("10.", "none (thesis): ")), n.norm_id
 
 
 def test_overlapping_cohorts_are_identifiable() -> None:
@@ -44,6 +46,7 @@ def test_overlapping_cohorts_are_identifiable() -> None:
     # Bezodis 2019 and Walker 2021 studied the same 8 athletes: one cohort, never pooled.
     assert by_cohort["WIC2018-60m-men-final"] == {"Bezodis IN et al.", "Walker J et al."}
     assert by_cohort["Kobe-univ-sprinters-2015"] == {"Shinohara Y, Maeda M"}
+    assert by_cohort["ULaval-football-2023"] == {"Dallaire C"}
 
 
 def test_schema_rejects_bad_entries(tmp_path: Path) -> None:

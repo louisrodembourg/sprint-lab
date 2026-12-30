@@ -10,7 +10,7 @@ Toe-off of contact 3 to touchdown of contact 4.
 **Keypoints:** `big_toe`, `small_toe`
 
 ## Sensitivity and uncertainty
-Timing: resolution limited by the frame rate (±1 frame of 16.7 ms at 60 fps before sub-frame interpolation); uncertainty propagated from the two events. Not affected by calibration.
+Timing: resolution limited by the frame rate (±1 frame of 16.7 ms at 60 fps before sub-frame interpolation); uncertainty propagated from the two events. Not affected by calibration. Below 50 fps a contact or flight spans only a few frames: confidence 0.25, shown and compared but never advised (ADR 0019).
 The reported ± covers keypoint noise (angles) or event timing (durations) only; systematic pose-model error is measured separately by the pose benchmark.
 
 ## Elite reference

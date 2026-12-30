@@ -146,3 +146,18 @@ def test_still_significant_ignores_unreliable_values() -> None:
     unsure = _report({"contact_time_1": far}, confidence=0.1)
     assert still_significant(sure, {"contact_time_1": 0.001}) == ["contact_time_1"]
     assert still_significant(unsure, {"contact_time_1": 0.001}) == []
+
+
+def test_low_confidence_values_are_left_out_and_said_so() -> None:
+    starts = [
+        Start(
+            label=str(i),
+            report=_report({"contact_time_1": 0.17 + i / 100, "block_time": 0.5 + i / 100}),
+        )
+        for i in range(3)
+    ]
+    for start in starts:  # contacts filmed at 30 fps: confidence 0.25 (ADR 0019)
+        start.report.metrics[0] = start.report.metrics[0].model_copy(update={"confidence": 0.25})
+    s = _summary(starts)
+    assert [m.metric_id for m in s.metrics] == ["block_time"]
+    assert s.note == "low-confidence values left out: contact_time_1"

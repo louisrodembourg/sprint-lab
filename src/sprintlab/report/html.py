@@ -80,6 +80,7 @@ TEXT: dict[str, dict[Lang, str]] = {
     "start_three_point": {"en": "three-point start", "fr": "départ trois appuis"},
     "block_ref": {"en": "reference from another start", "fr": "réf. d'un autre type de départ"},
     "importance": {"en": "importance", "fr": "importance"},
+    "transfer": {"en": "other-start weight", "fr": "poids autre départ"},
     "measurement": {"en": "measurement", "fr": "mesure"},
     "reliability": {"en": "norm reliability", "fr": "fiabilité de la norme"},
     "high": {"en": "high", "fr": "haute"},

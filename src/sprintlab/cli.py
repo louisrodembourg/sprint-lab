@@ -432,7 +432,7 @@ def analyze(
     if report.advice:
         from sprintlab.report.html import metric_name
 
-        table = Table("#", "metric", "value", "elite", "z", "conf", "priority")
+        table = Table("#", "metric", "value", "elite", "z", "conf", "transfer", "priority")
         for a in report.advice:
             table.add_row(
                 str(a.rank),
@@ -441,6 +441,7 @@ def analyze(
                 f"{a.elite_mean:g} ± {a.elite_sd:.3g}",
                 f"{a.z:+.1f}",
                 f"{a.confidence:.2f}",
+                f"{a.transfer_weight:g}",
                 f"{a.priority:.2f}",
             )
         console.print(table)

@@ -120,7 +120,7 @@ video { width: 100%; border-radius: 8px; background: #000; }
       <summary>{{ T.why }} · {{ T.calculation }}</summary>
       <p class="small">{% if lang != "en" %}<span class="muted">(texte de la source, en anglais)</span> {% endif %}{{ a.why }}</p>
       <p class="small muted">{% for s in a.sources %}{{ s }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
-      <p class="small"><code>{{ T.priority|lower }} = min(|z|, 3) × {{ T.importance }} × {{ T.confidence|lower }} = {{ "%.2f"|format(a.z_capped) }} × {{ "%.2f"|format(a.importance) }} × {{ "%.2f"|format(a.confidence) }} = {{ "%.2f"|format(a.priority) }}</code><br>
+      <p class="small"><code>{{ T.priority|lower }} = min(|z|, 3) × {{ T.importance }} × {{ T.confidence|lower }}{% if a.transfer_weight != 1 %} × {{ T.transfer }}{% endif %} = {{ "%.2f"|format(a.z_capped) }} × {{ "%.2f"|format(a.importance) }} × {{ "%.2f"|format(a.confidence) }}{% if a.transfer_weight != 1 %} × {{ "%.2f"|format(a.transfer_weight) }}{% endif %} = {{ "%.2f"|format(a.priority) }}</code><br>
       {{ T.confidence|lower }} = {{ "%.2f"|format(a.measurement_confidence) }} ({{ T.measurement }}) × {{ "%.2f"|format(a.confidence / a.measurement_confidence if a.measurement_confidence else 0) }} ({{ T.reliability }} {{ T[a.reliability] }})</p>
       <p class="small muted">{{ T.cue_evidence.format(level=a.cue_evidence_level, source=(a.cue_source if lang == "en" else a.cue_source_fr)) }}</p>
     </details>

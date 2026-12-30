@@ -122,15 +122,19 @@ _FEW_METRICS = _ReasonTemplate(
 
 _OTHER_START = Reason(
     code="block_references",
-    en="Three-point start: set-position angles and reaction time have no published three-point "
-    "reference and are not compared; the front-leg push and the first two contacts use a crouch "
-    "start without blocks (university sprinters), the other first-step references come from "
-    "block starts (marked as references from another start)",
-    fr="Départ trois appuis : les angles de la position de départ et le temps de réaction n'ont "
-    "pas de référence publiée en trois appuis et ne sont pas comparés ; la poussée de la jambe "
-    "avant et les deux premiers appuis utilisent un départ accroupi sans blocs (sprinteurs "
-    "universitaires), les autres références des premiers appuis viennent de départs en blocs "
-    "(signalées comme références d'un autre type de départ)",
+    en="Three-point start: the set-position knee angles use a three-point reference (university "
+    "football players; low reliability); the other set-position angles, the reaction time and the "
+    "block time have none and are not compared; the front-leg "
+    "push and the first two contacts use a crouch start without blocks, the other first-step "
+    "references come from block starts (marked as references from another start, half weight "
+    "in the advice ranking)",
+    fr="Départ trois appuis : les angles des genoux en position de départ ont une référence trois "
+    "appuis (footballeurs universitaires ; fiabilité faible) ; les autres angles de la position "
+    "de départ, le temps de réaction et le temps de poussée totale n'en ont pas et ne sont pas "
+    "comparés ; la poussée de la jambe avant et les "
+    "deux premiers appuis utilisent un départ accroupi sans blocs, les autres références des "
+    "premiers appuis viennent de départs en blocs (signalées comme références d'un autre type de "
+    "départ, poids divisé par deux dans le classement des conseils)",
 )
 
 
@@ -339,7 +343,7 @@ def analyze(
         if from_video:
             report.reasons.append(_VIDEO_REFERENCE.with_detail(", ".join(sorted(from_video))))
         report.comparisons = compare_all(report.metrics, norms)
-        report.advice = rank_advice(report.comparisons, load_cues())
+        report.advice = rank_advice(report.comparisons, load_cues(), start_type)
 
     filtered, _ = clean_pose(timed)
     report.curves = angle_curves(filtered, report.events)

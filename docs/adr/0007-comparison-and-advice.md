@@ -1,6 +1,6 @@
 # 0007 — Comparison with elite norms and advice ranking
 
-- **Status:** Accepted
+- **Status:** Accepted; ranking formula amended by [0019](0019-transferred-references-and-low-fps.md)
 - **Date:** 2026-11-29
 
 ## Context

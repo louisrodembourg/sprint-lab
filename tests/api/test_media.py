@@ -61,7 +61,12 @@ def test_catalog_gives_references_for_the_start_type(client: TestClient) -> None
     assert blocks.keys() == three.keys()
     set_metrics = [m for m, e in blocks.items() if e["phase"] == "set" and e["reference"]]
     assert set_metrics, "block-start set-position norms exist"
-    assert all(three[m]["reference"] is None for m in set_metrics)  # not compared (ADR 0007)
+    native = {"set_front_knee_angle", "set_rear_knee_angle"}  # Dallaire 2023, three-point
+    for m in native:
+        assert three[m]["reference"]["start_types"] == ["three_point"]
+        assert not three[m]["transferred"]
+    # Other set angles: no three-point reference, not compared (ADR 0007).
+    assert all(three[m]["reference"] is None for m in set(set_metrics) - native)
     moved = [m for m, e in three.items() if e["transferred"]]
     assert moved
     assert all(three[m]["phase"].startswith("step_") or m == "single_leg_push_time" for m in moved)

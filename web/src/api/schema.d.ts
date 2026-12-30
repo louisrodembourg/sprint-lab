@@ -363,6 +363,11 @@ export interface components {
             side: string | null;
             /** Sources */
             sources: string[];
+            /**
+             * Transfer Weight
+             * @default 1
+             */
+            transfer_weight: number;
             /** Uncertainty */
             uncertainty: number | null;
             /** Unit */

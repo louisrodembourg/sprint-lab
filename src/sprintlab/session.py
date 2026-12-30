@@ -136,11 +136,20 @@ def summarise(starts: Sequence[Start]) -> list[StartTypeSummary]:
             if sum(v is not None for v in values) >= MIN_STARTS:
                 metrics.append(variability(values, units[metric_id], metric_id))
         labels = [s.label for s in used]
-        note = (
-            ""
-            if len(used) >= MIN_STARTS
-            else f"{len(used)} conclusive starts: at least {MIN_STARTS} are needed"
+        notes = []
+        if len(used) < MIN_STARTS:
+            notes.append(f"{len(used)} conclusive starts: at least {MIN_STARTS} are needed")
+        weak = sorted(
+            {
+                m.metric_id
+                for s in used
+                for m in s.report.metrics
+                if m.value is not None and m.confidence < MIN_CONFIDENCE
+            }
         )
+        if weak:  # e.g. contact / flight times below 50 fps (ADR 0019): said, not silently dropped
+            notes.append(f"low-confidence values left out: {', '.join(weak)}")
+        note = "; ".join(notes)
         out.append(
             StartTypeSummary(
                 start_type=start_type,

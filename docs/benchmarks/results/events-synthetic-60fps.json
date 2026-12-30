@@ -8,25 +8,25 @@
       "event": "first_movement",
       "n": 100,
       "expected": 100,
-      "bias_ms": 4.0,
-      "sd_ms": 10.8,
-      "max_abs_ms": 43.0
+      "bias_ms": 3.7,
+      "sd_ms": 10.1,
+      "max_abs_ms": 29.0
     },
     {
       "event": "rear_foot_off",
       "n": 100,
       "expected": 100,
-      "bias_ms": -2.4,
-      "sd_ms": 6.4,
-      "max_abs_ms": 30.8
+      "bias_ms": -0.4,
+      "sd_ms": 3.1,
+      "max_abs_ms": 7.1
     },
     {
       "event": "front_foot_off",
       "n": 100,
       "expected": 100,
-      "bias_ms": -2.7,
-      "sd_ms": 7.0,
-      "max_abs_ms": 28.1
+      "bias_ms": 3.0,
+      "sd_ms": 2.1,
+      "max_abs_ms": 8.6
     },
     {
       "event": "touchdown",
@@ -34,13 +34,13 @@
       "expected": 400,
       "bias_ms": 0.5,
       "sd_ms": 2.3,
-      "max_abs_ms": 7.9
+      "max_abs_ms": 7.8
     },
     {
       "event": "toe_off",
       "n": 400,
       "expected": 400,
-      "bias_ms": 5.7,
+      "bias_ms": 5.8,
       "sd_ms": 6.4,
       "max_abs_ms": 16.5
     }

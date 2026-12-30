@@ -55,8 +55,11 @@ SETTLED_DISTANCE = 0.15
 MIN_RUN_S = 0.15
 STILL_WINDOW_S = 0.3
 ONSET_FIT_WINDOW_S = 0.35  # samples used before the clear-displacement crossing
-FOOT_OFF_DISPLACEMENT = 0.06  # h: the toe has clearly left its block
-STANCE_SPEED = 1.0  # h/s: toe speed below this = candidate stance
+#: h: the toe has clearly left its block. Above the drift of the toe point while the shoe is loaded
+#: and rolls on its tip, before it leaves (0.02-0.05 h on real 240 fps starts, ADR 0021).
+FOOT_OFF_DISPLACEMENT = 0.15
+FOOT_ONSET_DISPLACEMENT = 0.06  # h: same, for the onset fit used when the toe is never fast
+STANCE_SPEED = 1.0  # h/s: toe speed below this = foot on the ground (blocks and contacts)
 MIN_STANCE_S = 0.06
 MERGE_GAP_FRAMES = 2  # same-side stance runs split by a noisy sample are merged
 GROUND_TOLERANCE = 0.06  # h: lowest toe height above the ground line during stance
@@ -406,7 +409,7 @@ def _detect(seq: PoseSequence, raw: PoseSequence, video: str | None) -> StartEve
     foot_off: dict[Side, float] = {}
     block_x: dict[Side, float] = {}
     for side in Side:
-        toe = _foot_point(raw, side, direction)
+        toe = _foot_point(seq, side, direction)
         toe_base = np.nanmedian(toe[set_frames], axis=0)
         if np.isnan(toe_base).any():
             raise EventDetectionError(f"{side} toe not visible in the set position")
@@ -415,9 +418,14 @@ def _detect(seq: PoseSequence, raw: PoseSequence, video: str | None) -> StartEve
         moved = np.flatnonzero((tdisp > FOOT_OFF_DISPLACEMENT * h) & (t > t_move))
         if moved.size == 0:
             raise EventDetectionError(f"{side} foot never leaves its block")
-        t_moved = float(t[moved[0]])
-        talong = projected(toe, toe_base, toe[moved[0]])
-        foot_off[side] = onset_fit(t, talong, max(t_move, t_moved - ONSET_FIT_WINDOW_S), t_moved)
+        off = _foot_off(t, _toe_speed(toe, t, h), int(moved[0]), t_move)
+        if off is None:  # a slow motion of unknown capture rate never reaches the speed threshold
+            off = _foot_onset(t, _foot_point(raw, side, direction), set_frames, h, t_move)
+            warnings.append(
+                f"{side} foot-off located by its first movement (toe never fast enough): "
+                "possibly early, push times not reliable"
+            )
+        foot_off[side] = off
     rear = lead.other
     if foot_off[rear] > foot_off[lead]:
         warnings.append("rear foot left after the front foot: check the front-leg detection")
@@ -456,6 +464,37 @@ def _crossing(t: FloatArray, s: FloatArray, i_from: int, i_to: int, thr: float) 
         return None
     u = (a - thr) / (a - b)
     return float(t[i_from] + u * (t[i_to] - t[i_from]))
+
+
+def _toe_speed(toe: FloatArray, t: FloatArray, h: float) -> FloatArray:
+    speed: FloatArray = np.linalg.norm(np.gradient(toe, t, axis=0), axis=1) / h
+    return speed
+
+
+def _foot_off(t: FloatArray, speed: FloatArray, i_moved: int, t_move: float) -> float | None:
+    """Last time before ``i_moved`` (toe clearly away) where the toe speed rises above
+    ``STANCE_SPEED``: the same rule as the toe-off of a ground contact. None if there is none.
+
+    The onset of the toe's displacement is *not* the foot-off: the toe point drifts while the shoe
+    is still on the ground (ADR 0021).
+    """
+    for i in range(i_moved, 0, -1):
+        if t[i] <= t_move:
+            break
+        if speed[i - 1] < STANCE_SPEED <= speed[i]:
+            return _crossing(t, speed, i - 1, i, STANCE_SPEED)
+    return None
+
+
+def _foot_onset(
+    t: FloatArray, toe: FloatArray, set_frames: npt.NDArray[np.int64], h: float, t_move: float
+) -> float:
+    """First movement of the (unfiltered) toe point: the fallback of ``_foot_off``."""
+    base = np.nanmedian(toe[set_frames], axis=0)
+    away = np.linalg.norm(toe - base, axis=1) > FOOT_ONSET_DISPLACEMENT * h
+    first = int(np.flatnonzero(away & (t > t_move))[0])
+    along = projected(toe, base, toe[first])
+    return onset_fit(t, along, max(t_move, float(t[first]) - ONSET_FIT_WINDOW_S), float(t[first]))
 
 
 @dataclass(frozen=True, slots=True)
@@ -500,7 +539,7 @@ def _contacts(
     stances: list[_Stance] = []
     for side in Side:
         toe = _foot_point(seq, side, direction)
-        speed = np.linalg.norm(np.gradient(toe, t, axis=0), axis=1) / h
+        speed = _toe_speed(toe, t, h)
         slow = np.nan_to_num(speed < STANCE_SPEED, nan=0).astype(bool) & (t > foot_off[side])
         merged: list[list[int]] = []
         for a, b in runs(slow):

@@ -82,7 +82,9 @@ no personal progression before protocol videos; no queue/estimate PR (dropped).
 ## First 240 fps session (2026-12-25) — corrections
 - [x] Three 240 fps clips filmed (two side views analysed, one rear view: not measurable by the tool)
 - [x] Foot-off located by the toe speed; benchmark simulates the shoe rolling on its tip (ADR 0021)
-- [ ] Faster analysis: locate the start at a low frame rate, then full rate around it only
+- [x] Faster analysis: locate the start at a low frame rate, then full rate around it only (ADR 0022)
+- [x] Waiting on one knee is no longer taken for the set position (ADR 0022)
+- [ ] Faster still: person detector on 1 frame out of 8, clip read in parallel chunks (to benchmark)
 - [ ] Two-hand start without blocks as its own start type
 
 ## Phase 4 — Extensions

@@ -29,7 +29,7 @@ a stay elsewhere.
   h/s, first steps > 2 h/s).
 - **Set**: the last sustained still run (< 0.2 h/s) before it; its hips are the launch reference
   (not where the athlete knelt or stood up).
-- **Search starts** after the last sustained stretch where the hips were > 0.15 h from the set
+- **Search starts** after the last sustained stretch where the hips were > 0.15 h (0.10 h since [ADR 0022](0022-two-pass-pose.md)) from the set
   (standing, walking in, kneeling). The launch, the stillest window and its backward extension are
   searched from there.
 - Fallbacks, all with a warning in the report: no sprint (e.g. a slow motion analysed in video

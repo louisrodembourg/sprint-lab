@@ -374,9 +374,22 @@ def test_a_one_frame_spike_in_the_set_does_not_move_the_search() -> None:
     hips = np.nanmean(np.stack([seq.keypoint("left_hip"), seq.keypoint("right_hip")]), axis=0)
     region = _settled_region(seq.t, hips, body_height(seq)[0])
     assert region.warning is None
-    # Starts once the walk is within 0.15 h of the set (its last ~0.25 s at 0.6 h/s), not after
+    # Starts once the walk is within 0.10 h of the set (its last ~0.17 s at 0.6 h/s), not after
     # the spike at t0 + 0.3 s.
     assert t0 - 0.3 <= seq.t[region.start] <= t0
+
+
+@pytest.mark.parametrize("wait", [1.0, 3.0])
+def test_waiting_on_one_knee_is_not_the_set(wait: float) -> None:
+    # Seen on real 240 fps clips: hips 0.13 h below the set while kneeling, stiller than in the
+    # short set that follows. The knee angles were then read 45 degrees off (ADR 0022).
+    fps = 60
+    clip, t0 = _walk_in([(wait + 0.3, 0.0)], hold=0.4, jitter_px=0.3)
+    down = 0.13 * body_height(clip)[0]
+    n_wait, n_rise = round(wait * fps), round(0.3 * fps)
+    drop = np.r_[np.full(n_wait, down), np.linspace(down, 0.0, n_rise)]
+    clip.xy[: drop.size, :, 1] += drop[:, None]
+    _assert_start_found(_detect(clip), t0, set_from=t0 + StartTruth().t_move - 0.45)
 
 
 def test_short_set_hold_after_walking() -> None:

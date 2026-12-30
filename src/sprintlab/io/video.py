@@ -209,15 +209,20 @@ def to_upright(image: UInt8Array, rotation_deg: int) -> UInt8Array:
     return out
 
 
-def iter_bgr_frames(path: Path, every: int = 1) -> Iterator[tuple[int, float, UInt8Array]]:
+def iter_bgr_frames(
+    path: Path, every: int = 1, start: int = 0, stop: int | None = None
+) -> Iterator[tuple[int, float, UInt8Array]]:
     """Yield ``(frame_index, t_seconds, bgr_image)`` with images rotated **upright**.
 
-    Indices and times are identical to ``read_timestamps``; pose estimation uses this.
+    Indices and times are identical to ``read_timestamps``; pose estimation uses this. Only frames
+    whose index is a multiple of ``every`` in ``[start, stop)`` are converted and returned.
     """
     if every < 1:
         raise ValueError("every must be >= 1")
     for index, t, frame in _decoded_frames(path):
-        if index % every == 0:
+        if stop is not None and index >= stop:
+            return
+        if index >= start and index % every == 0:
             bgr = np.asarray(frame.to_ndarray(format="bgr24"), dtype=np.uint8)
             yield index, t, to_upright(bgr, int(frame.rotation))
 

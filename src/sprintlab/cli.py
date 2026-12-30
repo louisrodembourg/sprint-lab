@@ -101,8 +101,12 @@ def pose(
         float,
         typer.Option(help="Real seconds per video second of a slow motion (e.g. 30/240 = 0.125)"),
     ] = 1.0,
+    every_frame: Annotated[
+        bool,
+        typer.Option("--every-frame", help="High-speed clips: no first pass to find the start"),
+    ] = False,
 ) -> None:
-    """Estimate the athlete's 2D keypoints (Halpe26) on every frame."""
+    """Estimate the athlete's 2D keypoints (Halpe26); high-speed clips: every frame of the start."""
     import time
 
     from rich.progress import Progress
@@ -121,6 +125,7 @@ def pose(
             model,
             progress=lambda i, n: bar.update(task, completed=i, total=n),
             time_scale=time_scale,
+            every_frame=every_frame,
         )
     elapsed = time.perf_counter() - start
     path = poses.to_parquet(out or _keypoints_path(video))
@@ -166,7 +171,7 @@ def annotate_export(
     from sprintlab.annotation.cvat import export_preannotations
     from sprintlab.io.keypoints import PoseSequence
 
-    clips = [(v, PoseSequence.from_parquet(_saved_keypoints(v))) for v in videos]
+    clips = [(v, PoseSequence.from_parquet(_saved_keypoints(v)).measured()) for v in videos]
     path = export_preannotations(clips, out, frames_per_clip=frames)
     console.print(f"[green]saved[/] {path} (images in {out / 'images'})")
 
@@ -185,7 +190,7 @@ def clean(
     from sprintlab.io.keypoints import PoseSequence
     from sprintlab.signal.clean import clean_pose
 
-    raw = PoseSequence.from_parquet(_saved_keypoints(video))
+    raw = PoseSequence.from_parquet(_saved_keypoints(video)).measured()
     cleaned, report = clean_pose(raw, cutoff=cutoff)
 
     # Orientation is informative but optional: an occluded far-side ankle in the blocks or a
@@ -258,7 +263,7 @@ def events(
     from sprintlab.events.pipeline import detect_events
     from sprintlab.io.keypoints import PoseSequence
 
-    raw = _steady_keypoints(video, PoseSequence.from_parquet(_saved_keypoints(video)))
+    raw = _steady_keypoints(video, PoseSequence.from_parquet(_saved_keypoints(video)).measured())
     try:
         result = detect_events(raw, video)
     except ValueError as exc:  # EventDetectionError and orientation failures
@@ -329,7 +334,7 @@ def metrics(
     from sprintlab.norms import load_norms
 
     start_type = _start_type(start)
-    raw = _steady_keypoints(video, PoseSequence.from_parquet(_saved_keypoints(video)))
+    raw = _steady_keypoints(video, PoseSequence.from_parquet(_saved_keypoints(video)).measured())
     events_file = DERIVED / f"{video.stem}.events.json"
     if not events_file.exists():
         console.print("[red]run `sprintlab events` first[/]")

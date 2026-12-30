@@ -8,7 +8,7 @@ detected keep their rows with NaN coordinates, so the time base is never broken.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +22,8 @@ from sprintlab import __version__
 FloatArray = npt.NDArray[np.float64]
 IntArray = npt.NDArray[np.int64]
 _META_KEY = b"sprintlab"
+#: ``meta`` key of a two-pass pose (ADR 0022): ``[first, stop)`` frame indices detected one by one.
+MEASURED_FRAMES = "measured_frames"
 SCHEMA_VERSION = 1
 
 
@@ -58,6 +60,17 @@ class PoseSequence:
         """``(N, 2)`` trajectory of one keypoint."""
         out: FloatArray = self.xy[:, self.keypoint_names.index(name), :]
         return out
+
+    def measured(self) -> PoseSequence:
+        """The keypoints every measurement must use: where a two-pass pose (``MEASURED_FRAMES``)
+        only joined sparse detections to draw a smooth skeleton, the athlete is not detected."""
+        window = self.meta.get(MEASURED_FRAMES)
+        if window is None:
+            return self
+        outside = (self.frame < window[0]) | (self.frame >= window[1])
+        xy, conf, bbox = self.xy.copy(), self.conf.copy(), self.bbox.copy()
+        xy[outside], conf[outside], bbox[outside] = np.nan, 0.0, np.nan
+        return replace(self, xy=xy, conf=conf, bbox=bbox)
 
     def to_parquet(self, path: Path) -> Path:
         n, k = len(self), len(self.keypoint_names)

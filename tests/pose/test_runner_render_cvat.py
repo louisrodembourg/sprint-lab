@@ -40,7 +40,7 @@ def test_run_pose_selects_the_athlete_in_real_time_for_slow_motion(
 
     monkeypatch.setattr(runner, "select_athlete", spy)
     video = write_video(tmp_path / "v.mp4", constant(30, 6))
-    seq = run_pose(video, FakePoseModel(), time_scale=1 / 8)
+    seq = run_pose(video, FakePoseModel(), time_scale=1 / 8, every_frame=True)
     np.testing.assert_allclose(seen[0], np.asarray(read_timestamps(video)) / 8)
     np.testing.assert_allclose(seq.t, read_timestamps(video))  # returned times stay video time
     assert seq.meta["selection_time_scale"] == pytest.approx(1 / 8)

@@ -48,8 +48,10 @@ SPRINT_SPEED_H = 1.0
 #: Hips slower than this (h/s) are still (set position).
 STILL_SPEED_H = 0.2
 #: Hips further than this (h) from the set position: the athlete is elsewhere (standing, walking
-#: in, kneeling); in the set and its first movement they stay within a few hundredths of h.
-SETTLED_DISTANCE = 0.15
+#: in, kneeling); in the set and its first movement they stay within a few hundredths of h. On four
+#: real starts the kneeling hips are 0.11-0.14 h below the set; any value from 0.06 to 0.12 finds
+#: the same set in every cut and frame rate of the two filmed at 240 fps (ADR 0022).
+SETTLED_DISTANCE = 0.10
 #: A sprint, a still set or a stay elsewhere lasts at least this long (s): a detection spike or a
 #: jump to another person moves the hips for at most a few frames.
 MIN_RUN_S = 0.15

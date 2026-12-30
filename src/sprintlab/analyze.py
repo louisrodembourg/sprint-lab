@@ -190,6 +190,20 @@ def implausible_events(events: StartEvents) -> list[str]:
     return reasons
 
 
+def _with_context(drawn: PoseSequence, raw: PoseSequence, shown: PoseSequence) -> PoseSequence:
+    """``drawn``, completed by ``shown`` on the frames that are not measured (two-pass pose)."""
+    context = ~raw.detected & shown.detected
+    if not context.any():
+        return drawn
+    xy, conf, bbox = drawn.xy.copy(), drawn.conf.copy(), drawn.bbox.copy()
+    xy[context], conf[context], bbox[context] = (
+        shown.xy[context],
+        shown.conf[context],
+        shown.bbox[context],
+    )
+    return replace(drawn, xy=xy, conf=conf, bbox=bbox)
+
+
 def analyze(
     video: Path,
     out_dir: Path,
@@ -272,6 +286,8 @@ def analyze(
     if report.pose.get("model", "").startswith("synthetic"):
         report.reasons.append(_SYNTHETIC_POSE)  # never mistaken for an analysis of the footage
     slow = time_scale != 1.0
+    shown = raw  # with the joined sparse detections of a two-pass pose: for the skeleton only
+    raw = raw.measured()
     # Real time for events and metrics; `raw` keeps the video time (camera check, overlay).
     timed = replace(raw, t=raw.t * time_scale) if slow else raw
     if slow:
@@ -290,7 +306,7 @@ def analyze(
             reason = _CAMERA_MOVED.with_detail(camera.motion.describe())
             if render:
                 step("annotated video")
-                _annotate_anyway(video, raw, out_dir, report)
+                _annotate_anyway(video, shown, out_dir, report)
             return _inconclusive(report, out_dir, lang, [reason])
         if camera.steady is not None:
             path = camera.path
@@ -306,13 +322,13 @@ def analyze(
     except ValueError as exc:
         if render:
             step("annotated video")
-            _annotate_anyway(video, raw, out_dir, report)
+            _annotate_anyway(video, shown, out_dir, report)
         return _inconclusive(report, out_dir, lang, [_NO_START.with_detail(str(exc))])
     implausible = implausible_events(report.events)
     if implausible:
         if render:
             step("annotated video")
-            _annotate_anyway(video, raw, out_dir, report)
+            _annotate_anyway(video, shown, out_dir, report)
         return _inconclusive(
             report, out_dir, lang, [_IMPLAUSIBLE.with_detail(r) for r in implausible]
         )
@@ -350,6 +366,7 @@ def analyze(
     if render:
         step("annotated video")
         drawn = filtered if path is None else unstabilise(filtered, path)  # image pixels
+        drawn = _with_context(drawn, raw, shown)
         if slow:  # drawn on the video's own frame times; phase labels need real-time events
             _annotate(video, replace(drawn, t=raw.t), None, out_dir, report)
         else:
